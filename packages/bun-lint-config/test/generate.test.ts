@@ -24,14 +24,29 @@ const ruleMap = {
   'style/semi': 'no-semi-native',
 }
 
+type TomlValue = ReturnType<typeof parse>[string]
+type Rules = Record<string, TomlValue>
+
 interface Lint {
   ignorePatterns?: string[]
-  rules: Record<string, unknown>
-  overrides: Array<{ files: string[], excludeFiles?: string[], rules: Record<string, unknown> }>
+  rules: Rules
+  overrides: Array<{ files: string[], excludeFiles?: string[], rules: Rules }>
+}
+
+function isLint(value: unknown): value is Lint {
+  return typeof value === 'object' && value !== null && 'rules' in value && 'overrides' in value
+}
+
+function parseLint(toml: string): Lint {
+  const { lint } = parse(toml)
+  if (!isLint(lint)) {
+    throw new TypeError('The generated TOML has no [lint] tables')
+  }
+  return lint
 }
 
 function generate(...configs: Linter.Config[]): Lint {
-  return (parse(generateLintToml(configs, builtin, ruleMap)) as unknown as { lint: Lint }).lint
+  return parseLint(generateLintToml(configs, builtin, ruleMap))
 }
 
 describe('globs', () => {
@@ -194,11 +209,11 @@ describe('rule map', () => {
         { id: `@typescript-eslint/${id}`, aliases: [], on_by_default: false },
       ]),
     }
-    const lint = (parse(generateLintToml([
+    const lint = parseLint(generateLintToml([
       { rules: { 'no-shadow': 'error', 'no-redeclare': 'error' } },
       { files: ['**/*.ts'], rules: { 'no-shadow': 'off', '@typescript-eslint/no-shadow': ['error', { hoist: 'all' }], 'no-redeclare': 'off' } },
       { files: ['**/*.test.ts'], rules: { 'no-shadow': 'off', '@typescript-eslint/no-redeclare': 'error' } },
-    ], pairs, {})) as unknown as { lint: Lint }).lint
+    ], pairs, {}))
     expect(lint.overrides).toEqual([
       { files: ['**/*.ts'], rules: { 'no-shadow': 'off', '@typescript-eslint/no-shadow': ['error', { hoist: 'all' }], 'no-redeclare': 'off' } },
       { files: ['**/*.test.ts'], rules: { 'no-shadow': 'off', '@typescript-eslint/no-shadow': ['error', { hoist: 'all' }], '@typescript-eslint/no-redeclare': 'error' } },
@@ -210,7 +225,7 @@ describe('rule map', () => {
       { rules: { 'no-unused-vars': ['error', { args: 'none' }], 'unused-imports/no-unused-vars': 'error' } },
       { files: ['**/*.ts'], rules: { 'no-unused-vars': 'off' } },
     ], { revision: 'test', rules: [...builtin.rules, { id: 'no-unused-vars', aliases: [], on_by_default: true }] }, ruleMap)
-    expect((parse(lint) as unknown as { lint: Lint }).lint).toEqual({
+    expect(parseLint(lint)).toEqual({
       rules: { '@typescript-eslint/no-unused-vars': 'error' },
       overrides: [],
     })

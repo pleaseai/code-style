@@ -2,7 +2,7 @@
  * Rules that eslint-config configures under one name and `bun lint` runs
  * natively under another: source id -> native target id.
  */
-export const RULE_MAP: Record<string, string> = {
+export const RULE_MAP = {
   'test/consistent-test-it': 'vitest/consistent-test-it',
   'test/no-identical-title': 'vitest/no-identical-title',
   'test/no-import-node-test': 'vitest/no-import-node-test',
@@ -30,4 +30,4 @@ export const RULE_MAP: Record<string, string> = {
   'e18e/prefer-date-now': 'unicorn/prefer-date-now',
   'e18e/prefer-regex-test': 'unicorn/prefer-regexp-test',
   'e18e/prefer-object-has-own': 'prefer-object-has-own',
-}
+} satisfies Record<string, string>

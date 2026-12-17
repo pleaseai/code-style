@@ -103,7 +103,7 @@ export function expandBraces(glob: string): string[] {
 
 function expandClasses(glob: string): string[] {
   const match = /\[([^\]!^\\-]+)\]/.exec(glob)
-  if (match == null) {
+  if (match === null) {
     return [glob]
   }
   const before = glob.slice(0, match.index)
@@ -182,23 +182,21 @@ function withOptions(entry: RuleEntry, previous: RuleEntry | undefined): RuleEnt
 }
 
 function isGlobalIgnores(item: Linter.Config): boolean {
-  return item.ignores != null && Object.keys(item).every(key => key === 'ignores' || key === 'name')
+  return item.ignores !== undefined && item.ignores !== null && Object.keys(item).every(key => key === 'ignores' || key === 'name')
 }
 
 function sortedRules(rules: Map<string, RuleEntry>): Record<string, RuleEntry> {
   return Object.fromEntries([...rules].sort(([a], [b]) => compareIds(a, b)))
 }
 
-/**
- * Maps resolved ESLint flat configs to the `[lint]` tables of a bunfig.toml,
- * keeping only the rules in `builtinRules` and the files `bun lint` reads.
- * Flat-config order is kept: global rules go to `[lint.rules]` (and win over
- * earlier file-scoped settings), file-scoped ones to `[[lint.overrides]]`.
- * A rule in `ruleMap` whose native target is in `builtinRules` is written as
- * that target and owns it: eslint-config's own entries for the target are
- * dropped, and any of them that is not `off` throws.
- */
-export function generateLintToml(configs: Linter.Config[], builtinRules: BuiltinRules, ruleMap: Record<string, string> = RULE_MAP): string {
+interface RuleIndex {
+  onByDefault: Map<string, boolean>
+  targetOf: Map<string, string>
+  sourceOf: Map<string, string>
+  sharedOwned: Set<string>
+}
+
+function indexRules(builtinRules: BuiltinRules, ruleMap: Record<string, string>): RuleIndex {
   const onByDefault = new Map<string, boolean>()
   for (const rule of builtinRules.rules) {
     for (const id of [rule.id, ...rule.aliases]) {
@@ -225,100 +223,82 @@ export function generateLintToml(configs: Linter.Config[], builtinRules: Builtin
       sharedOwned.add(core)
     }
   }
+  return { onByDefault, targetOf, sourceOf, sharedOwned }
+}
 
-  const ignorePatterns = new Set<string>()
-  const base = new Map<string, RuleEntry>()
-  let overrides: Override[] = []
-
-  for (const item of configs) {
-    if (isGlobalIgnores(item)) {
-      // ignorePatterns are .gitignore lines, which have no braces.
-      for (const glob of toGlobs(item.ignores!)) {
-        expandBraces(glob).forEach(pattern => ignorePatterns.add(pattern))
-      }
+function collectRules(item: Linter.Config, index: RuleIndex): Map<string, RuleEntry> {
+  const { onByDefault, targetOf, sourceOf, sharedOwned } = index
+  const rules = new Map<string, RuleEntry>()
+  for (const [name, value] of Object.entries(item.rules ?? {})) {
+    const rule = targetOf.get(name) ?? name
+    if (value === undefined || !onByDefault.has(rule) || sharedOwned.has(name)) {
       continue
     }
-    const rules = new Map<string, RuleEntry>()
-    for (const [name, value] of Object.entries(item.rules ?? {})) {
-      const rule = targetOf.get(name) ?? name
-      if (value === undefined || !onByDefault.has(rule) || sharedOwned.has(name)) {
-        continue
-      }
-      const entry = toEntry(value, name)
-      if (sourceOf.has(name)) {
-        if (severityOf(entry) !== 'off') {
-          throw new Error(`"${name}" is on, but "${sourceOf.get(name)}" is mapped onto it and owns it`)
-        }
-        continue
-      }
-      rules.set(rule, entry)
-    }
-    if (rules.size === 0) {
-      continue
-    }
-
-    const excludeFiles = item.ignores == null ? [] : toGlobs(item.ignores)
-    let files: string[] | undefined
-    if (item.files != null) {
-      files = toGlobs(item.files).filter(isLintedGlob)
-      if (files.length === 0) {
-        continue
-      }
-    }
-    else if (excludeFiles.some(isLintedGlob)) {
-      files = ['**/*']
-    }
-
-    if (files == null) {
-      // [lint.rules] comes before every override, so an override's options
-      // for its files survive this entry only when it sets just the severity.
-      for (const [rule, entry] of rules) {
-        base.set(rule, withOptions(entry, base.get(rule)))
-        for (const override of overrides) {
-          const previous = override.rules.get(rule)
-          if (typeof entry === 'string' && Array.isArray(previous)) {
-            override.rules.set(rule, withOptions(entry, previous))
-          }
-          else {
-            override.rules.delete(rule)
-          }
-        }
-      }
-      overrides = overrides.filter(override => override.rules.size > 0)
-      continue
-    }
-    // Severity-only entries stay that way: `bun lint` resolves their options
-    // per file from the earlier matching entries, as ESLint does.
-    overrides.push({ files, ...(excludeFiles.length > 0 ? { excludeFiles } : {}), rules })
-  }
-
-  const turnedOn = new Set<string>()
-  const prune = (rules: Map<string, RuleEntry>, later: Override[]): void => {
-    for (const [rule, entry] of rules) {
+    const entry = toEntry(value, name)
+    if (sourceOf.has(name)) {
       if (severityOf(entry) !== 'off') {
-        turnedOn.add(rule)
+        throw new Error(`"${name}" is on, but "${sourceOf.get(name)}" is mapped onto it and owns it`)
       }
-      else if (Array.isArray(entry) && later.some(override => typeof override.rules.get(rule) === 'string')) {
-        continue
-      }
-      else if (onByDefault.get(rule) || turnedOn.has(rule)) {
-        rules.set(rule, 'off')
+      continue
+    }
+    rules.set(rule, entry)
+  }
+  return rules
+}
+
+/** The files an item's rules apply to: `undefined` for every file, an empty list when no linted file matches. */
+function scopeOf(item: Linter.Config, excludeFiles: string[]): string[] | undefined {
+  if (item.files !== undefined && item.files !== null) {
+    return toGlobs(item.files).filter(isLintedGlob)
+  }
+  return excludeFiles.some(isLintedGlob) ? ['**/*'] : undefined
+}
+
+/**
+ * [lint.rules] comes before every override, so an override's options for its
+ * files survive a global entry only when it sets just the severity.
+ */
+function applyGlobalRules(base: Map<string, RuleEntry>, overrides: Override[], rules: Map<string, RuleEntry>): Override[] {
+  for (const [rule, entry] of rules) {
+    base.set(rule, withOptions(entry, base.get(rule)))
+    for (const override of overrides) {
+      const previous = override.rules.get(rule)
+      if (typeof entry === 'string' && Array.isArray(previous)) {
+        override.rules.set(rule, withOptions(entry, previous))
       }
       else {
-        rules.delete(rule)
+        override.rules.delete(rule)
       }
     }
   }
-  prune(base, overrides)
-  overrides.forEach((override, i) => prune(override.rules, overrides.slice(i + 1)))
+  return overrides.filter(override => override.rules.size > 0)
+}
 
-  // `bun lint` runs a core rule and its `@typescript-eslint` version as one
-  // rule: a table that sets both gives JavaScript files the core entry and
-  // TypeScript files the other, and a table that sets one replaces both.
-  // ESLint runs them as two rules, so an override that sets one of them gets
-  // the other's latest entry while that one is on.
+function pruneRules(rules: Map<string, RuleEntry>, later: Override[], onByDefault: Map<string, boolean>, turnedOn: Set<string>): void {
+  for (const [rule, entry] of rules) {
+    if (severityOf(entry) !== 'off') {
+      turnedOn.add(rule)
+    }
+    else if (Array.isArray(entry) && later.some(override => typeof override.rules.get(rule) === 'string')) {
+      continue
+    }
+    else if (onByDefault.get(rule) || turnedOn.has(rule)) {
+      rules.set(rule, 'off')
+    }
+    else {
+      rules.delete(rule)
+    }
+  }
+}
+
+/**
+ * `bun lint` runs a core rule and its `@typescript-eslint` version as one
+ * rule, but ESLint runs two: an override that sets one of them gets the
+ * other's latest entry while that one is on.
+ */
+function completePairs(overrides: Override[], base: Map<string, RuleEntry>, index: RuleIndex, builtinRules: BuiltinRules): void {
   const pairs = builtinRules.rules
-    .filter(rule => rule.id.startsWith('@typescript-eslint/') && onByDefault.has(rule.id.slice('@typescript-eslint/'.length)))
+    .filter(rule => rule.id.startsWith('@typescript-eslint/') && index.onByDefault.has(rule.id.slice('@typescript-eslint/'.length)))
     .map(rule => [rule.id.slice('@typescript-eslint/'.length), rule.id])
   overrides.forEach((override, i) => {
     const earlier = [...overrides.slice(0, i).map(({ rules }) => rules).reverse(), base]
@@ -333,8 +313,66 @@ export function generateLintToml(configs: Linter.Config[], builtinRules: Builtin
       }
     }
   })
+}
 
-  const lint: Record<string, unknown> = {}
+/** ignorePatterns are .gitignore lines, which have no braces. */
+function addIgnorePatterns(ignorePatterns: Set<string>, globs: string[]): void {
+  for (const glob of globs) {
+    expandBraces(glob).forEach(pattern => ignorePatterns.add(pattern))
+  }
+}
+
+interface LintTables {
+  ignorePatterns?: string[]
+  rules: Record<string, RuleEntry>
+  overrides: Array<Omit<Override, 'rules'> & { rules: Record<string, RuleEntry> }>
+}
+
+/**
+ * Maps resolved ESLint flat configs to the `[lint]` tables of a bunfig.toml,
+ * keeping only the rules in `builtinRules` and the files `bun lint` reads.
+ * Flat-config order is kept: global rules go to `[lint.rules]` (and win over
+ * earlier file-scoped settings), file-scoped ones to `[[lint.overrides]]`.
+ * A rule in `ruleMap` whose native target is in `builtinRules` is written as
+ * that target and owns it: eslint-config's own entries for the target are
+ * dropped, and any of them that is not `off` throws.
+ */
+export function generateLintToml(configs: Linter.Config[], builtinRules: BuiltinRules, ruleMap: Record<string, string> = RULE_MAP): string {
+  const index = indexRules(builtinRules, ruleMap)
+  const ignorePatterns = new Set<string>()
+  const base = new Map<string, RuleEntry>()
+  let overrides: Override[] = []
+
+  for (const item of configs) {
+    if (isGlobalIgnores(item)) {
+      addIgnorePatterns(ignorePatterns, toGlobs(item.ignores!))
+      continue
+    }
+    const rules = collectRules(item, index)
+    if (rules.size === 0) {
+      continue
+    }
+
+    const excludeFiles = toGlobs(item.ignores ?? [])
+    const files = scopeOf(item, excludeFiles)
+    if (files?.length === 0) {
+      continue
+    }
+    if (files === undefined) {
+      overrides = applyGlobalRules(base, overrides, rules)
+      continue
+    }
+    // Severity-only entries stay that way: `bun lint` resolves their options
+    // per file from the earlier matching entries, as ESLint does.
+    overrides.push(excludeFiles.length > 0 ? { files, excludeFiles, rules } : { files, rules })
+  }
+
+  const turnedOn = new Set<string>()
+  pruneRules(base, overrides, index.onByDefault, turnedOn)
+  overrides.forEach((override, i) => pruneRules(override.rules, overrides.slice(i + 1), index.onByDefault, turnedOn))
+  completePairs(overrides, base, index, builtinRules)
+
+  const lint: Partial<LintTables> = {}
   if (ignorePatterns.size > 0) {
     lint.ignorePatterns = [...ignorePatterns]
   }
