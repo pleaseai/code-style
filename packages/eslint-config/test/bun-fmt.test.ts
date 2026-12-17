@@ -197,9 +197,10 @@ describe('formatWithBun', () => {
 
   test.each([
     ['an older release', '1.4.3+38afee6c8'],
+    ['a canary of an older version', '1.4.3-canary.5+38afee6c8'],
     ['a canary of the minimum version', '1.4.4-canary.12+38afee6c8'],
-    ['a canary of a later version', '1.5.0-canary.1+38afee6c8'],
     ['a debug build', '1.4.4-debug+38afee6c8'],
+    ['a debug build of a later version', '1.5.0-debug+38afee6c8'],
     ['malformed build metadata', '1.4.4+38afee6c8..x'],
   ])('rejects %s (%s)', (_, revision) => {
     const bin = echoBun(`rejected-bun-${revision}`, revision)
@@ -214,6 +215,8 @@ describe('formatWithBun', () => {
     ['a release with custom build metadata', '1.4.4+38afee6c8-dirty'],
     ['a later minor release', '1.10.0+38afee6c8'],
     ['a later major release', '2.0.0+38afee6c8'],
+    ['a canary of a later patch version', '1.4.5-canary.3+38afee6c8'],
+    ['a canary of a later minor version', '1.5.0-canary.1+20acd7811'],
   ])('accepts %s (%s)', (_, revision) => {
     const bin = echoBun(`accepted-bun-${revision}`, revision)
 
