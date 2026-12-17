@@ -457,7 +457,10 @@ describe('strict import/no-self-import', () => {
   test('registers import-lite\'s own plugin object under strict', async () => {
     const importPlugin = (configs: TypedFlatConfigItem[]) => configs.find(config => config.plugins?.import)?.plugins?.import
 
-    expect(importPlugin(await pleaseai({ strict: true }))).toBe(importPlugin(await pleaseai())!)
+    const strictPlugin = importPlugin(await pleaseai({ strict: true }))
+
+    expect(strictPlugin).toBeDefined()
+    expect(strictPlugin).toBe(importPlugin(await pleaseai())!)
   })
 
   test('keeps one import plugin object when a user config registers the same plugin', async () => {
