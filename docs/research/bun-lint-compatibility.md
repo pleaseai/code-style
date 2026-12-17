@@ -138,7 +138,7 @@ $B lint --doctor
 $B lint --doctor --native-plugin-rules="$NP"
 
 # Canonical-name variant
-sed 's/^export default pleaseai({/export default pleaseai({\n  canonicalPluginNames: true,/' eslint.config.ts > eslint.config.canonical.tmp.ts
+sed 's/^export default pleaseai({/export default pleaseai({ canonicalPluginNames: true,/' eslint.config.ts > eslint.config.canonical.tmp.ts
 $B lint --doctor --config eslint.config.canonical.tmp.ts
 
 # Results and timing (needs --no-script, or a worktree with the lint script removed).
