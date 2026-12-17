@@ -23,7 +23,7 @@ function run(args: string[]): string {
 const listed = JSON.parse(run(['lint', '--no-script', '--rules', '-f', 'json'])) as ListedRule[]
 const rules: BuiltinRule[] = listed
   .filter(rule => rule.modes.includes('native'))
-  .map(rule => ({ id: rule.id, aliases: [...rule.aliases].sort(), on_by_default: rule.on_by_default !== false }))
+  .map(rule => ({ id: rule.id, aliases: [...rule.aliases].sort(compareIds), on_by_default: rule.on_by_default !== false }))
   .sort((a, b) => compareIds(a.id, b.id))
 const snapshot: BuiltinRules = { revision: run(['--revision']), rules }
 
