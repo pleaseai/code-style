@@ -444,7 +444,7 @@ bun add -D eslint-plugin-format
 
 #### Markdown with `bun fmt`
 
-`markdown: 'bun'` formats `.md` and `.mdx` files with [`bun fmt`](https://bun.com/docs/format) through the `pleaseai/bun-fmt` rule, so `eslint --fix` and fix on save apply it. It needs Bun 1.4.4 or later on `PATH`, either a release or a canary of a later version (debug builds and canaries of 1.4.4 or earlier are rejected), and no extra package; `eslint-plugin-format` is only needed when another formatter is on.
+`markdown: 'bun'` formats `.md` and `.mdx` files with [`bun fmt`](https://bun.com/docs/format) through the `pleaseai/bun-fmt` rule, so `eslint --fix` and fix on save apply it. It needs Bun 1.4.4 or later, either a release or a canary newer than 1.4.4 (debug builds and canaries of 1.4.4 or earlier are rejected): the Bun that runs ESLint, such as `bun lint`, or the one on `PATH` when ESLint runs on Node. No extra package is needed; `eslint-plugin-format` is only needed when another formatter is on.
 
 ```js
 import pleaseai from '@pleaseai/eslint-config'

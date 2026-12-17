@@ -42,7 +42,8 @@ export interface PleaseaiFormatters extends Omit<OptionsFormatters, 'markdown'> 
    * Enable formatting support for Markdown.
    *
    * `'bun'` formats `.md` and `.mdx` with `bun fmt`, which needs Bun 1.4.4
-   * or later on `PATH`: a release, or a canary of a later version.
+   * or later, a release or a canary newer than 1.4.4: the Bun running ESLint,
+   * or the one on `PATH` under Node.
    * `'prettier'`, `'dprint'` and `true` go to antfu.
    */
   markdown?: OptionsFormatters['markdown'] | 'bun'
