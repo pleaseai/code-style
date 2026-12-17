@@ -11,13 +11,13 @@ Tracks how `@pleaseai/eslint-config` behaves under Bun's built-in `bun lint`, un
 
 Config under test: this repo's `eslint.config.ts` (`@pleaseai/eslint-config` on `@antfu/eslint-config` 9.5.1, `astro: true`), ESLint 10.12.0, 158 files.
 
-| | As-is (`ts/`, `node/` names) | `.renamePlugins({ ts: '@typescript-eslint', node: 'n' })` |
-| --- | --- | --- |
-| Native / JS rules (`--doctor`) | 118 / 238 | 144 / 212 (+26, all typescript-eslint) |
-| Files handed to the installed ESLint | 56 by `--doctor` (yml, json, toml, jsonc, yaml); 78 per `--timing` | same |
-| Findings vs. ESLint (30-problem fixture) | identical rule, line, column | identical after the prefix change, except below |
-| Existing `eslint-disable … ts/…` comment | works | becomes an **error**: `Definition for rule 'ts/no-explicit-any' was not found` |
-| Whole repo, 3 runs (ESLint: 4.5–5.2 s) | 4.0–4.1 s | 3.9 s |
+|                                          | As-is (`ts/`, `node/` names)                                       | `.renamePlugins({ ts: '@typescript-eslint', node: 'n' })`                      |
+| ---------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Native / JS rules (`--doctor`)           | 118 / 238                                                          | 144 / 212 (+26, all typescript-eslint)                                         |
+| Files handed to the installed ESLint     | 56 by `--doctor` (yml, json, toml, jsonc, yaml); 78 per `--timing` | same                                                                           |
+| Findings vs. ESLint (30-problem fixture) | identical rule, line, column                                       | identical after the prefix change, except below                                |
+| Existing `eslint-disable … ts/…` comment | works                                                              | becomes an **error**: `Definition for rule 'ts/no-explicit-any' was not found` |
+| Whole repo, 3 runs (ESLint: 4.5–5.2 s)   | 4.0–4.1 s                                                          | 3.9 s                                                                          |
 
 Markdown now runs natively ([oven-sh/bun#45595](#oven-shbun45595-pr-build)), which adds 15 native rules and cuts the files handed to ESLint from 112 to 78. On a repo this size the fixed cost still dominates: one JS engine loading 3,544 modules (~1.0 s) and the ESLint package linting 78 files. At load average ~1.5, `bun lint` is ~1.2× faster than ESLint; the gains #56 measured on a ~2,250-file repo still do not show here. The 2026-10-17 baseline on `5f5799ed1` was 103 / 253 and 129 / 227, with no speedup at load average 5–8.
 
@@ -33,20 +33,20 @@ Markdown now runs natively ([oven-sh/bun#45595](#oven-shbun45595-pr-build)), whi
 
 Both were measured in scratch projects (`/tmp/probe-*`) with canary `5f5799ed1` (not re-measured on `963452075`), ESLint 10.13.0, TypeScript 6.0.3, typescript-eslint 8.71.2, and eslint-plugin-n 18.4.1. Fixtures are the same violation files plus 21 TS files copied from `packages/cli/src`.
 
-| | `@antfu/eslint-config` 9.5.1 | `eslint-config-xo` 6.0.0 |
-| --- | --- | --- |
-| Plugin names | renamed (`ts`, `node`, `import`, `style`, `test`, …) | canonical (`@typescript-eslint`, `n`, `import-x`, `@stylistic`, `node-test`, …) |
-| Native / JS rules (`--doctor`) | 102 / 242; renamed back: 128 / 216 | 246 / 638 (93 typescript-eslint + 153 core native) |
-| Native typescript-eslint | only after `.renamePlugins({ ts: '@typescript-eslint' })` | yes, as-is |
-| `n` rules native | 0 of 8 | 0 of 18 |
-| `import` rules native | 0 of 6 (`eslint-plugin-import-lite`) | 0 of 22 (`eslint-plugin-import-x`; `--native-plugin-rules=import` changes nothing) |
-| `prettier/prettier` | not used | native, with `prettier: true` |
-| Type-aware rules | off by default | on (`projectService: true`); plain `bun lint` already runs them |
-| Findings vs. ESLint, fixtures | identical (22) | identical (73), also vs. the `xo` 5.0.1 CLI |
-| Findings vs. ESLint, whole project | identical | **16 missing, no warning**: 10 `unicorn/consistent-boolean-name`, 6 `regexp/*` |
-| Non-JS files | JSON handed to ESLint; Markdown runs in JS | CSS, HTML, JSON, Markdown handed to ESLint; no unsupported-language errors |
-| `--doctor` removal advice | none (correct) | none (correct) |
-| Wall time vs. ESLint | no gain (2.7–3.3 s both) | ~1.5× faster (3.7 s vs. 5.5 s) |
+|                                    | `@antfu/eslint-config` 9.5.1                              | `eslint-config-xo` 6.0.0                                                           |
+| ---------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Plugin names                       | renamed (`ts`, `node`, `import`, `style`, `test`, …)      | canonical (`@typescript-eslint`, `n`, `import-x`, `@stylistic`, `node-test`, …)    |
+| Native / JS rules (`--doctor`)     | 102 / 242; renamed back: 128 / 216                        | 246 / 638 (93 typescript-eslint + 153 core native)                                 |
+| Native typescript-eslint           | only after `.renamePlugins({ ts: '@typescript-eslint' })` | yes, as-is                                                                         |
+| `n` rules native                   | 0 of 8                                                    | 0 of 18                                                                            |
+| `import` rules native              | 0 of 6 (`eslint-plugin-import-lite`)                      | 0 of 22 (`eslint-plugin-import-x`; `--native-plugin-rules=import` changes nothing) |
+| `prettier/prettier`                | not used                                                  | native, with `prettier: true`                                                      |
+| Type-aware rules                   | off by default                                            | on (`projectService: true`); plain `bun lint` already runs them                    |
+| Findings vs. ESLint, fixtures      | identical (22)                                            | identical (73), also vs. the `xo` 5.0.1 CLI                                        |
+| Findings vs. ESLint, whole project | identical                                                 | **16 missing, no warning**: 10 `unicorn/consistent-boolean-name`, 6 `regexp/*`     |
+| Non-JS files                       | JSON handed to ESLint; Markdown runs in JS                | CSS, HTML, JSON, Markdown handed to ESLint; no unsupported-language errors         |
+| `--doctor` removal advice          | none (correct)                                            | none (correct)                                                                     |
+| Wall time vs. ESLint               | no gain (2.7–3.3 s both)                                  | ~1.5× faster (3.7 s vs. 5.5 s)                                                     |
 
 The 16 missing problems come from plugin rules that read types through `parserServices` (unicorn's `getTypeAtLocation`, regexp's type checker). Bun gives types only to its native rules, so these JS rules see no types. They quietly report less, and `--doctor` still shows 0 rules not run. For unicorn this is confirmed by the missed pattern (`const ok = await confirmOverwrite(...)`, a boolean known only from types); for regexp it is inferred. This repo's config is not type-aware, so it does not hit this, but it would once antfu's type-aware mode (`typescript: { tsconfigPath }`) is turned on.
 
@@ -73,31 +73,31 @@ Checked on 2026-12-17 from Bun's docs on `main` (`docs/lint/`, `docs/guides/lint
 
 ## Watch list
 
-| Item | State on 2026-10-22 | Re-check |
-| --- | --- | --- |
-| `bun lint` in a stable release | not released: stable `1.4.4+38afee6c8` (2026-10-22) has no `lint` command; 2026-12-17: stable `1.4.5` has none either | `npm view bun dist-tags`, then `bun --help` on `latest` |
-| `--no-script` | works in canary `963452075` | — (done) |
-| JSON and Markdown run natively ([oven-sh/bun#45595](https://github.com/oven-sh/bun/pull/45595), merged 2026-10-17) | in canary `963452075`; this repo's counts match the PR build, see [below](#oven-shbun45595-pr-build) | `--doctor` counts for `@eslint/markdown` and files handed to ESLint |
-| Extglob `overrides[].files` on the oxlint config path ([oven-sh/bun#45470](https://github.com/oven-sh/bun/issues/45470)) | fix ([oven-sh/bun#45482](https://github.com/oven-sh/bun/pull/45482), 2026-10-16) in canary `963452075`; not exercised here | only matters for an oxlint config; the ESLint config path already matched |
-| `eslint-plugin-n` native coverage | antfu's 8 enabled rules all in JS; 2026-12-17: docs say 15 `n` rules are native | `--doctor` with the renamed config |
-| `--doctor` removal advice for `@pleaseai/eslint-config` | present | `--doctor` "You can remove" line |
-| TypeScript 7 | `7.0.2` out; `@typescript-eslint/parser` 8.72.0 requires `typescript <6.1.0`; 2026-12-17: 8.76.0 still does, while `bun check` follows TypeScript 7.1 | `npm view @typescript-eslint/parser peerDependencies.typescript` |
-| `eslint-plugin-astro` / `astro-eslint-parser` 3.x | released; antfu accepts them (`>=`); untested here | upgrade in a branch and lint |
-| JS plugin rules get no types | 16 problems silently missed with eslint-config-xo; 2026-12-17: docs say such a rule now fails the run (exit code 2) unless `--allow-unsupported` | whole-project diff in `/tmp/probe-xo`; also antfu with `typescript: { tsconfigPath }` |
-| `eslint-plugin-import-x` native | Bun lists it in its conformance versions, but all rules run in JS | `--doctor` with eslint-config-xo |
-| antfu releases / [antfu/eslint-config#767](https://github.com/antfu/eslint-config/issues/767) | 9.5.1 (2026-09-02); #767 open; 2026-12-17: 10.0.0 (2026-10-23), #767 still open | `gh release list -R antfu/eslint-config`; new comments on #767 mentioning Bun |
-| `eslint-config-xo` releases / `xo` CLI catching up | 6.0.1 (2026-10-18); `xo` 5.0.1 on ^3.0.2 | `gh release list -R xojs/eslint-config-xo`; `npm view xo dependencies.eslint-config-xo` |
+| Item                                                                                                                     | State on 2026-10-22                                                                                                                                   | Re-check                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `bun lint` in a stable release                                                                                           | not released: stable `1.4.4+38afee6c8` (2026-10-22) has no `lint` command; 2026-12-17: stable `1.4.5` has none either                                 | `npm view bun dist-tags`, then `bun --help` on `latest`                                 |
+| `--no-script`                                                                                                            | works in canary `963452075`                                                                                                                           | none (done)                                                                             |
+| JSON and Markdown run natively ([oven-sh/bun#45595](https://github.com/oven-sh/bun/pull/45595), merged 2026-10-17)       | in canary `963452075`; this repo's counts match the PR build, see [below](#oven-shbun45595-pr-build)                                                  | `--doctor` counts for `@eslint/markdown` and files handed to ESLint                     |
+| Extglob `overrides[].files` on the oxlint config path ([oven-sh/bun#45470](https://github.com/oven-sh/bun/issues/45470)) | fix ([oven-sh/bun#45482](https://github.com/oven-sh/bun/pull/45482), 2026-10-16) in canary `963452075`; not exercised here                            | only matters for an oxlint config; the ESLint config path already matched               |
+| `eslint-plugin-n` native coverage                                                                                        | antfu's 8 enabled rules all in JS; 2026-12-17: docs say 15 `n` rules are native                                                                       | `--doctor` with the renamed config                                                      |
+| `--doctor` removal advice for `@pleaseai/eslint-config`                                                                  | present                                                                                                                                               | `--doctor` "You can remove" line                                                        |
+| TypeScript 7                                                                                                             | `7.0.2` out; `@typescript-eslint/parser` 8.72.0 requires `typescript <6.1.0`; 2026-12-17: 8.76.0 still does, while `bun check` follows TypeScript 7.1 | `npm view @typescript-eslint/parser peerDependencies.typescript`                        |
+| `eslint-plugin-astro` / `astro-eslint-parser` 3.x                                                                        | released; antfu accepts them (`>=`); untested here                                                                                                    | upgrade in a branch and lint                                                            |
+| JS plugin rules get no types                                                                                             | 16 problems silently missed with eslint-config-xo; 2026-12-17: docs say such a rule now fails the run (exit code 2) unless `--allow-unsupported`      | whole-project diff in `/tmp/probe-xo`; also antfu with `typescript: { tsconfigPath }`   |
+| `eslint-plugin-import-x` native                                                                                          | Bun lists it in its conformance versions, but all rules run in JS                                                                                     | `--doctor` with eslint-config-xo                                                        |
+| antfu releases / [antfu/eslint-config#767](https://github.com/antfu/eslint-config/issues/767)                            | 9.5.1 (2026-09-02); #767 open; 2026-12-17: 10.0.0 (2026-10-23), #767 still open                                                                       | `gh release list -R antfu/eslint-config`; new comments on #767 mentioning Bun           |
+| `eslint-config-xo` releases / `xo` CLI catching up                                                                       | 6.0.1 (2026-10-18); `xo` 5.0.1 on ^3.0.2                                                                                                              | `gh release list -R xojs/eslint-config-xo`; `npm view xo dependencies.eslint-config-xo` |
 
 ### oven-sh/bun#45595 (PR build)
 
 [oven-sh/bun#45595](https://github.com/oven-sh/bun/pull/45595) builds in all 6 `@eslint/json` rules and all 21 `@eslint/markdown` rules. A file still goes to the installed ESLint when any rule on it is not built in. Measured on the PR's CI build `1.4.4-canary.1+a1ab4b531` (fetched with `bunx bun-pr 45595`; it does not include the oven-sh/bun#45482 fix):
 
-| Config | Native / JS before | Native / JS with #45595 | Files to ESLint | Findings vs. ESLint |
-| --- | --- | --- | --- | --- |
-| this repo, as-is | 103 / 253 | 118 / 238 | 112 → 78 (`--timing`) | identical (0 / 0) |
-| this repo, canonical names | 129 / 227 | 144 / 212 | same | — |
-| `@antfu/eslint-config` 9.5.1 | 102 / 242 | 117 / 227 | 2 JSON | identical (26) |
-| `eslint-config-xo` 6.0.0 | 246 / 638 | 266 / 638 | 6 → 3 (CSS, HTML, `package.json`) | same 16 type-related misses |
+| Config                       | Native / JS before | Native / JS with #45595 | Files to ESLint                   | Findings vs. ESLint         |
+| ---------------------------- | ------------------ | ----------------------- | --------------------------------- | --------------------------- |
+| this repo, as-is             | 103 / 253          | 118 / 238               | 112 → 78 (`--timing`)             | identical (0 / 0)           |
+| this repo, canonical names   | 129 / 227          | 144 / 212               | same                              | not compared                |
+| `@antfu/eslint-config` 9.5.1 | 102 / 242          | 117 / 227               | 2 JSON                            | identical (26)              |
+| `eslint-config-xo` 6.0.0     | 246 / 638          | 266 / 638               | 6 → 3 (CSS, HTML, `package.json`) | same 16 type-related misses |
 
 - **Markdown moves for antfu-based configs:** the 15 `@eslint/markdown` rules now run natively. Code blocks inside Markdown are still linted through the JS rules, with identical results.
 - **JSON does not move for antfu-based configs.** antfu lints JSON with `eslint-plugin-jsonc` on `jsonc-eslint-parser`, not with `@eslint/json`, so all 17 JSON files still go to ESLint. eslint-config-xo uses `@eslint/json`, so its JSON files run natively, except `package.json`, where the `package-json` plugin is not built in.
@@ -161,10 +161,10 @@ Then run the same `--doctor`, JSON comparison, and timing steps as above. Copy r
 
 ## Log
 
-| Date | Bun | Result |
-| --- | --- | --- |
-| 2026-10-17 | `1.4.4-canary.1+5f5799ed1` | Baseline: 103 / 253 as-is, 129 / 227 renamed; no speedup |
-| 2026-10-17 | `1.4.4-canary.1+5f5799ed1` | Added antfu 9.5.1 and eslint-config-xo 6.0.0 baselines |
-| 2026-10-17 | `1.4.4-canary.1+a1ab4b531` (oven-sh/bun#45595 PR build) | Markdown native: +15 native rules for antfu-based configs; JSON stays on ESLint (`eslint-plugin-jsonc`) |
-| 2026-10-22 | `1.4.4-canary.1+963452075` (npm `1.4.4-canary.20261022.1`) | #45595 and #45482 landed: 118 / 238 as-is, 144 / 212 renamed; `--no-script` works; findings identical; ~1.2× faster than ESLint. Stable `1.4.4` still has no `bun lint` |
-| 2026-12-17 | none run (docs and upstream only) | Stable `1.4.5` has no `bun lint`; canary `1.4.5-canary.20261216.1`. Docs: script shadowing and `--no-script` documented, 15 native `n` rules, JS rules with too little type info now fail with exit code 2 instead of silently. antfu 10.0.0 released. See [Upstream changes](#upstream-changes-since-the-last-measurement) |
+| Date       | Bun                                                        | Result                                                                                                                                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-17 | `1.4.4-canary.1+5f5799ed1`                                 | Baseline: 103 / 253 as-is, 129 / 227 renamed; no speedup                                                                                                                                                                                                                                                                    |
+| 2026-10-17 | `1.4.4-canary.1+5f5799ed1`                                 | Added antfu 9.5.1 and eslint-config-xo 6.0.0 baselines                                                                                                                                                                                                                                                                      |
+| 2026-10-17 | `1.4.4-canary.1+a1ab4b531` (oven-sh/bun#45595 PR build)    | Markdown native: +15 native rules for antfu-based configs; JSON stays on ESLint (`eslint-plugin-jsonc`)                                                                                                                                                                                                                     |
+| 2026-10-22 | `1.4.4-canary.1+963452075` (npm `1.4.4-canary.20261022.1`) | #45595 and #45482 landed: 118 / 238 as-is, 144 / 212 renamed; `--no-script` works; findings identical; ~1.2× faster than ESLint. Stable `1.4.4` still has no `bun lint`                                                                                                                                                     |
+| 2026-12-17 | none run (docs and upstream only)                          | Stable `1.4.5` has no `bun lint`; canary `1.4.5-canary.20261216.1`. Docs: script shadowing and `--no-script` documented, 15 native `n` rules, JS rules with too little type info now fail with exit code 2 instead of silently. antfu 10.0.0 released. See [Upstream changes](#upstream-changes-since-the-last-measurement) |
