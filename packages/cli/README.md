@@ -48,7 +48,8 @@ The `init` command:
 
 `init --yes` applies every tool except **bun-lint-config**, which is opt-in:
 `bun lint` is an alternative to ESLint, not an addition to it, so select it
-yourself in the interactive `init`.
+yourself in the interactive `init`. `bun lint` ships only in Bun canary builds
+for now.
 
 ## ast-grep rules
 
@@ -93,12 +94,9 @@ comments; `init` refreshes that block and keeps the rest of the file. If
 `bunfig.toml` already sets lint options outside the block, `init` leaves the
 file alone and asks you to remove them first. Next to an `eslint.config.*`
 file `bun lint` reads that config and applies the `[lint]` keys on top of it,
-so `init` warns when you pick both. Under Plug'n'Play it skips the file and
-prints the copy command:
-
-```bash
-yarn node -e "const fs = require('fs'); fs.copyFileSync(require.resolve('@pleaseai/bun-lint-config/lint.toml'), 'bunfig.toml', fs.constants.COPYFILE_EXCL)"
-```
+so `init` warns when you pick both or when an `eslint.config.*` file already
+exists. Under Plug'n'Play it skips the file; set `nodeLinker: node-modules` in
+`.yarnrc.yml`, run `yarn install`, and run `init` again.
 
 `please-style check` itself works under Plug'n'Play: `@pleaseai/ast-grep-config`
 sets `preferUnplugged`, so Yarn installs it as a real directory that ast-grep

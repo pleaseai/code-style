@@ -234,6 +234,16 @@ describe('bun-lint-config tool', () => {
     }
   })
 
+  test('reads lint.toml hoisted to an ancestor node_modules in a workspace', async () => {
+    installLintToml()
+    const pkg = join(dir, 'packages', 'app')
+    mkdirSync(pkg, { recursive: true })
+    writeFileSync(join(pkg, 'package.json'), '{}')
+    const result = await applyBunLintConfig({ cwd: pkg, autoAccept: true })
+    expect(result.created).toEqual(['bunfig.toml'])
+    expect(readFileSync(join(pkg, 'bunfig.toml'), 'utf-8')).toContain('no-var = "error"')
+  })
+
   test('skips when the package is not installed, warning only under Plug\'n\'Play', async () => {
     const warn = spyOn(log, 'warn').mockImplementation(() => {})
     try {
@@ -242,8 +252,12 @@ describe('bun-lint-config tool', () => {
 
       writeFileSync(join(dir, '.pnp.cjs'), '')
       expect((await applyBunLintConfig({ cwd: dir, autoAccept: true })).skipped).toEqual(['bunfig.toml'])
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('yarn node -e'))
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('nodeLinker: node-modules'))
       expect(existsSync(join(dir, 'bunfig.toml'))).toBe(false)
+
+      writeFileSync(join(dir, 'bunfig.toml'), '[install]\nlinker = "hoisted"\n')
+      expect((await applyBunLintConfig({ cwd: dir, autoAccept: true })).skipped).toEqual(['bunfig.toml'])
+      expect(warn).toHaveBeenCalledTimes(2)
     }
     finally {
       warn.mockRestore()

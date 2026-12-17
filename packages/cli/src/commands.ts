@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import process from 'node:process'
 import { cancel, confirm, intro, isCancel, log, multiselect, outro, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
-import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
+import { applyAgentsMd, defaultToolIds, hasBunLintBlock, TOOLS } from './appliers.js'
 import {
   detectPackageManager,
   execCommand,
@@ -265,6 +265,10 @@ export function runDoctor(opts: CommandOptions): void {
     : ['AGENTS.md']
   for (const f of files) {
     logPresence(opts.cwd, f)
+  }
+  // bun-lint-config is opt-in, so its bunfig.toml block is checked only once the package is installed.
+  if (packageBased && isPackageInstalled(readPackageJson(opts.cwd), '@pleaseai/bun-lint-config')) {
+    log.info(`  bunfig.toml: ${hasBunLintBlock(opts.cwd) ? t('doctorOk') : t('doctorMissing')}`)
   }
 
   for (const guide of guidePathsFromAgentsBlock(readFileOrNull(resolve(opts.cwd, 'AGENTS.md'))) ?? []) {

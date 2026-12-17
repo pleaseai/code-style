@@ -13,7 +13,7 @@
 ## 포함 범위
 
 `lint.toml`은
-`pleaseai({ canonicalPluginNames: true, typescript: true, vue: false })`에서
+`pleaseai({ canonicalPluginNames: true, typescript: true, vue: false, gitignore: false, isInEditor: false })`에서
 생성합니다. `canonicalPluginNames`는 규칙 이름을 Bun이 실행하는 이름
 (`@typescript-eslint/*`, `eslint-plugin-import`의 `import/*`)으로 맞춥니다.
 생성기는 다음을 유지합니다.
@@ -104,7 +104,8 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 ```
 
 테이블은 `bunfig.toml`의 맨 끝에 두세요. 테이블 뒤에 오는 키는 마지막 테이블에
-속하게 됩니다. 업그레이드한 뒤에는 파일을 다시 복사하세요.
+속하게 됩니다. 업그레이드한 뒤에는 전에 복사한 테이블을 지우고 파일을 다시
+복사하거나, `please-style init`이 블록을 관리하게 하세요.
 
 `bun --config=node_modules/@pleaseai/bun-lint-config/lint.toml lint`는 같은 방법이
 아닙니다. `--config`는 `bunfig.toml`에 더하는 것이 아니라 `bunfig.toml`을

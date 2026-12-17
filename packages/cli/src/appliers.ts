@@ -320,6 +320,24 @@ function definesLint(toml: string): boolean {
   return false
 }
 
+/**
+ * Reads `lint.toml` from the nearest `node_modules` up the directory tree, so a workspace package finds the copy
+ * hoisted to the workspace root.
+ */
+function readLintToml(cwd: string): string | null {
+  for (let dir = joinPath(cwd); ; dir = dirname(dir)) {
+    const lintToml = readFileOrNull(joinPath(dir, BUN_LINT_SOURCE))
+    if (lintToml !== null || dirname(dir) === dir) {
+      return lintToml
+    }
+  }
+}
+
+/** Whether `bunfig.toml` holds the block `init` writes. */
+export function hasBunLintBlock(cwd: string): boolean {
+  return readFileOrNull(joinPath(cwd, 'bunfig.toml'))?.includes(BUNFIG_MARKERS.begin) === true
+}
+
 function hasEslintConfig(ctx: ToolContext): boolean {
   return ctx.selectedToolIds?.includes('eslint-config') === true
     || readdirSync(ctx.cwd).some(file => /^eslint\.config\.\w+$/.test(file))
@@ -329,10 +347,10 @@ export async function applyBunLintConfig(ctx: ToolContext): Promise<ToolApplyRes
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   const target = joinPath(ctx.cwd, 'bunfig.toml')
   const label = 'bunfig.toml'
-  const lintToml = readFileOrNull(joinPath(ctx.cwd, BUN_LINT_SOURCE))
+  const lintToml = readLintToml(ctx.cwd)
 
   if (lintToml === null) {
-    if (!existsSync(target) && usesPlugNPlay(ctx.cwd, BUN_LINT_SOURCE)) {
+    if (usesPlugNPlay(ctx.cwd, BUN_LINT_SOURCE)) {
       log.warn(t('bunLintPlugNPlay'))
     }
     result.skipped.push(label)

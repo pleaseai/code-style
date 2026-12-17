@@ -48,7 +48,7 @@ bunx @pleaseai/code-style check   # 파일 이름과 테스트 경로 검사 (AD
 
 `init --yes`는 **bun-lint-config**를 뺀 모든 도구를 적용합니다. `bun lint`는
 ESLint에 더하는 도구가 아니라 ESLint를 대신하는 도구이므로, 대화형 `init`에서
-직접 선택해야 합니다.
+직접 선택해야 합니다. `bun lint`는 아직 Bun canary 빌드에만 있습니다.
 
 ## ast-grep 규칙
 
@@ -92,11 +92,9 @@ yarn node -e "const fs = require('fs'); fs.copyFileSync(require.resolve('@please
 파일의 나머지는 그대로 둡니다. 블록 밖에 이미 lint 설정이 있으면 `init`은 파일을
 건드리지 않고 그 설정을 먼저 지우라고 안내합니다. `eslint.config.*` 파일이 있으면
 `bun lint`는 그 설정을 읽고 그 위에 `[lint]` 키를 적용하므로, 둘을 함께 고르면
-`init`이 경고합니다. Plug'n'Play에서는 파일을 건너뛰고 복사 명령을 출력합니다.
-
-```bash
-yarn node -e "const fs = require('fs'); fs.copyFileSync(require.resolve('@pleaseai/bun-lint-config/lint.toml'), 'bunfig.toml', fs.constants.COPYFILE_EXCL)"
-```
+`init`이 경고합니다. 이미 `eslint.config.*` 파일이 있는 프로젝트에서도 경고합니다.
+Plug'n'Play에서는 파일을 건너뜁니다. `.yarnrc.yml`에 `nodeLinker: node-modules`를
+설정하고 `yarn install` 후 `init`을 다시 실행하세요.
 
 `please-style check`는 Plug'n'Play에서도 동작합니다.
 `@pleaseai/ast-grep-config`가 `preferUnplugged`를 설정해 두었으므로, Yarn이 이

@@ -102,7 +102,7 @@ An optional `code-organization.json` can only **add** names — extra TypeScript
 | ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                                |
 | bun-lint-config | `@pleaseai/bun-lint-config`                  | `bunfig.toml` `[lint]` (marker-managed block) |
 
-`init --yes` applies every tool except **bun-lint-config**, which is opt-in: `bun lint` is an alternative to ESLint, not an addition to it, so select it yourself in the interactive `init`.
+`init --yes` applies every tool except **bun-lint-config**, which is opt-in: `bun lint` is an alternative to ESLint, not an addition to it, so select it yourself in the interactive `init`. `bun lint` ships only in Bun canary builds for now.
 
 ## The `AGENTS.md` Rules Block
 

@@ -13,7 +13,7 @@ so the tables are copied into your project's `bunfig.toml`.
 ## What it covers
 
 `lint.toml` is generated from
-`pleaseai({ canonicalPluginNames: true, typescript: true, vue: false })`.
+`pleaseai({ canonicalPluginNames: true, typescript: true, vue: false, gitignore: false, isInEditor: false })`.
 `canonicalPluginNames` names the rules the way Bun runs them
 (`@typescript-eslint/*`, and `import/*` from `eslint-plugin-import`). The
 generator keeps:
@@ -105,7 +105,8 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 ```
 
 Keep the tables at the end of `bunfig.toml`: a key after them belongs to the
-last table. Copy the file again after an upgrade.
+last table. After an upgrade, delete the tables you copied before and copy the
+file again, or let `please-style init` manage the block for you.
 
 `bun --config=node_modules/@pleaseai/bun-lint-config/lint.toml lint` is not
 the same: `--config` replaces `bunfig.toml` instead of adding to it, so the
