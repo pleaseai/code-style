@@ -35,15 +35,15 @@ export interface RustCheckResult {
 export function cargoMetadataFromCli(dir: string): CargoMetadata {
   const cargo = process.env.CARGO ?? 'cargo'
   const probe = spawnSync(cargo, ['--version'], { encoding: 'utf-8' })
-  if (probe.error != null || probe.status !== 0) {
-    throw new CargoUnavailableError(`\`${cargo} --version\` failed${probe.error != null ? `: ${probe.error.message}` : ''}`)
+  if ((probe.error !== null && probe.error !== undefined) || probe.status !== 0) {
+    throw new CargoUnavailableError(`\`${cargo} --version\` failed${probe.error !== null && probe.error !== undefined ? `: ${probe.error.message}` : ''}`)
   }
   const res = spawnSync(cargo, ['metadata', '--no-deps', '--format-version', '1'], {
     cwd: dir,
     encoding: 'utf-8',
     maxBuffer: 256 * 1024 * 1024,
   })
-  if (res.error != null) {
+  if (res.error !== null && res.error !== undefined) {
     throw new Error(res.error.message)
   }
   if (res.status !== 0) {
@@ -78,17 +78,39 @@ function metadataFor(provider: CargoMetadataProvider, rootDir: string, dir: stri
     notices.push(`Rust: test-path and helper checks skipped that crate (\`cargo metadata\` failed in ${dir}: ${err instanceof Error ? err.message : String(err)}).`)
     return null
   }
-  if (metadata == null) {
+  if (metadata === null) {
     notices.push(`Rust: test-path and helper checks skipped that crate (\`cargo metadata\` returned no metadata in ${dir}).`)
   }
   return metadata
+}
+
+function rustPackage(rootDir: string, manifestRel: string, pkg: CargoMetadata['packages'][number]): RustPackage {
+  const roots: string[] = []
+  const testRoots: string[] = []
+  for (const target of pkg.targets) {
+    const src = toRootRelative(rootDir, target.src_path)
+    if (src === null) {
+      continue
+    }
+    roots.push(src)
+    if (target.kind.includes('test')) {
+      testRoots.push(src)
+    }
+  }
+  const pkgDir = posix.dirname(manifestRel)
+  return { dir: pkgDir === '.' ? '' : pkgDir, roots, testRoots }
+}
+
+interface LoadedPackages {
+  packages: RustPackage[]
+  notices: string[]
 }
 
 function loadPackages(
   rootDir: string,
   files: string[],
   provider: CargoMetadataProvider,
-): { packages: RustPackage[], notices: string[] } {
+): LoadedPackages {
   const manifests = files.filter(f => posix.basename(f) === 'Cargo.toml').sort((a, b) => a.split('/').length - b.split('/').length)
   const seen = new Map<string, RustPackage>()
   const notices: string[] = []
@@ -99,23 +121,9 @@ function loadPackages(
     const metadata = metadataFor(provider, rootDir, posix.dirname(manifest), notices)
     for (const pkg of metadata?.packages ?? []) {
       const manifestRel = toRootRelative(rootDir, pkg.manifest_path)
-      if (manifestRel == null || seen.has(manifestRel)) {
-        continue
+      if (manifestRel !== null && !seen.has(manifestRel)) {
+        seen.set(manifestRel, rustPackage(rootDir, manifestRel, pkg))
       }
-      const roots: string[] = []
-      const testRoots: string[] = []
-      for (const target of pkg.targets) {
-        const src = toRootRelative(rootDir, target.src_path)
-        if (src == null) {
-          continue
-        }
-        roots.push(src)
-        if (target.kind.includes('test')) {
-          testRoots.push(src)
-        }
-      }
-      const pkgDir = posix.dirname(manifestRel)
-      seen.set(manifestRel, { dir: pkgDir === '.' ? '' : pkgDir, roots, testRoots })
     }
   }
   return { packages: [...seen.values()], notices }
@@ -124,7 +132,7 @@ function loadPackages(
 /** Files `mod name;` in `file` may load (Rust 2018 module resolution). */
 function modCandidates(file: string, decl: ModDecl, modRs: boolean): string[] {
   const dir = posix.dirname(file) === '.' ? '' : posix.dirname(file)
-  if (decl.path != null) {
+  if (decl.path !== undefined) {
     // Outside inline blocks, `#[path]` is relative to the declaring file's directory.
     return [posix.normalize(joinPath(dir, decl.path))]
   }
@@ -140,9 +148,9 @@ function reachable(entry: string, decls: Map<string, ModDecl[]>, fileSet: Set<st
     const { file, modRs } = queue.pop()!
     for (const decl of decls.get(file) ?? []) {
       const target = modCandidates(file, decl, modRs).find(c => fileSet.has(c))
-      if (target != null && target !== entry && !out.has(target)) {
+      if (target !== undefined && target !== entry && !out.has(target)) {
         out.add(target)
-        queue.push({ file: target, modRs: decl.path != null || posix.basename(target) === 'mod.rs' })
+        queue.push({ file: target, modRs: decl.path !== undefined || posix.basename(target) === 'mod.rs' })
       }
     }
   }
@@ -220,7 +228,7 @@ function recordModDecl(index: RustMatchIndex, m: ExtractMatch): void {
   // `mod r#async;` loads `async.rs`. `mod-decl-cfg-path` matches the attribute (one per conditional `path`), so the module name is `$NAME`.
   const name = m.ruleId === 'mod-decl-cfg-path' ? (m.vars.NAME ?? '') : m.text
   index.decls.set(m.file, [...(index.decls.get(m.file) ?? []), { name: name.replace(/^r#/, ''), path: m.vars.PATH }])
-  if (m.vars.PATH != null) {
+  if (m.vars.PATH !== null && m.vars.PATH !== undefined) {
     const dir = posix.dirname(m.file) === '.' ? '' : posix.dirname(m.file)
     index.pathLoaded.add(posix.normalize(joinPath(dir, m.vars.PATH)))
   }
@@ -262,23 +270,25 @@ function indexMatches(matches: ExtractMatch[]): RustMatchIndex {
 
 type WithheldDirs = Array<{ file: string, dir: string }>
 
+interface WithheldDirsResult {
+  unknownDirs: WithheldDirs
+  loadDirs: WithheldDirs
+}
+
 /** Subtrees whose reachability is unknown: `mod x;` in nested modules (`unknownDirs`) and `include!`/macro-body `mod x;` (`loadDirs`). */
 function withheldDirs(
   pkg: RustPackage,
   roots: Set<string>,
   owned: (f: string) => boolean,
   index: RustMatchIndex,
-): { unknownDirs: WithheldDirs, loadDirs: WithheldDirs } {
+): WithheldDirsResult {
   // `mod x;` inside an inline module or fn body is not followed: withhold judgement only for the subtree it could load from.
   // A nested `#[path]` can load a file anywhere in the crate, so it withholds the whole package.
-  const unknownDirs = [...index.nestedDeclFiles]
-    .filter(owned)
-    .map(f => ({ file: f, dir: index.nestedPathFiles.has(f) ? pkg.dir : nestedModDir(f, roots.has(f), index.pathLoaded) }))
+  const unknownDirs: WithheldDirs = [...index.nestedDeclFiles]
+    .flatMap(f => (owned(f) ? [{ file: f, dir: index.nestedPathFiles.has(f) ? pkg.dir : nestedModDir(f, roots.has(f), index.pathLoaded) }] : []))
   // `include!` and `mod x;` in macro bodies load files without a `mod` item: withhold the subtree (or the crate) they can reach.
-  const loadDirs = [
-    ...[...index.macroModFiles].filter(owned).map(f => ({ file: f, dir: pkg.dir })),
-    ...[...index.includeFiles].filter(owned).map(f => ({ file: f, dir: pkg.dir })),
-  ]
+  const loadDirs: WithheldDirs = [...index.macroModFiles, ...index.includeFiles]
+    .flatMap(f => (owned(f) ? [{ file: f, dir: pkg.dir }] : []))
   return { unknownDirs, loadDirs }
 }
 
@@ -293,12 +303,17 @@ function pushWithheldNotices(notices: string[], pkg: RustPackage, unknownDirs: W
   }
 }
 
+interface ReachMapsResult {
+  fromTarget: Map<string, Set<string>>
+  reachedByAny: Set<string>
+}
+
 /** Which files each target reaches through `mod` declarations: per test target, and across all targets. */
 function reachMaps(
   pkg: RustPackage,
   decls: Map<string, ModDecl[]>,
   fileSet: Set<string>,
-): { fromTarget: Map<string, Set<string>>, reachedByAny: Set<string> } {
+): ReachMapsResult {
   const fromTarget = new Map<string, Set<string>>()
   const reachedByAny = new Set<string>()
   for (const root of pkg.roots) {
@@ -343,7 +358,7 @@ function buildPackageContext(
 
 function sharedHelperFinding(file: string, ctx: PackageContext): Finding | null {
   const users = ctx.fromTarget.get(file)
-  if (users == null || users.size < 2 || isUnder(file, ctx.commonDir)) {
+  if (users === undefined || users.size < 2 || isUnder(file, ctx.commonDir)) {
     return null
   }
   return {
@@ -399,13 +414,13 @@ function unreachableUnitTest(file: string, ctx: PackageContext, index: RustMatch
 
 function classifyRustFile(file: string, ctx: PackageContext, index: RustMatchIndex, state: ScanState): void {
   const shared = sharedHelperFinding(file, ctx)
-  if (shared != null) {
+  if (shared !== null) {
     state.findings.push(shared)
   }
   const finding = isUnder(file, ctx.testsDir)
     ? undiscoveredIntegrationTest(file, ctx, state)
     : unreachableUnitTest(file, ctx, index, state)
-  if (finding != null) {
+  if (finding !== null) {
     state.findings.push(finding)
   }
 }
@@ -456,10 +471,13 @@ export function checkRust(
   }
   const fileSet = new Set(files)
   const index = indexMatches(matches)
-  const manifestDirs = files
-    .filter(f => posix.basename(f) === 'Cargo.toml')
-    .map(f => posix.dirname(f))
-    .map(d => (d === '.' ? '' : d))
+  const manifestDirs = files.flatMap((f) => {
+    if (posix.basename(f) !== 'Cargo.toml') {
+      return []
+    }
+    const dir = posix.dirname(f)
+    return [dir === '.' ? '' : dir]
+  })
   const state: ScanState = { findings: [], runtimeLoadable: new Set(), fixtureUnitTests: new Set() }
   for (const pkg of loaded.packages) {
     const ctx = buildPackageContext(rootDir, pkg, manifestDirs, fileSet, index, loaded.notices)

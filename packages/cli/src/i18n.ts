@@ -1,10 +1,10 @@
 import process from 'node:process'
+import { LANGUAGES } from './languages.js'
 
 export type Locale = 'en' | 'ko'
 
 interface Messages {
   appTitle: string
-  noPackageJson: string
   detectedPm: (pm: string) => string
   selectTools: string
   alreadyInstalled: string
@@ -25,24 +25,54 @@ interface Messages {
   doctorHeading: string
   doctorOk: string
   doctorMissing: string
+  guideSymlink: (path: string) => string
   doctorNotSelected: string
   done: string
   cancelled: string
   unknownCommand: (cmd: string) => string
   unexpectedArguments: (args: string) => string
   optionBeforeCheck: (option: string) => string
+  deprecatedLangFlag: (locale: Locale) => string
+  ignoredLangFlag: (locale: Locale) => string
+  invalidLocaleFlag: (value: string) => string
+  invalidLangFlag: (value: string) => string
+  selectLanguages: string
+  doctorLanguages: (languages: string) => string
+  doctorNoLanguages: string
+  doctorSelectedLanguages: (languages: string) => string
+  doctorAntislopMissing: (pkg: string) => string
+  doctorAntislopInstall: (cmd: string) => string
+  doctorAntislopOff: string
+  antislopConfirm: (pkgs: string, cmd: string) => string
+  antislopNotInstalled: (cmd: string) => string
+  antislopNextSteps: (exec: string) => string
   usage: string
   checkUsage: string
+}
+
+interface NextStepNotes {
+  fix: string
+  suppressAll: string
+  prune: string
+}
+
+function nextSteps(exec: string, heading: string, notes: NextStepNotes): string {
+  const steps = [
+    [`${exec} eslint . --fix`, notes.fix],
+    [`${exec} eslint . --suppress-all`, notes.suppressAll],
+    [`${exec} eslint . --prune-suppressions`, notes.prune],
+  ] as const
+  const width = Math.max(...steps.map(([command]) => command.length)) + 3
+  return [heading, ...steps.map(([command, note]) => `  ${command.padEnd(width)}${note}`)].join('\n')
 }
 
 const messages: Record<Locale, Messages> = {
   en: {
     appTitle: 'PleaseAI code-style setup',
-    noPackageJson: 'package.json not found. Run this command from your project root.',
     detectedPm: pm => `Detected package manager: ${pm}`,
     selectTools: 'Select items to install or update',
     alreadyInstalled: '(installed)',
-    nothingSelected: 'Nothing selected — exiting.',
+    nothingSelected: 'Nothing selected, exiting.',
     installing: 'Installing packages…',
     installFailed: 'Package installation failed. Check your network or install manually.',
     installDone: 'Packages installed.',
@@ -59,24 +89,44 @@ const messages: Record<Locale, Messages> = {
     doctorHeading: 'Project status',
     doctorOk: 'OK',
     doctorMissing: 'missing',
+    guideSymlink: path => `${path} is a symlink; replace it with a regular file or directory so guides are not written outside the project.`,
     doctorNotSelected: 'not selected (optional)',
     done: 'Done!',
     cancelled: 'Cancelled.',
     unknownCommand: cmd => `Unknown command: ${cmd}`,
     unexpectedArguments: args => `Unexpected arguments: ${args}`,
     optionBeforeCheck: option => `${option} is a check option; put it after \`check\` (please-style check ${option})`,
+    deprecatedLangFlag: locale => `--lang ${locale} is deprecated; use --locale ${locale}. Use --lang to select programming languages.`,
+    ignoredLangFlag: locale => `--lang ${locale} is deprecated and ignored because --locale is set; remove it. Use --lang to select programming languages.`,
+    invalidLocaleFlag: value => `Unknown --locale value: "${value}". Use ko or en.`,
+    invalidLangFlag: value => `Unknown --lang value: "${value}". Use a comma-separated list of: ${LANGUAGES.join(', ')}. To set the CLI locale, use --locale <ko|en>.`,
+    selectLanguages: 'Select the languages for the AGENTS.md rules block',
+    doctorLanguages: languages => `Detected languages: ${languages}`,
+    doctorNoLanguages: 'Detected languages: none',
+    doctorSelectedLanguages: languages => `Selected languages (--lang): ${languages}`,
+    doctorAntislopMissing: pkg => `${pkg} (antislop): missing, antislop rules are off`,
+    doctorAntislopInstall: cmd => `Install the missing antislop plugins: ${cmd}`,
+    doctorAntislopOff: 'antislop: off (antislop: false in eslint.config)',
+    antislopConfirm: (pkgs, cmd) => `Install ${pkgs} to turn antislop on? (${cmd})`,
+    antislopNotInstalled: cmd => `antislop plugins are not installed. Install them with: ${cmd}`,
+    antislopNextSteps: exec => nextSteps(exec, 'antislop is on. The new rules can fail on existing code, so run:', {
+      fix: 'fix what can be fixed automatically',
+      suppressAll: 'move the remaining violations into eslint-suppressions.json',
+      prune: 'drop suppressions as you fix the violations',
+    }),
     usage: `Usage:
   pleaseai-code-style <command> [options]
 
 Commands:
   init       Interactive setup (select packages + write configs)
-  update     Re-apply the AGENTS.md rules block only
+  update     Re-apply the AGENTS.md rules block and its guides
   doctor     Check current project status
   check      Check file names, test paths, and shared test helpers (see check --help)
 
 Options:
   --yes, -y        Accept defaults, overwrite existing files
-  --lang <ko|en>   Force CLI locale
+  --lang <list>    Languages for the rules block, comma-separated (default: detected)
+  --locale <ko|en> Force CLI locale
   --help, -h       Show this message
   --version, -v    Print version`,
     checkUsage: `Usage:
@@ -98,7 +148,6 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
   },
   ko: {
     appTitle: 'PleaseAI code-style 설치',
-    noPackageJson: 'package.json이 없습니다. 프로젝트 루트에서 실행해주세요.',
     detectedPm: pm => `감지된 패키지 매니저: ${pm}`,
     selectTools: '설치하거나 업데이트할 항목을 선택하세요',
     alreadyInstalled: '(설치됨)',
@@ -119,24 +168,44 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     doctorHeading: '프로젝트 상태',
     doctorOk: '정상',
     doctorMissing: '없음',
+    guideSymlink: path => `${path}이(가) 심볼릭 링크입니다. 가이드가 프로젝트 밖에 쓰이지 않도록 일반 파일이나 디렉터리로 바꾸세요.`,
     doctorNotSelected: '선택 안 함 (선택 사항)',
     done: '완료!',
     cancelled: '취소되었습니다.',
     unknownCommand: cmd => `알 수 없는 명령어: ${cmd}`,
     unexpectedArguments: args => `예상하지 못한 인자: ${args}`,
     optionBeforeCheck: option => `${option}는 check 옵션입니다. \`check\` 뒤에 쓰세요 (please-style check ${option})`,
+    deprecatedLangFlag: locale => `--lang ${locale} 옵션은 더 이상 권장하지 않습니다. 대신 --locale ${locale} 옵션을 쓰세요. 프로그래밍 언어는 --lang으로 고르세요.`,
+    ignoredLangFlag: locale => `--lang ${locale} 옵션은 더 이상 권장하지 않으며, --locale 옵션이 있어 무시합니다. 이 옵션을 지우세요. 프로그래밍 언어는 --lang으로 고르세요.`,
+    invalidLocaleFlag: value => `알 수 없는 --locale 값: "${value}". ko 또는 en을 쓰세요.`,
+    invalidLangFlag: value => `알 수 없는 --lang 값: "${value}". 쉼표로 구분한 목록으로 지정하세요: ${LANGUAGES.join(', ')}. CLI 로케일은 --locale <ko|en>으로 지정하세요.`,
+    selectLanguages: 'AGENTS.md 룰 블록에 넣을 언어를 선택하세요',
+    doctorLanguages: languages => `감지된 언어: ${languages}`,
+    doctorNoLanguages: '감지된 언어: 없음',
+    doctorSelectedLanguages: languages => `선택한 언어(--lang): ${languages}`,
+    doctorAntislopMissing: pkg => `${pkg} (antislop): 없음, antislop 규칙이 꺼져 있습니다`,
+    doctorAntislopInstall: cmd => `빠진 antislop 플러그인을 설치하세요: ${cmd}`,
+    doctorAntislopOff: 'antislop: 꺼짐 (eslint.config의 antislop: false)',
+    antislopConfirm: (pkgs, cmd) => `antislop을 켜려면 ${pkgs}을(를) 설치해야 합니다. 설치할까요? (${cmd})`,
+    antislopNotInstalled: cmd => `antislop 플러그인을 설치하지 않았습니다. 다음 명령으로 설치하세요: ${cmd}`,
+    antislopNextSteps: exec => nextSteps(exec, 'antislop을 켰습니다. 새 규칙 때문에 기존 코드에서 lint가 실패할 수 있으니 다음 순서로 실행하세요:', {
+      fix: '자동으로 고칠 수 있는 위반 수정',
+      suppressAll: '남은 위반을 eslint-suppressions.json으로 이동',
+      prune: '위반을 고칠 때마다 억제 항목 정리',
+    }),
     usage: `사용법:
   pleaseai-code-style <command> [options]
 
 명령어:
   init       대화형 설치 (패키지 선택 + 설정 파일 생성)
-  update     AGENTS.md 룰 블록만 다시 적용
+  update     AGENTS.md 룰 블록과 가이드 다시 적용
   doctor     현재 프로젝트 상태 점검
   check      파일 이름, 테스트 경로, 공유 테스트 헬퍼 검사 (check --help 참고)
 
 옵션:
   --yes, -y        기본값 수락, 기존 파일 덮어쓰기
-  --lang <ko|en>   CLI 로케일 강제 지정
+  --lang <list>    룰 블록에 넣을 언어, 쉼표로 구분 (기본: 자동 감지)
+  --locale <ko|en> CLI 로케일 강제 지정
   --help, -h       이 메시지 표시
   --version, -v    버전 출력`,
     checkUsage: `사용법:
@@ -164,6 +233,38 @@ export function detectLocale(override?: string): Locale {
   }
   const env = process.env.LC_ALL || process.env.LANG || process.env.LC_MESSAGES || ''
   return env.toLowerCase().startsWith('ko') ? 'ko' : 'en'
+}
+
+type FlagValue = string | boolean | undefined
+
+export interface LangWarning {
+  kind: 'deprecated' | 'ignored'
+  locale: Locale
+}
+
+export type LocaleFlags
+  = | { kind: 'ok', locale: Locale, langWarning?: LangWarning }
+    | { kind: 'invalid', locale: Locale, value: string }
+
+function asLocale(value: FlagValue): Locale | undefined {
+  return value === 'ko' || value === 'en' ? value : undefined
+}
+
+function flagText(value: FlagValue): string {
+  return typeof value === 'string' ? value : ''
+}
+
+export function resolveLocaleFlags(flags: { locale?: FlagValue, lang?: FlagValue }): LocaleFlags {
+  const fromLocale = asLocale(flags.locale)
+  const fromLang = asLocale(flags.lang)
+  const locale = fromLocale ?? fromLang ?? detectLocale()
+  if (flags.locale !== undefined && fromLocale === undefined) {
+    return { kind: 'invalid', locale, value: flagText(flags.locale) }
+  }
+  if (fromLang === undefined) {
+    return { kind: 'ok', locale }
+  }
+  return { kind: 'ok', locale, langWarning: { kind: fromLocale === undefined ? 'deprecated' : 'ignored', locale: fromLang } }
 }
 
 let current: Locale = 'en'

@@ -2,7 +2,7 @@
 
 [English](./README.md) | 한국어
 
-PleaseAI의 공유 코드 스타일을 어떤 프로젝트에도 적용해 주는 CLI입니다 —
+PleaseAI의 공유 코드 스타일을 어떤 프로젝트에도 적용해 주는 CLI입니다.
 eslint/prettier/editorconfig/ast-grep/bun-lint 패키지를 설치하고, AI 코딩 어시스턴트가
 처음부터 린트를 통과하는 코드를 작성할 수 있도록 `AGENTS.md`의 규칙 블록을
 관리합니다. `please-style check`로 파일 이름과 테스트 경로를 검사합니다.
@@ -12,12 +12,13 @@ eslint/prettier/editorconfig/ast-grep/bun-lint 패키지를 설치하고, AI 코
 
 ## 사용법
 
-`package.json`이 있는 프로젝트 루트에서 실행하세요:
+프로젝트 루트에서 실행하세요. `package.json`은 필수가 아닙니다. 없는 프로젝트(Gradle,
+pubspec, Cargo 전용)에서는 `init`이 AGENTS.md 블록과 가이드만 제공합니다:
 
 ```bash
 bunx @pleaseai/code-style         # `init`과 동일
 bunx @pleaseai/code-style init    # 대화형 설정
-bunx @pleaseai/code-style update  # AGENTS.md 규칙 블록만 다시 적용
+bunx @pleaseai/code-style update  # AGENTS.md 규칙 블록과 가이드 다시 적용
 bunx @pleaseai/code-style doctor  # 현재 프로젝트 상태 확인
 bunx @pleaseai/code-style check   # 파일 이름과 테스트 경로 검사 (ADR-0022)
 ```
@@ -36,14 +37,14 @@ bunx @pleaseai/code-style check   # 파일 이름과 테스트 경로 검사 (AD
 
 ### 지원 도구
 
-| 도구 | npm 패키지 | 설정 파일 |
-| --- | --- | --- |
-| eslint-config | `@pleaseai/eslint-config`, `eslint` | `eslint.config.mjs` |
-| prettier-config | `@pleaseai/prettier-config`, `prettier` | `package.json#prettier` |
-| editorconfig | `@pleaseai/editorconfig` | `.editorconfig` (`node_modules`에서 복사) |
-| agents-md | — | `AGENTS.md` (마커로 관리되는 블록) |
-| ast-grep | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml` |
-| bun-lint-config | `@pleaseai/bun-lint-config` | `bunfig.toml`의 `[lint]` (마커로 관리되는 블록) |
+| 도구            | npm 패키지                                   | 설정 파일                                       |
+| --------------- | -------------------------------------------- | ----------------------------------------------- |
+| eslint-config   | `@pleaseai/eslint-config`, `eslint`          | `eslint.config.mjs`                             |
+| prettier-config | `@pleaseai/prettier-config`, `prettier`      | `package.json#prettier`                         |
+| editorconfig    | `@pleaseai/editorconfig`                     | `.editorconfig` (`node_modules`에서 복사)       |
+| agents-md       | -                                            | `AGENTS.md` (마커로 관리되는 블록)              |
+| ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                                  |
+| bun-lint-config | `@pleaseai/bun-lint-config`                  | `bunfig.toml`의 `[lint]` (마커로 관리되는 블록) |
 
 `init --yes`는 **bun-lint-config**를 뺀 모든 도구를 적용합니다. `bun lint`는
 ESLint에 더하는 도구가 아니라 ESLint를 대신하는 도구이므로, 대화형 `init`에서
@@ -127,19 +128,19 @@ bunx @pleaseai/code-style check --json     # 기계가 읽는 출력
 bunx @pleaseai/code-style check --strict   # 발견 사항이 하나라도 있으면 exit 1
 ```
 
-| 플래그 | 설명 |
-| --- | --- |
-| `[path]` | 검사할 디렉터리 (기본값: 현재 디렉터리) |
-| `--json` | 결과를 JSON(`root`, `findings`, `notices`)으로 출력 |
-| `--strict` | 발견 사항이 하나라도 있으면 exit 1 (기본: 경고만) |
+| 플래그            | 설명                                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `[path]`          | 검사할 디렉터리 (기본값: 현재 디렉터리)                                                                               |
+| `--json`          | 결과를 JSON(`root`, `findings`, `notices`)으로 출력                                                                   |
+| `--strict`        | 발견 사항이 하나라도 있으면 exit 1 (기본: 경고만)                                                                     |
 | `--config <file>` | 설정 파일 (기본값: 둘러싼 프로젝트 루트의 `code-organization.json`, 위쪽에 프로젝트 표지 파일이 없으면 `<path>`의 것) |
-| `--help`, `-h` | `check` 사용법 출력 |
+| `--help`, `-h`    | `check` 사용법 출력                                                                                                   |
 
-| 종료 코드 | 의미 |
-| --- | --- |
-| `0` | 발견 사항 없음, 또는 경고만 있음(기본) |
-| `1` | `--strict`에서 발견 사항 있음 |
-| `2` | 사용법 오류, 설정 오류, 또는 추출이 필요한 파일이 있는데 `@ast-grep/cli`를 찾지 못함 (맞는 소스가 없는 트리는 추출이 필요 없음) |
+| 종료 코드 | 의미                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | 발견 사항 없음, 또는 경고만 있음(기본)                                                                                          |
+| `1`       | `--strict`에서 발견 사항 있음                                                                                                   |
+| `2`       | 사용법 오류, 설정 오류, 또는 추출이 필요한 파일이 있는데 `@ast-grep/cli`를 찾지 못함 (맞는 소스가 없는 트리는 추출이 필요 없음) |
 
 검사 내용은 다음과 같습니다.
 
@@ -201,10 +202,10 @@ bunx @pleaseai/code-style check --strict   # 발견 사항이 하나라도 있�
 }
 ```
 
-| 키 | 효과 |
-| --- | --- |
+| 키            | 효과                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `sourceRoots` | TypeScript 소스 루트 추가. 예: `srcDir`를 바꾼 Nuxt 프로젝트. 루트를 추가하면 루트가 여럿이 되므로 테스트 경로에 루트 이름이 남습니다. |
-| `envSegments` | 테스트 루트 바로 아래에 둘 수 있는 환경 구간 이름 추가. |
+| `envSegments` | 테스트 루트 바로 아래에 둘 수 있는 환경 구간 이름 추가.                                                                                |
 
 다른 위치의 설정 파일은 `--config <file>`로 지정합니다.
 
@@ -217,7 +218,7 @@ bunx @pleaseai/code-style check --strict   # 발견 사항이 하나라도 있�
 
 ## `AGENTS.md` 블록
 
-CLI는 아래 마커 사이의 내용만 관리합니다 — `AGENTS.md`의 나머지 내용은
+`AGENTS.md`에서 CLI는 아래 마커 사이의 내용만 관리합니다. 나머지 내용은
 사용자의 것이며 그대로 보존됩니다:
 
 ```md
@@ -227,22 +228,66 @@ CLI는 아래 마커 사이의 내용만 관리합니다 — `AGENTS.md`의 나�
 ```
 
 `@pleaseai/code-style`을 업그레이드한 뒤에는 `pleaseai-code-style update`를
-다시 실행하면 이 블록만 새로고침할 수 있습니다. 전체 규칙 목록은 참고용으로
-`node_modules/@pleaseai/code-style/rules.md`로 함께 배포됩니다.
+다시 실행하면 이 블록과 블록이 가리키는 가이드를 새로고침할 수 있습니다. 전체 규칙은 언어별로 나뉘어 프로젝트에
+복사되므로 `node_modules` 없이도 어떤 프로젝트에서나 읽을 수 있습니다.
+`.agents/code-style/general.md`(모든 언어)를 먼저 읽고, 사용하는 언어의 가이드를 읽으세요
+(예: TypeScript·JavaScript는 `.agents/code-style/typescript.md`). 각색한 가이드의 출처 표기는
+`NOTICE.md`와 `LICENSE-Apache-2.0.txt`에 있습니다. `.agents/code-style/`은 커밋하세요.
+`init`과 `update`가 이 디렉터리를 다시 쓰며 파일을 덮어쓰고, 더 이상 선택하지 않은 언어의
+가이드는 삭제합니다(디렉터리의 다른 파일은 건드리지 않습니다). `doctor`는 블록이 가리키는
+가이드가 모두 있는지 확인합니다.
+
+## antislop 플러그인
+
+`@pleaseai/eslint-config`는 `eslint-plugin-slop`과 `eslint-plugin-sonarjs`가 설치되어 있으면
+antislop을 켭니다. `init`이 두 플러그인을 설치하며, 기존 프로젝트에서는 다음과 같이 동작합니다.
+
+- `doctor`는 플러그인별로 `정상` 또는 `없음, antislop 규칙이 꺼져 있습니다`를 보여 주고,
+  감지한 패키지 매니저의 설치 명령을 함께 출력합니다. `@pleaseai/eslint-config`나 `package.json`이
+  없으면 플러그인에 대해 아무것도 출력하지 않습니다.
+- `update`는 AGENTS.md 블록을 갱신한 뒤 빠진 플러그인을 설치할지 묻습니다. 대화형으로 실행하면
+  먼저 확인하고(기본값: 예), `--yes`를 주면 묻지 않고 설치하며, TTY가 없으면 명령만 출력합니다.
+  pnpm workspace 루트에서는 `pnpm add -D -w`로 설치합니다. 설치에 실패하면 0이 아닌 코드로 종료합니다.
+- 설치가 끝나면 `update`가 기존 코드를 위한 다음 단계를 안내합니다. ESLint는 프로젝트의 패키지
+  매니저(`bunx`, `pnpm exec`, `yarn`, `npx`)로 실행합니다. `eslint . --fix`를 실행하고,
+  남은 위반은 `eslint . --suppress-all`로 `eslint-suppressions.json`(ESLint 벌크 억제)에 옮기며,
+  위반을 고칠 때마다 `eslint . --prune-suppressions`를 실행합니다.
+- `eslint.config.*`에 `antislop: false`가 있는 프로젝트에서는 `doctor`가 플러그인 줄 대신
+  `antislop: off`를 출력하고, `update`는 설치를 제안하지 않습니다. `antislop: { slop: false }`나
+  `{ sonarjs: false }`는 해당 플러그인만 두 명령에서 뺍니다. 단순 텍스트 검색이라 계산해서 만든 값은
+  감지하지 못합니다.
 
 ## 옵션
 
-| 플래그 | 설명 |
-| --- | --- |
-| `--yes`, `-y` | 기본값(opt-in인 bun-lint-config를 뺀 모든 도구)을 수락하고 기존 파일을 확인 없이 덮어씀 |
-| `--lang <ko\|en>` | CLI 언어 강제 지정 (기본값은 `$LANG`) |
-| `--help`, `-h` | 도움말 출력 |
-| `--version`, `-v` | 버전 출력 |
+| 플래그              | 설명                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `--yes`, `-y`       | 기본값(opt-in인 bun-lint-config를 뺀 모든 도구)을 수락하고 기존 파일을 확인 없이 덮어씀                             |
+| `--lang <list>`     | AGENTS.md 룰 블록에 넣을 언어, 쉼표로 구분 (`init`/`doctor`: 자동 감지, `update`: 블록에 이미 있는 언어, 아래 참고) |
+| `--locale <ko\|en>` | CLI 언어 강제 지정 (기본값은 `$LANG`)                                                                               |
+| `--help`, `-h`      | 도움말 출력                                                                                                         |
+| `--version`, `-v`   | 버전 출력                                                                                                           |
+
+## 언어
+
+`--lang <list>`는 AGENTS.md 룰 블록이 가리킬 프로그래밍 언어를 고릅니다. 예:
+`--lang typescript,dart`. 지원 값은 `typescript`, `dart`, `rust`, `java`, `go`,
+`python`, `ruby`, `csharp`, `html-css`입니다. 옵션이 없으면 `init`이 프로젝트 루트의
+마커 파일로 언어를 감지합니다. `package.json` 또는 `tsconfig.json`(typescript),
+`pubspec.yaml`(dart), `Cargo.toml`(rust), `build.gradle`, `build.gradle.kts`,
+`pom.xml`(java), `go.mod`(go), `pyproject.toml`(python)이 해당합니다. 대화형 `init`은
+감지된 목록을 조정할 수 있게 합니다. `update`는 `--lang`을 주지 않으면 기존 블록이
+가리키는 언어를 유지합니다. 알 수 없는 `--lang` 값은 지원하는 언어 목록과 함께 오류로
+종료합니다(종료 코드 1). `doctor`는 감지된 언어를 보여줍니다.
 
 ## 현지화
 
 CLI는 `LC_ALL` / `LANG` / `LC_MESSAGES`에서 locale을 자동 감지하며, 현재 한국어와
-영어 메시지를 제공합니다. `--lang ko` 또는 `--lang en`으로 강제 지정할 수 있습니다.
+영어 메시지를 제공합니다. `--locale ko` 또는 `--locale en`으로 강제 지정할 수 있습니다.
+
+`--lang ko`와 `--lang en`은 사용 중단된 로케일 별칭입니다. 당분간은 로케일을 지정하며
+사용 중단 경고를 출력하고, 언어는 선택하지 않습니다. `--lang ko|en`과 `--locale`을
+함께 주면 `--locale`이 우선합니다. 지원하지 않는 `--locale` 값도 오류로
+종료합니다(종료 코드 1).
 
 ## 라이선스
 

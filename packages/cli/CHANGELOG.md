@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.1.4](https://github.com/pleaseai/code-style/compare/code-style-v0.1.3...code-style-v0.1.4) (2026-11-22)
+
+
+### Features
+
+* **eslint-config:** add opt-in `strict` rule set ([#97](https://github.com/pleaseai/code-style/issues/97)) ([b8c65b3](https://github.com/pleaseai/code-style/commit/b8c65b39e15716ed0692ac101e19be2881308bad))
+* **eslint-config:** opt-in bun fmt Markdown formatter (formatters.markdown: 'bun') ([#92](https://github.com/pleaseai/code-style/issues/92)) ([aa0552c](https://github.com/pleaseai/code-style/commit/aa0552c14c2e7584b09ca56eeb7f15a0ad7967f9))
+
+## [0.1.3](https://github.com/pleaseai/code-style/compare/code-style-v0.1.2...code-style-v0.1.3) (2026-11-20)
+
+
+### Features
+
+* **cli:** report missing antislop plugins in doctor and offer to install them in update ([#89](https://github.com/pleaseai/code-style/issues/89)) ([e78cb93](https://github.com/pleaseai/code-style/commit/e78cb93a4cce7c11cbf1ec8910c3b5dce4b44151))
+
+## [0.1.2](https://github.com/pleaseai/code-style/compare/code-style-v0.1.1...code-style-v0.1.2) (2026-11-19)
+
+
+### Features
+
+* **cli:** add --locale and deprecate --lang ko|en ([#68](https://github.com/pleaseai/code-style/issues/68)) ([8a7ca6d](https://github.com/pleaseai/code-style/commit/8a7ca6d393fc44b89478285da393a95e6a6bd3a6))
+* **cli:** detect project languages and select rule guides with --lang ([#69](https://github.com/pleaseai/code-style/issues/69)) ([b4d3274](https://github.com/pleaseai/code-style/commit/b4d32742f6e304ac548c6ce67257c22b5ce2f993)), closes [#65](https://github.com/pleaseai/code-style/issues/65)
+* **cli:** split rules into per-language guides ([#66](https://github.com/pleaseai/code-style/issues/66)) ([147dc0e](https://github.com/pleaseai/code-style/commit/147dc0ed62076361f88f9207de240880de9d9e5b))
+* **cli:** title the AGENTS.md block Passion Factory Code Style ([#67](https://github.com/pleaseai/code-style/issues/67)) ([ef4e526](https://github.com/pleaseai/code-style/commit/ef4e52670687b7427c7e42bf5fd4c7192d7eb1a3))
+* **cli:** work without package.json and copy rule guides into .agents/code-style ([#70](https://github.com/pleaseai/code-style/issues/70)) ([93e3967](https://github.com/pleaseai/code-style/commit/93e3967a42e43f204e98124dd4bcfbd18de21348)), closes [#65](https://github.com/pleaseai/code-style/issues/65)
+* **eslint-config:** turn antislop on by default when its plugins are installed ([#79](https://github.com/pleaseai/code-style/issues/79)) ([f3b618c](https://github.com/pleaseai/code-style/commit/f3b618c215acfaed7a585d5470d605aae9d17545)), closes [#76](https://github.com/pleaseai/code-style/issues/76)
+
 ## [0.1.1](https://github.com/pleaseai/code-style/compare/code-style-v0.1.0...code-style-v0.1.1) (2026-10-14)
 
 

@@ -1,28 +1,33 @@
+import type { PackageJson, PackageManager } from './fs-utils.js'
+import type { Language } from './languages.js'
 import type { Tool, ToolApplyResult, ToolContext } from './tools.js'
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
-import { cancel, intro, isCancel, log, multiselect, outro, spinner } from '@clack/prompts'
+import { cancel, confirm, intro, isCancel, log, multiselect, outro, spinner } from '@clack/prompts'
+import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
 import {
   detectPackageManager,
+  execCommand,
   installCommand,
   isPackageInstalled,
+  readFileOrNull,
   readPackageJson,
 } from './fs-utils.js'
+import { assertGuidesWritable } from './guides.js'
 import { t } from './i18n.js'
+import { detectLanguages, guidePathsFromAgentsBlock, LANGUAGES } from './languages.js'
 
 export interface CommandOptions {
   cwd: string
   autoAccept: boolean
+  languages?: Language[]
 }
 
-function assertProjectRoot(cwd: string): void {
-  if (!existsSync(resolve(cwd, 'package.json'))) {
-    log.error(t('noPackageJson'))
-    process.exit(1)
-  }
+function hasPackageJson(cwd: string): boolean {
+  return existsSync(resolve(cwd, 'package.json'))
 }
 
 function mergeResults(results: ToolApplyResult[]): ToolApplyResult {
@@ -47,30 +52,105 @@ function reportResults(result: ToolApplyResult): void {
   }
 }
 
-// --- init -------------------------------------------------------------------
-
-export async function runInit(opts: CommandOptions): Promise<void> {
-  assertProjectRoot(opts.cwd)
-  intro(t('appTitle'))
-
-  const pm = detectPackageManager(opts.cwd)
-  log.info(t('detectedPm')(pm))
-
-  const pkg = readPackageJson(opts.cwd)
-
-  const options = TOOLS.map((tool) => {
-    const installed = tool.packages.length > 0
+function toolOptions(available: Tool[], pkg: PackageJson | undefined): Array<{ value: string, label: string }> {
+  return available.map((tool) => {
+    const installed = pkg !== undefined
+      && tool.packages.length > 0
       && tool.packages.some(p => isPackageInstalled(pkg, p))
     return {
       value: tool.id,
       label: installed ? `${tool.label} ${t('alreadyInstalled')}` : tool.label,
     }
   })
+}
 
-  const initialValues = opts.autoAccept ? defaultToolIds() : undefined
+async function chooseLanguages(opts: CommandOptions): Promise<Language[]> {
+  const detected = detectLanguages(opts.cwd)
+  if (opts.autoAccept) {
+    return detected
+  }
+  const chosen = await multiselect({
+    message: t('selectLanguages'),
+    options: LANGUAGES.map(value => ({ value, label: value })),
+    initialValues: detected,
+    required: false,
+  })
+  if (isCancel(chosen)) {
+    cancel(t('cancelled'))
+    process.exit(0)
+  }
+  return chosen
+}
+
+function installPackages(pm: PackageManager, packages: string[], cwd: string): void {
+  if (packages.length === 0) {
+    return
+  }
+  const [cmd, args] = installCommand(pm, packages, cwd)
+  const spin = spinner()
+  spin.start(t('installing'))
+  const res = spawnSync(cmd, args, {
+    cwd,
+    stdio: 'inherit',
+  })
+  if (res.status !== 0) {
+    spin.stop(t('installFailed'))
+    process.exit(1)
+  }
+  spin.stop(t('installDone'))
+}
+
+function installToolPackages(pm: PackageManager, tools: Tool[], cwd: string): void {
+  installPackages(pm, Array.from(
+    new Set(tools.flatMap(tool => [...tool.packages, ...(tool.optionalPackages ?? [])])),
+  ), cwd)
+}
+
+function formatInstallCommand(pm: PackageManager, packages: string[], cwd: string): string {
+  const [cmd, args] = installCommand(pm, packages, cwd)
+  return [cmd, ...args].join(' ')
+}
+
+async function offerAntislopInstall(opts: CommandOptions): Promise<void> {
+  const { applies, missing } = antislopStatus(opts.cwd)
+  if (!applies || missing.length === 0) {
+    return
+  }
+  const pm = detectPackageManager(opts.cwd)
+  const command = formatInstallCommand(pm, missing, opts.cwd)
+  let install = opts.autoAccept
+  if (!install && process.stdin.isTTY) {
+    const answer = await confirm({
+      message: t('antislopConfirm')(missing.join(', '), command),
+      initialValue: true,
+    })
+    install = !isCancel(answer) && answer
+  }
+  if (!install) {
+    log.info(t('antislopNotInstalled')(command))
+    return
+  }
+  installPackages(pm, missing, opts.cwd)
+  log.info(t('antislopNextSteps')(execCommand(pm)))
+}
+
+export async function runInit(opts: CommandOptions): Promise<void> {
+  intro(t('appTitle'))
+
+  const withPackages = hasPackageJson(opts.cwd)
+  const pm = withPackages ? detectPackageManager(opts.cwd) : undefined
+  const pkg = withPackages ? readPackageJson(opts.cwd) : undefined
+  if (pm !== undefined) {
+    log.info(t('detectedPm')(pm))
+  }
+
+  const available = withPackages ? TOOLS : TOOLS.filter(tool => tool.packages.length === 0)
+  const options = toolOptions(available, pkg)
+
+  const initialValues = opts.autoAccept ? defaultToolIds(available) : undefined
 
   const selectedIdsRaw = opts.autoAccept
-    ? defaultToolIds()
+    ? defaultToolIds(available)
     : await multiselect({
         message: t('selectTools'),
         options,
@@ -91,31 +171,23 @@ export async function runInit(opts: CommandOptions): Promise<void> {
   }
 
   const selectedTools: Tool[] = selectedIds
-    .map(id => TOOLS.find(tool => tool.id === id))
-    .filter((tool): tool is Tool => tool != null)
+    .map(id => available.find(tool => tool.id === id))
+    .filter((tool): tool is Tool => tool !== undefined)
+
+  const withGuides = selectedTools.some(tool => tool.id === 'agents-md')
+  const languages = opts.languages === undefined && withGuides ? await chooseLanguages(opts) : opts.languages
+  if (withGuides) {
+    // Fail before installing anything rather than leave a half-configured project.
+    assertGuidesWritable(opts.cwd, languages ?? [])
+  }
 
   // 1. Install packages (de-duped) for selected tools.
-  const packagesToInstall = Array.from(
-    new Set(selectedTools.flatMap(tool => tool.packages)),
-  )
-
-  if (packagesToInstall.length > 0) {
-    const [cmd, args] = installCommand(pm, packagesToInstall)
-    const spin = spinner()
-    spin.start(t('installing'))
-    const res = spawnSync(cmd, args, {
-      cwd: opts.cwd,
-      stdio: 'inherit',
-    })
-    if (res.status !== 0) {
-      spin.stop(t('installFailed'))
-      process.exit(1)
-    }
-    spin.stop(t('installDone'))
+  if (pm !== undefined) {
+    installToolPackages(pm, selectedTools, opts.cwd)
   }
 
   // 2. Apply each tool's side-effects.
-  const ctx: ToolContext = { cwd: opts.cwd, autoAccept: opts.autoAccept, selectedToolIds: selectedTools.map(tool => tool.id) }
+  const ctx: ToolContext = { cwd: opts.cwd, autoAccept: opts.autoAccept, selectedToolIds: selectedTools.map(tool => tool.id), languages }
   const results: ToolApplyResult[] = []
   for (const tool of selectedTools) {
     results.push(await tool.apply(ctx))
@@ -125,46 +197,77 @@ export async function runInit(opts: CommandOptions): Promise<void> {
   outro(t('done'))
 }
 
-// --- update -----------------------------------------------------------------
-
 export async function runUpdate(opts: CommandOptions): Promise<void> {
-  assertProjectRoot(opts.cwd)
   intro(t('appTitle'))
-  const result = await applyAgentsMd({ cwd: opts.cwd, autoAccept: true, selectedToolIds: [] })
+  const result = await applyAgentsMd({ cwd: opts.cwd, autoAccept: true, selectedToolIds: [], languages: opts.languages })
   reportResults(result)
   log.success(t('agentsBlockUpdated'))
+  await offerAntislopInstall(opts)
   outro(t('done'))
 }
 
-// --- doctor -----------------------------------------------------------------
+function logPresence(cwd: string, path: string): void {
+  const exists = existsSync(resolve(cwd, path))
+  log.info(`  ${path}: ${exists ? t('doctorOk') : t('doctorMissing')}`)
+}
 
-export function runDoctor(opts: CommandOptions): void {
-  assertProjectRoot(opts.cwd)
-  const pkg = readPackageJson(opts.cwd)
-  const pm = detectPackageManager(opts.cwd)
+function logPackageTools(cwd: string): void {
+  const pkg = readPackageJson(cwd)
+  log.info(`  ${t('detectedPm')(detectPackageManager(cwd))}`)
 
-  log.info(`${t('doctorHeading')}:`)
-  log.info(`  ${t('detectedPm')(pm)}`)
-
-  // Package-based tools only — file-only tools (agents-md) are reported below.
   for (const tool of TOOLS) {
     if (tool.packages.length === 0) {
       continue
     }
     const installed = tool.packages.every(p => isPackageInstalled(pkg, p))
     const suffix = installed ? t('doctorOk') : tool.optIn === true ? t('doctorNotSelected') : t('doctorMissing')
-    log.info(`  ${tool.label} — ${suffix}`)
+    log.info(`  ${tool.label}: ${suffix}`)
+  }
+}
+
+function logAntislop(cwd: string): void {
+  const { optedOut, plugins, missing } = antislopStatus(cwd)
+  if (optedOut) {
+    log.info(`  ${t('doctorAntislopOff')}`)
+    return
+  }
+  for (const { name, installed } of plugins) {
+    log.info(`  ${installed ? `${name} (antislop): ${t('doctorOk')}` : t('doctorAntislopMissing')(name)}`)
+  }
+  if (missing.length > 0) {
+    log.info(`  ${t('doctorAntislopInstall')(formatInstallCommand(detectPackageManager(cwd), missing, cwd))}`)
+  }
+}
+
+function logLanguages(opts: CommandOptions): void {
+  if (opts.languages !== undefined) {
+    log.info(`  ${t('doctorSelectedLanguages')(opts.languages.join(', '))}`)
+    return
+  }
+  const languages = detectLanguages(opts.cwd)
+  log.info(`  ${languages.length > 0 ? t('doctorLanguages')(languages.join(', ')) : t('doctorNoLanguages')}`)
+}
+
+export function runDoctor(opts: CommandOptions): void {
+  log.info(`${t('doctorHeading')}:`)
+
+  const packageBased = hasPackageJson(opts.cwd)
+  if (packageBased) {
+    logPackageTools(opts.cwd)
+    logAntislop(opts.cwd)
   }
 
-  // File presence checks.
-  const files = [
-    'eslint.config.mjs',
-    '.editorconfig',
-    'AGENTS.md',
-    'sgconfig.yml',
-  ]
+  logLanguages(opts)
+
+  // File presence checks. Without a package.json, init offers only the AGENTS.md block.
+  const files = packageBased
+    ? ['eslint.config.mjs', '.editorconfig', 'AGENTS.md', 'sgconfig.yml']
+    : ['AGENTS.md']
   for (const f of files) {
-    const exists = existsSync(resolve(opts.cwd, f))
-    log.info(`  ${f} — ${exists ? t('doctorOk') : t('doctorMissing')}`)
+    logPresence(opts.cwd, f)
+  }
+
+  for (const guide of guidePathsFromAgentsBlock(readFileOrNull(resolve(opts.cwd, 'AGENTS.md'))) ?? []) {
+    logPresence(opts.cwd, guide)
   }
 }

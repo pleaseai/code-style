@@ -2,18 +2,18 @@
 
 [English](./README.md) | 한국어
 
-PleaseAI 프로젝트를 위한 공유 코드 스타일 설정 모노레포 — 외주, 오픈소스, 사내 프로젝트 모두에서 사용합니다.
+PleaseAI 프로젝트를 위한 공유 코드 스타일 설정 모노레포입니다. 외주, 오픈소스, 사내 프로젝트 모두에서 사용합니다.
 
 전체 가이드는 [code-style 문서 사이트](https://code-style.pages.dev)에서 확인하세요.
 
 ## 패키지
 
-| 패키지 | 설명 |
-|--------|------|
-| [`@pleaseai/eslint-config`](./packages/eslint-config) | PleaseAI 기본값이 적용된 `@antfu/eslint-config` 래퍼 ESLint flat config |
-| [`@pleaseai/prettier-config`](./packages/perttier-config) | 공유 Prettier 설정 (JSON) |
-| [`@pleaseai/editorconfig`](./packages/editorconfig) | 일관된 에디터 설정을 위한 공유 `.editorconfig` |
-| [`@pleaseai/ast-grep-config`](./packages/ast-grep-config) | 에이전트가 탐색하기 쉬운 코드 배치를 위한 ast-grep 규칙 (ADR-0022). 경로 검사기는 `please-style check` |
+| 패키지                                                    | 설명                                                                                                                 |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`@pleaseai/eslint-config`](./packages/eslint-config)     | PleaseAI 기본값이 적용된 `@antfu/eslint-config` 래퍼 ESLint flat config                                              |
+| [`@pleaseai/prettier-config`](./packages/perttier-config) | 공유 Prettier 설정 (JSON)                                                                                            |
+| [`@pleaseai/editorconfig`](./packages/editorconfig)       | 일관된 에디터 설정을 위한 공유 `.editorconfig`                                                                       |
+| [`@pleaseai/ast-grep-config`](./packages/ast-grep-config) | 에이전트가 탐색하기 쉬운 코드 배치를 위한 ast-grep 규칙 (ADR-0022). 경로 검사기는 `please-style check`               |
 | [`@pleaseai/bun-lint-config`](./packages/bun-lint-config) | `@pleaseai/eslint-config`의 규칙 가운데 `bun lint`가 네이티브로 실행하는 규칙을 담은 `bunfig.toml`의 `[lint]` 테이블 |
 
 ## `@pleaseai/eslint-config`

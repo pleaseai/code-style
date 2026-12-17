@@ -1,4 +1,5 @@
 import type { Markers } from './fs-utils.js'
+import type { Language } from './languages.js'
 import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { copyFileSync, existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve as joinPath } from 'node:path'
@@ -10,7 +11,9 @@ import {
   upsertMarkerBlock,
   writePackageJson,
 } from './fs-utils.js'
+import { guidePath, syncGuides } from './guides.js'
 import { t } from './i18n.js'
+import { detectLanguages, languagesFromAgentsBlock } from './languages.js'
 
 async function confirmOverwrite(file: string, auto: boolean): Promise<boolean> {
   if (auto) {
@@ -25,8 +28,6 @@ async function confirmOverwrite(file: string, auto: boolean): Promise<boolean> {
   }
   return answer === true
 }
-
-// --- eslint-config ----------------------------------------------------------
 
 const ESLINT_CONFIG_TEMPLATE = `import pleaseai from '@pleaseai/eslint-config'
 
@@ -54,19 +55,16 @@ async function applyEslintConfig(ctx: ToolContext): Promise<ToolApplyResult> {
   return result
 }
 
-// --- prettier-config --------------------------------------------------------
-
 async function applyPrettierConfig(ctx: ToolContext): Promise<ToolApplyResult> {
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   const pkg = readPackageJson(ctx.cwd)
   const label = 'package.json#prettier'
 
   if (pkg.prettier === '@pleaseai/prettier-config') {
-    // Already configured — nothing to do.
     return result
   }
 
-  if (pkg.prettier != null) {
+  if (pkg.prettier !== null && pkg.prettier !== undefined) {
     const ok = await confirmOverwrite(label, ctx.autoAccept)
     if (!ok) {
       result.skipped.push(label)
@@ -99,8 +97,6 @@ function usesPlugNPlay(cwd: string, installed: string): boolean {
     }
   }
 }
-
-// --- editorconfig -----------------------------------------------------------
 
 const EDITORCONFIG_SOURCE = 'node_modules/@pleaseai/editorconfig/.editorconfig'
 
@@ -135,26 +131,25 @@ async function applyEditorConfig(ctx: ToolContext): Promise<ToolApplyResult> {
   return result
 }
 
-// --- AGENTS.md --------------------------------------------------------------
-
-const AGENTS_BODY = `# PleaseAI Code Style
+const AGENTS_INTRO = `# Passion Factory Code Style
 
 These rules are managed by \`@pleaseai/code-style\`. Run \`pleaseai-code-style update\`
-to refresh this block. Do not edit between the marker comments — your changes
+to refresh this block. Do not edit between the marker comments: your changes
 will be overwritten.
 
-- Formatter: \`@pleaseai/eslint-config\` (wraps \`@antfu/eslint-config\`)
+`
+
+const AGENTS_TYPESCRIPT = `- Formatter: \`@pleaseai/eslint-config\` (wraps \`@antfu/eslint-config\`)
 - No semicolons, single quotes, 2-space indent, trailing commas, LF line endings
-- ESM only — never emit \`require\`/\`module.exports\`
+- ESM only: never emit \`require\`/\`module.exports\`
 - TypeScript: \`strict: true\`, prefer \`type\` over \`interface\`, no implicit \`any\`
 - Prefer named exports, early returns, \`async\`/\`await\`, optional chaining
-- File size target: ≤ 500 lines
 - Tests live under the package's \`test/\` (or \`tests/\`) root, mirroring the source path
   (\`src/foo/bar.ts\` → \`test/foo/bar.test.ts\`); no \`import.meta.vitest\` in-source tests
-- Conventional Commits for all commit messages
+`
 
-For the full rules (what an AI coding assistant needs to know before writing code),
-read \`node_modules/@pleaseai/code-style/rules.md\`.`
+const AGENTS_GENERAL = `- File size target: ≤ 500 lines
+`
 
 const AGENTS_CODE_ORGANIZATION = `- Code organization (named exports, file names, error files, test paths, shared helpers):
   \`node_modules/@pleaseai/ast-grep-config/README.md\`; check with \`ast-grep scan\` and \`please-style check\`
@@ -167,7 +162,7 @@ const AGENTS_CODE_ORGANIZATION = `- Code organization (named exports, file names
  * at). Without selection info (`selectedToolIds` unset) it is kept.
  */
 function wantsCodeOrganization(ctx: ToolContext): boolean {
-  if (ctx.selectedToolIds == null || ctx.selectedToolIds.includes('ast-grep')) {
+  if (ctx.selectedToolIds === undefined || ctx.selectedToolIds.includes('ast-grep')) {
     return true
   }
   try {
@@ -179,10 +174,15 @@ function wantsCodeOrganization(ctx: ToolContext): boolean {
   }
 }
 
-function agentsBody(ctx: ToolContext): string {
-  return wantsCodeOrganization(ctx)
-    ? AGENTS_BODY.replace('- Conventional', `${AGENTS_CODE_ORGANIZATION}- Conventional`)
-    : AGENTS_BODY
+function agentsBody(ctx: ToolContext, languages: Language[]): string {
+  const guides = ['general', ...languages].map(id => `\`${guidePath(id)}\``)
+  const pointer = guides.length > 1
+    ? `${guides.slice(0, -1).join(', ')} and ${guides.at(-1)}`
+    : guides[0]
+  return `${AGENTS_INTRO}${languages.includes('typescript') ? AGENTS_TYPESCRIPT : ''}${AGENTS_GENERAL}${wantsCodeOrganization(ctx) ? AGENTS_CODE_ORGANIZATION : ''}- Conventional Commits for all commit messages
+
+For the full rules (what an AI coding assistant needs to know before writing code),
+read ${pointer}.`
 }
 
 export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> {
@@ -190,16 +190,20 @@ export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> 
   const target = joinPath(ctx.cwd, 'AGENTS.md')
   const label = 'AGENTS.md'
   const existing = readFileOrNull(target)
-  const next = upsertMarkerBlock(existing, agentsBody(ctx))
+  const languages = ctx.languages ?? languagesFromAgentsBlock(existing) ?? detectLanguages(ctx.cwd)
+  const next = upsertMarkerBlock(existing, agentsBody(ctx, languages))
 
-  if (existing == null) {
+  const guides = syncGuides(ctx.cwd, languages)
+  result.created.push(...guides.created)
+  result.updated.push(...guides.updated)
+
+  if (existing === null) {
     writeFileSync(target, next)
     result.created.push(label)
     return result
   }
 
   if (existing === next) {
-    // No-op — already up to date.
     return result
   }
 
@@ -208,11 +212,9 @@ export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> 
   return result
 }
 
-// --- ast-grep ---------------------------------------------------------------
-
 const AST_GREP_RULES = 'node_modules/@pleaseai/ast-grep-config/rules'
 
-const SGCONFIG_TEMPLATE = `# ast-grep config — managed by @pleaseai/code-style (ast-grep).
+const SGCONFIG_TEMPLATE = `# ast-grep config, managed by @pleaseai/code-style (ast-grep).
 # Run \`ast-grep scan\` for the structural rules and \`please-style check\`
 # for file-name and test-path rules. Every rule is a warning.
 ruleDirs:
@@ -243,7 +245,7 @@ function listsAstGrepRules(yaml: string): boolean {
   else if (inline === '') {
     for (const line of lines.slice(start + 1)) {
       const item = /^\s*-\s+(\S.*)$/.exec(line)
-      if (item != null) {
+      if (item !== null) {
         entries.push(item[1]!)
       }
       else if (line.trim() !== '') {
@@ -265,14 +267,13 @@ export async function applyAstGrep(ctx: ToolContext): Promise<ToolApplyResult> {
   }
   const existing = readFileOrNull(target)
 
-  if (existing == null) {
+  if (existing === null) {
     writeFileSync(target, SGCONFIG_TEMPLATE)
     result.created.push(label)
     return result
   }
 
   if (listsAstGrepRules(existing)) {
-    // Already lists the rules in `ruleDirs` — keep the user's other settings.
     return result
   }
 
@@ -330,7 +331,7 @@ export async function applyBunLintConfig(ctx: ToolContext): Promise<ToolApplyRes
   const label = 'bunfig.toml'
   const lintToml = readFileOrNull(joinPath(ctx.cwd, BUN_LINT_SOURCE))
 
-  if (lintToml == null) {
+  if (lintToml === null) {
     if (!existsSync(target) && usesPlugNPlay(ctx.cwd, BUN_LINT_SOURCE)) {
       log.warn(t('bunLintPlugNPlay'))
     }
@@ -339,7 +340,7 @@ export async function applyBunLintConfig(ctx: ToolContext): Promise<ToolApplyRes
   }
 
   const existing = readFileOrNull(target)
-  if (existing != null && definesLint(outsideMarkerBlock(existing, BUNFIG_MARKERS))) {
+  if (existing !== null && definesLint(outsideMarkerBlock(existing, BUNFIG_MARKERS))) {
     // TOML rejects a table defined twice, so the user's own lint settings have to go first.
     log.warn(t('bunLintExistingSection'))
     result.skipped.push(label)
@@ -350,7 +351,7 @@ export async function applyBunLintConfig(ctx: ToolContext): Promise<ToolApplyRes
   }
 
   const next = upsertMarkerBlock(existing, `${BUNFIG_NOTE}\n\n${lintToml}`, BUNFIG_MARKERS)
-  if (existing == null) {
+  if (existing === null) {
     writeFileSync(target, next)
     result.created.push(label)
     return result
@@ -363,13 +364,12 @@ export async function applyBunLintConfig(ctx: ToolContext): Promise<ToolApplyRes
   return result
 }
 
-// --- Registry ---------------------------------------------------------------
-
 export const TOOLS: Tool[] = [
   {
     id: 'eslint-config',
     label: '@pleaseai/eslint-config (eslint.config.mjs)',
     packages: ['@pleaseai/eslint-config', 'eslint'],
+    optionalPackages: ['eslint-plugin-slop', 'eslint-plugin-sonarjs'],
     apply: applyEslintConfig,
   },
   {
@@ -413,6 +413,6 @@ export function findTool(id: string): Tool | undefined {
   return TOOLS.find(t => t.id === id)
 }
 
-export function defaultToolIds(): ToolId[] {
-  return TOOLS.filter(tool => tool.optIn !== true).map(tool => tool.id)
+export function defaultToolIds(tools: Tool[] = TOOLS): ToolId[] {
+  return tools.flatMap(tool => tool.optIn === true ? [] : [tool.id])
 }

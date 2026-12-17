@@ -2,13 +2,15 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
 
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+
 export interface PackageJson {
   name?: string
   version?: string
   dependencies?: Record<string, string>
   devDependencies?: Record<string, string>
-  prettier?: string | Record<string, unknown>
-  [key: string]: unknown
+  prettier?: string | { [key: string]: JsonValue }
+  [key: string]: JsonValue | undefined
 }
 
 export type PackageManager = 'bun' | 'pnpm' | 'yarn' | 'npm'
@@ -26,16 +28,17 @@ export function detectPackageManager(cwd: string = process.cwd()): PackageManage
       return pm
     }
   }
-  // PleaseAI default — this CLI is Bun-first.
   return 'bun'
 }
 
-export function installCommand(pm: PackageManager, packages: string[]): [string, string[]] {
+export function installCommand(pm: PackageManager, packages: string[], cwd: string = process.cwd()): [string, string[]] {
   switch (pm) {
     case 'bun':
       return ['bun', ['add', '-d', ...packages]]
     case 'pnpm':
-      return ['pnpm', ['add', '-D', ...packages]]
+      return readFileOrNull(resolve(cwd, 'pnpm-workspace.yaml')) === null
+        ? ['pnpm', ['add', '-D', ...packages]]
+        : ['pnpm', ['add', '-D', '-w', ...packages]]
     case 'yarn':
       return ['yarn', ['add', '-D', ...packages]]
     case 'npm':
@@ -43,9 +46,30 @@ export function installCommand(pm: PackageManager, packages: string[]): [string,
   }
 }
 
+export function execCommand(pm: PackageManager): string {
+  switch (pm) {
+    case 'bun':
+      return 'bunx'
+    case 'pnpm':
+      return 'pnpm exec'
+    case 'yarn':
+      return 'yarn'
+    case 'npm':
+      return 'npx'
+  }
+}
+
+export function isJsonObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 export function readPackageJson(cwd: string = process.cwd()): PackageJson {
   const pkgPath = resolve(cwd, 'package.json')
-  return JSON.parse(readFileSync(pkgPath, 'utf-8')) as PackageJson
+  const parsed: unknown = JSON.parse(readFileSync(pkgPath, 'utf-8'))
+  if (!isJsonObject(parsed)) {
+    throw new Error(`${pkgPath} does not contain a JSON object`)
+  }
+  return parsed as PackageJson
 }
 
 export function writePackageJson(pkg: PackageJson, cwd: string = process.cwd()): void {
@@ -57,12 +81,6 @@ export function isPackageInstalled(pkg: PackageJson, name: string): boolean {
   return Boolean(pkg.dependencies?.[name] ?? pkg.devDependencies?.[name])
 }
 
-/**
- * Marker block helpers for AGENTS.md (and any other marker-managed file).
- *
- * The CLI owns only the content *between* the markers — anything else in the
- * file is user content and is preserved verbatim.
- */
 export interface Markers {
   begin: string
   end: string
@@ -77,9 +95,24 @@ export function buildMarkerBlock(body: string, markers: Markers = MARKDOWN_MARKE
   return `${markers.begin}\n${body.trim()}\n${markers.end}`
 }
 
+export function readMarkerBlock(content: string): string | undefined {
+  const begin = content.indexOf(MARKDOWN_MARKERS.begin)
+  const end = content.indexOf(MARKDOWN_MARKERS.end)
+  if (begin === -1 || end === -1 || end < begin) {
+    return undefined
+  }
+  return content.slice(begin + MARKDOWN_MARKERS.begin.length, end)
+}
+
+/**
+ * Writes `body` into the marker block of AGENTS.md (or any other
+ * marker-managed file), appending a block when there is none. The CLI owns
+ * only the content *between* the markers; anything else in the file is user
+ * content and is preserved verbatim.
+ */
 export function upsertMarkerBlock(existing: string | null, body: string, markers: Markers = MARKDOWN_MARKERS): string {
   const block = buildMarkerBlock(body, markers)
-  if (existing == null) {
+  if (existing === null) {
     return `${block}\n`
   }
 
@@ -90,7 +123,6 @@ export function upsertMarkerBlock(existing: string | null, body: string, markers
     const after = existing.slice(end + markers.end.length)
     return `${before}${block}${after}`
   }
-  // No marker block yet — append with spacing.
   const sep = existing.endsWith('\n') ? '\n' : '\n\n'
   return `${existing}${sep}${block}\n`
 }

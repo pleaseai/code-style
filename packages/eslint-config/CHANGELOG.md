@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.1.3](https://github.com/pleaseai/code-style/compare/eslint-config-v0.1.2...eslint-config-v0.1.3) (2026-11-22)
+
+
+### Features
+
+* **eslint-config:** add opt-in `strict` rule set ([#97](https://github.com/pleaseai/code-style/issues/97)) ([b8c65b3](https://github.com/pleaseai/code-style/commit/b8c65b39e15716ed0692ac101e19be2881308bad))
+* **eslint-config:** opt-in bun fmt Markdown formatter (formatters.markdown: 'bun') ([#92](https://github.com/pleaseai/code-style/issues/92)) ([aa0552c](https://github.com/pleaseai/code-style/commit/aa0552c14c2e7584b09ca56eeb7f15a0ad7967f9))
+
+
+### Bug Fixes
+
+* **eslint-config:** reject canary and debug Bun builds for formatters.markdown: 'bun' ([#94](https://github.com/pleaseai/code-style/issues/94)) ([0839046](https://github.com/pleaseai/code-style/commit/0839046b09ce3a6bdfc607005acb4bf6d58a3d24))
+
+## [0.1.2](https://github.com/pleaseai/code-style/compare/eslint-config-v0.1.1...eslint-config-v0.1.2) (2026-11-20)
+
+
+### Features
+
+* **eslint-config:** vendor anti-slop quality rules as an opt-in option ([#85](https://github.com/pleaseai/code-style/issues/85)) ([6d7129b](https://github.com/pleaseai/code-style/commit/6d7129b6e84648ea01354a90a10b7feafb89ca92)), closes [#77](https://github.com/pleaseai/code-style/issues/77)
+
+## [0.1.1](https://github.com/pleaseai/code-style/compare/eslint-config-v0.1.0...eslint-config-v0.1.1) (2026-11-19)
+
+
+### Features
+
+* **eslint-config:** add opt-in canonicalPluginNames for bun lint native rules ([#61](https://github.com/pleaseai/code-style/issues/61)) ([5454e2d](https://github.com/pleaseai/code-style/commit/5454e2d9b40a6feb3ca63637226c6215e866d72c))
+* **eslint-config:** turn antislop on by default when its plugins are installed ([#79](https://github.com/pleaseai/code-style/issues/79)) ([f3b618c](https://github.com/pleaseai/code-style/commit/f3b618c215acfaed7a585d5470d605aae9d17545)), closes [#76](https://github.com/pleaseai/code-style/issues/76)
+
+
+### Bug Fixes
+
+* **eslint-config:** skip antislop no-em-dash on file types without a parser ([#78](https://github.com/pleaseai/code-style/issues/78)) ([21bf0d3](https://github.com/pleaseai/code-style/commit/21bf0d31882ff66e4d0497b8bd9043da9ee8759c)), closes [#76](https://github.com/pleaseai/code-style/issues/76)
+
 ## [0.1.0](https://github.com/pleaseai/code-style/compare/eslint-config-v0.0.4...eslint-config-v0.1.0) (2026-10-13)
 
 

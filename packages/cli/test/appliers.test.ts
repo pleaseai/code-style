@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { log } from '@clack/prompts'
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { applyAgentsMd, applyAstGrep, applyBunLintConfig, defaultToolIds, findTool, TOOLS } from '../src/appliers.js'
+import { LANGUAGES } from '../src/languages.js'
 
 let dir: string
 
@@ -255,6 +256,10 @@ describe('bun-lint-config tool', () => {
 // ---------------------------------------------------------------------------
 
 describe('AGENTS.md rules block', () => {
+  beforeEach(() => {
+    writeFileSync(join(dir, 'package.json'), '{}')
+  })
+
   test('puts tests under the test root instead of next to the source', async () => {
     await applyAgentsMd({ cwd: dir, autoAccept: true })
     const body = readFileSync(join(dir, 'AGENTS.md'), 'utf-8')
@@ -262,6 +267,27 @@ describe('AGENTS.md rules block', () => {
     expect(body).toContain('`src/foo/bar.ts` → `test/foo/bar.test.ts`')
     expect(body).toContain('node_modules/@pleaseai/ast-grep-config/README.md')
     expect(body).toContain('please-style check')
+  })
+
+  test('titles the block Passion Factory Code Style', async () => {
+    await applyAgentsMd({ cwd: dir, autoAccept: true })
+    const body = readFileSync(join(dir, 'AGENTS.md'), 'utf-8')
+    expect(body).toContain('<!-- pleaseai-code-style:start -->\n# Passion Factory Code Style\n')
+    expect(body).not.toContain('PleaseAI Code Style')
+  })
+
+  test('points only at rule files the package ships', async () => {
+    await applyAgentsMd({ cwd: dir, autoAccept: true })
+    const body = readFileSync(join(dir, 'AGENTS.md'), 'utf-8')
+    const linked = [...body.matchAll(/\.agents\/code-style\/([\w./-]+\.md)/g)].map(m => m[1])
+    expect(linked).toEqual(['general.md', 'typescript.md'])
+
+    const pkgRoot = join(import.meta.dir, '..')
+    const { files } = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf-8')) as { files: string[] }
+    for (const path of linked.map(name => `rules/${name}`)) {
+      expect(existsSync(join(pkgRoot, path))).toBe(true)
+      expect(files.some(entry => path === entry || path.startsWith(`${entry}/`))).toBe(true)
+    }
   })
 
   test('omits the ast-grep pointer unless ast-grep is selected or both its packages are already dependencies', async () => {
@@ -282,5 +308,38 @@ describe('AGENTS.md rules block', () => {
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ devDependencies: { '@ast-grep/cli': '^0.45.3', '@pleaseai/ast-grep-config': '^0.0.1' } }))
     await applyAgentsMd({ cwd: dir, autoAccept: true, selectedToolIds: [] })
     expect(readFileSync(join(dir, 'AGENTS.md'), 'utf-8')).toContain('please-style check')
+  })
+
+  test('links the selected languages and drops the TypeScript bullets when typescript is not selected', async () => {
+    await applyAgentsMd({ cwd: dir, autoAccept: true, languages: ['dart', 'rust'] })
+    const body = readFileSync(join(dir, 'AGENTS.md'), 'utf-8')
+    const linked = [...body.matchAll(/\.agents\/code-style\/([\w./-]+\.md)/g)].map(m => m[1])
+    expect(linked).toEqual(['general.md', 'dart.md', 'rust.md'])
+    expect(body).not.toContain('@pleaseai/eslint-config')
+    expect(body).not.toContain('ESM only')
+    expect(body).not.toContain('import.meta.vitest')
+    expect(body).toContain('- File size target')
+    expect(body).toContain('- Conventional Commits')
+  })
+
+  test('keeps the languages of the existing block when none are given, even if detection differs', async () => {
+    await applyAgentsMd({ cwd: dir, autoAccept: true, languages: ['dart'] })
+    await applyAgentsMd({ cwd: dir, autoAccept: true })
+    const body = readFileSync(join(dir, 'AGENTS.md'), 'utf-8')
+    expect(body).toContain('.agents/code-style/dart.md')
+    expect(body).not.toContain('.agents/code-style/typescript.md')
+  })
+
+  test('copies every guide the block links into .agents/code-style', async () => {
+    for (const languages of [undefined, ['dart', 'rust'], [...LANGUAGES]] as const) {
+      rmSync(join(dir, '.agents'), { recursive: true, force: true })
+      await applyAgentsMd({ cwd: dir, autoAccept: true, languages: languages === undefined ? undefined : [...languages] })
+      const body = readFileSync(join(dir, 'AGENTS.md'), 'utf-8')
+      const linked = [...body.matchAll(/\.agents\/code-style\/[\w./-]+\.md/g)].map(m => m[0])
+      expect(linked.length).toBeGreaterThan(1)
+      for (const path of linked) {
+        expect(existsSync(join(dir, path))).toBe(true)
+      }
+    }
   })
 })

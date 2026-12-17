@@ -33,7 +33,7 @@ const BATCH_SIZE = 200
  * `node_modules` outside a git work tree. Explicit paths bypass that filtering.
  */
 function extract(root: string, files: string[], fileSet: Set<string>, language: ExtractLanguage, anchorRoots: string[]): ExtractMatch[] {
-  const paths = files.filter(f => EXTENSIONS[language].test(f)).map(f => (f.startsWith('-') ? `./${f}` : f))
+  const paths = files.flatMap(f => (EXTENSIONS[language].test(f) ? [f.startsWith('-') ? `./${f}` : f] : []))
   const out: ExtractMatch[] = []
   for (let i = 0; i < paths.length; i += BATCH_SIZE) {
     out.push(...runExtraction(root, language, paths.slice(i, i + BATCH_SIZE), anchorRoots).filter(m => fileSet.has(m.file)))
@@ -44,16 +44,17 @@ function extract(root: string, files: string[], fileSet: Set<string>, language: 
 /**
  * Runs the ADR-0022 layer-3 path checker over `options.root`. Packages are
  * discovered from the enclosing project (see `findScanRoot`); only findings
- * below `options.root` are returned. Never throws for findings — every finding is a warning; callers decide the exit code.
+ * below `options.root` are returned. Never throws for findings: every finding
+ * is a warning, and callers decide the exit code.
  */
 export function checkCodeOrganization(options: CheckOptions = {}): CheckResult {
   const requested = realpathSync(resolve(options.root ?? process.cwd()))
   const root = findScanRoot(requested)
-  if (options.configPath != null && !existsSync(options.configPath)) {
+  if (options.configPath !== undefined && !existsSync(options.configPath)) {
     throw new ConfigError(`config file not found: ${options.configPath}`)
   }
   const scope = relative(root, requested).split('\\').join('/')
-  const base = { ...readConfigFile(options.configPath ?? join(root, CONFIG_FILE)), explicit: options.configPath != null, scope }
+  const base = { ...readConfigFile(options.configPath ?? join(root, CONFIG_FILE)), explicit: options.configPath !== undefined, scope }
   const files = listFiles(root)
   const fileSet = new Set(files)
   // The requested directory's own install (a monorepo package's ast-grep) wins over the scan root's.

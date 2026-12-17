@@ -2,18 +2,18 @@
 
 English | [한국어](./README.ko.md)
 
-A monorepo providing shared code style configurations for PleaseAI projects — for outsourcing, open source, and internal use.
+A monorepo providing shared code style configurations for PleaseAI projects. Use it in outsourced, open source, and internal projects alike.
 
 See the [code-style documentation site](https://code-style.pages.dev) for full guides.
 
 ## Packages
 
-| Package | Description |
-|---------|-------------|
-| [`@pleaseai/eslint-config`](./packages/eslint-config) | ESLint flat config wrapping `@antfu/eslint-config` with PleaseAI defaults |
-| [`@pleaseai/prettier-config`](./packages/perttier-config) | Shared Prettier config (JSON) |
-| [`@pleaseai/editorconfig`](./packages/editorconfig) | Shared `.editorconfig` for consistent editor settings |
-| [`@pleaseai/ast-grep-config`](./packages/ast-grep-config) | ast-grep rules for agent-navigable code (ADR-0022); the path checker is `please-style check` |
+| Package                                                   | Description                                                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [`@pleaseai/eslint-config`](./packages/eslint-config)     | ESLint flat config wrapping `@antfu/eslint-config` with PleaseAI defaults                            |
+| [`@pleaseai/prettier-config`](./packages/perttier-config) | Shared Prettier config (JSON)                                                                        |
+| [`@pleaseai/editorconfig`](./packages/editorconfig)       | Shared `.editorconfig` for consistent editor settings                                                |
+| [`@pleaseai/ast-grep-config`](./packages/ast-grep-config) | ast-grep rules for agent-navigable code (ADR-0022); the path checker is `please-style check`         |
 | [`@pleaseai/bun-lint-config`](./packages/bun-lint-config) | `bunfig.toml` `[lint]` tables with the `@pleaseai/eslint-config` rules that `bun lint` runs natively |
 
 ## `@pleaseai/eslint-config`

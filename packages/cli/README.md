@@ -2,7 +2,7 @@
 
 English | [한국어](./README.ko.md)
 
-CLI that wires PleaseAI's shared code style into any project — installs the
+CLI that wires PleaseAI's shared code style into any project. It installs the
 eslint/prettier/editorconfig/ast-grep/bun-lint packages and manages the `AGENTS.md`
 rules block so AI coding assistants know how to write code that passes lint on
 the first try. `please-style check` checks file names and test paths.
@@ -12,12 +12,13 @@ NaverPay's [`@naverpay/code-style-cli`](https://github.com/NaverPayDev/code-styl
 
 ## Usage
 
-From the root of any project that has a `package.json`:
+From the root of your project. A `package.json` is optional: without one (Gradle,
+pubspec or Cargo-only projects) `init` offers only the AGENTS.md block and its guides:
 
 ```bash
 bunx @pleaseai/code-style         # same as `init`
 bunx @pleaseai/code-style init    # interactive setup
-bunx @pleaseai/code-style update  # re-apply the AGENTS.md rules block only
+bunx @pleaseai/code-style update  # re-apply the AGENTS.md rules block and its guides
 bunx @pleaseai/code-style doctor  # check current project status
 bunx @pleaseai/code-style check   # check file names and test paths (ADR-0022)
 ```
@@ -36,14 +37,14 @@ The `init` command:
 
 ### Supported tools
 
-| Tool | npm package(s) | Config file |
-| --- | --- | --- |
-| eslint-config | `@pleaseai/eslint-config`, `eslint` | `eslint.config.mjs` |
-| prettier-config | `@pleaseai/prettier-config`, `prettier` | `package.json#prettier` |
-| editorconfig | `@pleaseai/editorconfig` | `.editorconfig` (copied from `node_modules`) |
-| agents-md | — | `AGENTS.md` (marker-managed block) |
-| ast-grep | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml` |
-| bun-lint-config | `@pleaseai/bun-lint-config` | `bunfig.toml` `[lint]` (marker-managed block) |
+| Tool            | npm package(s)                               | Config file                                   |
+| --------------- | -------------------------------------------- | --------------------------------------------- |
+| eslint-config   | `@pleaseai/eslint-config`, `eslint`          | `eslint.config.mjs`                           |
+| prettier-config | `@pleaseai/prettier-config`, `prettier`      | `package.json#prettier`                       |
+| editorconfig    | `@pleaseai/editorconfig`                     | `.editorconfig` (copied from `node_modules`)  |
+| agents-md       | -                                            | `AGENTS.md` (marker-managed block)            |
+| ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                                |
+| bun-lint-config | `@pleaseai/bun-lint-config`                  | `bunfig.toml` `[lint]` (marker-managed block) |
 
 `init --yes` applies every tool except **bun-lint-config**, which is opt-in:
 `bun lint` is an alternative to ESLint, not an addition to it, so select it
@@ -117,7 +118,7 @@ when the CLI's own cannot be resolved (it exists to provide the lint `rules/`
 that `sgconfig.yml` points at).
 The binary resolves from the checked project first, so the project's pinned
 ast-grep version wins, then falls back to the CLI's own install. `@ast-grep/cli`
-is an optional peer dependency of this package, so install it in the project —
+is an optional peer dependency of this package, so install it in the project;
 the **ast-grep** tool in `init` does this:
 
 ```bash
@@ -131,19 +132,19 @@ bunx @pleaseai/code-style check --json     # machine-readable output
 bunx @pleaseai/code-style check --strict   # exit 1 on any finding
 ```
 
-| Flag | Description |
-| --- | --- |
-| `[path]` | Directory to check (default: the current directory). Findings are limited to it, but packages are discovered from the enclosing project: the outermost marker (`package.json`, `pubspec.yaml`, `Cargo.toml`, Gradle or Maven file) up to the git top-level (outside git, the nearest marker below the home directory), so `check src/` still knows the test root. Finding paths stay relative to `[path]`; message paths and notice examples are relative to the project root |
-| `--json` | Print the result as JSON (`root`, `findings`, `notices`) |
-| `--strict` | Exit 1 when there is any finding (default: warn only) |
-| `--config <file>` | Config file (default: `code-organization.json` in the enclosing project root, which is `<path>` when no marker is found above it) |
-| `--help`, `-h` | Print the `check` usage |
+| Flag              | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[path]`          | Directory to check (default: the current directory). Findings are limited to it, but packages are discovered from the enclosing project: the outermost marker (`package.json`, `pubspec.yaml`, `Cargo.toml`, Gradle or Maven file) up to the git top-level (outside git, the nearest marker below the home directory), so `check src/` still knows the test root. Finding paths stay relative to `[path]`; message paths and notice examples are relative to the project root |
+| `--json`          | Print the result as JSON (`root`, `findings`, `notices`)                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `--strict`        | Exit 1 when there is any finding (default: warn only)                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `--config <file>` | Config file (default: `code-organization.json` in the enclosing project root, which is `<path>` when no marker is found above it)                                                                                                                                                                                                                                                                                                                                             |
+| `--help`, `-h`    | Print the `check` usage                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
-| Exit code | Meaning |
-| --- | --- |
-| `0` | No findings, or warnings only (the default) |
-| `1` | Findings, with `--strict` |
-| `2` | Usage or config error, or `@ast-grep/cli` cannot be resolved while a file needs extraction (a tree with no matching sources never needs it) |
+| Exit code | Meaning                                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | No findings, or warnings only (the default)                                                                                                 |
+| `1`       | Findings, with `--strict`                                                                                                                   |
+| `2`       | Usage or config error, or `@ast-grep/cli` cannot be resolved while a file needs extraction (a tree with no matching sources never needs it) |
 
 What it checks:
 
@@ -203,10 +204,10 @@ or the exit code; only findings do, with `--strict`.
 Checked files: TypeScript `.ts`/`.mts`/`.cts`/`.tsx` and Dart `.dart` (plain
 `.js` and `.vue` files are not read). Only **top-level** declarations count.
 
-| Language | Counts as a public symbol |
-| --- | --- |
+| Language        | Counts as a public symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | TypeScript, TSX | `export` of a `function`, generator function, `class`, `abstract class`, `interface`, `type`, `enum`, function overload signature, `namespace`/`module` (the namespace, not its members; for a dotted `namespace Foo.Bar` the outermost name `Foo`), `const`/`let`/`var` binding; the same with `export declare`; `export { local }` and `export { local as name }` without a `from` clause, where `local` is declared in the file (a binding the file imports, as in `import { foo } from './foo'; export { foo }`, is a re-export) |
-| Dart | Non-underscore `class`, `mixin`, `enum`, named `extension`, function, getter, setter, `typedef`, and top-level variable (`var`, `final`, `const`) |
+| Dart            | Non-underscore `class`, `mixin`, `enum`, named `extension`, function, getter, setter, `typedef`, and top-level variable (`var`, `final`, `const`)                                                                                                                                                                                                                                                                                                                                                                                    |
 
 A file is judged only when it has exactly one such symbol. Several symbols, or
 none, are not checked.
@@ -214,15 +215,15 @@ none, are not checked.
 Files skipped **with a notice** (the check would otherwise judge them, but
 their exports cannot be enumerated):
 
-| Language | Skipped form | Reason in the notice |
-| --- | --- | --- |
-| TypeScript, TSX | `export { a } from '…'`, `export * from '…'`, `export * as ns from '…'`, `export import a = b.c`, `export { a }` of an imported binding | `re-export` |
-| TypeScript, TSX | `export default …`, `export { x as default }`, `export { default }` | `default export` |
-| TypeScript, TSX | `export const { a } = obj`, `export const [a] = arr` | `destructured export` |
-| TypeScript, TSX | `export { x as "string name" }` | `string-literal export name` |
-| TypeScript, TSX | a file under a `routes/` or `pages/` directory whose only export is a framework-reserved name: `Route` (TanStack Router), `GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`/`OPTIONS`/`ALL` (route handlers), `loader`, `action`. Elsewhere these names are judged like any other export | `framework-reserved export` |
-| Dart | `export 'other.dart';` | `re-export` |
-| Dart | `part 'other.dart';` (generated `*.g.dart`/`*.freezed.dart` parts excluded; any other suffix such as `*.custom.dart` counts) | `library with parts` |
+| Language        | Skipped form                                                                                                                                                                                                                                                                      | Reason in the notice         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| TypeScript, TSX | `export { a } from '…'`, `export * from '…'`, `export * as ns from '…'`, `export import a = b.c`, `export { a }` of an imported binding                                                                                                                                           | `re-export`                  |
+| TypeScript, TSX | `export default …`, `export { x as default }`, `export { default }`                                                                                                                                                                                                               | `default export`             |
+| TypeScript, TSX | `export const { a } = obj`, `export const [a] = arr`                                                                                                                                                                                                                              | `destructured export`        |
+| TypeScript, TSX | `export { x as "string name" }`                                                                                                                                                                                                                                                   | `string-literal export name` |
+| TypeScript, TSX | a file under a `routes/` or `pages/` directory whose only export is a framework-reserved name: `Route` (TanStack Router), `GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`/`OPTIONS`/`ALL` (route handlers), `loader`, `action`. Elsewhere these names are judged like any other export | `framework-reserved export`  |
+| Dart            | `export 'other.dart';`                                                                                                                                                                                                                                                            | `re-export`                  |
+| Dart            | `part 'other.dart';` (generated `*.g.dart`/`*.freezed.dart` parts excluded; any other suffix such as `*.custom.dart` counts)                                                                                                                                                      | `library with parts`         |
 
 The notice is aggregated per language, with the count and up to three sorted
 example paths:
@@ -300,19 +301,19 @@ snake_case (Dart), for example `parseURL` → `parse-url.ts`.
 
 Rust module resolution (to find test files Cargo never compiles):
 
-| Form | Handling |
-| --- | --- |
-| `mod x;` | Loads `x.rs` or `x/mod.rs` next to the declaring file; from a plain `foo.rs` the base directory is `foo/`, from a crate root or `mod.rs` it is the file's directory |
-| `#[path = "…"] mod x;` | Resolved relative to the declaring file's directory; plain, `r"…"` and `r#"…"#` strings |
-| `#[cfg_attr(…, path = "…")] mod x;` | Both the `path` file and the default `x.rs`/`x/mod.rs` count as possible targets; with several such attributes on one `mod`, every `path` file counts |
-| `mod r#async;` | Loads `async.rs` |
-| `mod x;` inside an inline `mod { … }` or a function body | Not followed. Reachability checks are **skipped for the directory it could load from, with a notice** |
-| The same, carrying `#[path]` or `#[cfg_attr(…, path = …)]` | It can load a file anywhere in the crate, so reachability checks are **skipped for the whole crate, with a notice** |
-| A crate whose `cargo metadata` fails | **Skipped with a notice**; its directory is still a boundary for the parent crate |
-| `cargo` missing | Rust **skipped with a notice** |
-| `include!(…)` (any form, also inside a `macro_rules!` body or macro invocation) | The included file can declare modules anywhere in the crate (`#[path = "../x.rs"]`), so reachability checks are **skipped for the whole crate, with a notice** |
-| A file with `#[test]` that no target reaches, outside `tests/`, under a directory named `ui`, `compile-fail`, `compile-pass`, `fixtures`, `testdata`, `test-data` or `test_data`, or named in a string literal of a `tests/*.rs` target | A test may load it at runtime, so `unreachable-unit-test` is **withheld with an aggregated notice** |
-| A file under `tests/<subdir>/` that no target reaches, where `<subdir>` is `ui`, `compile-fail`, `compile-pass`, `fixtures`, `testdata`, `test-data` or `test_data`, or a path segment of a string literal in a `tests/*.rs` target (trybuild/compiletest inputs such as `t.compile_fail("tests/ui/*.rs")`) | A test target may load it at runtime, so `undiscovered-integration-test` is **withheld with an aggregated notice** (count and up to three sorted example paths) |
+| Form                                                                                                                                                                                                                                                                                                        | Handling                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mod x;`                                                                                                                                                                                                                                                                                                    | Loads `x.rs` or `x/mod.rs` next to the declaring file; from a plain `foo.rs` the base directory is `foo/`, from a crate root or `mod.rs` it is the file's directory |
+| `#[path = "…"] mod x;`                                                                                                                                                                                                                                                                                      | Resolved relative to the declaring file's directory; plain, `r"…"` and `r#"…"#` strings                                                                             |
+| `#[cfg_attr(…, path = "…")] mod x;`                                                                                                                                                                                                                                                                         | Both the `path` file and the default `x.rs`/`x/mod.rs` count as possible targets; with several such attributes on one `mod`, every `path` file counts               |
+| `mod r#async;`                                                                                                                                                                                                                                                                                              | Loads `async.rs`                                                                                                                                                    |
+| `mod x;` inside an inline `mod { … }` or a function body                                                                                                                                                                                                                                                    | Not followed. Reachability checks are **skipped for the directory it could load from, with a notice**                                                               |
+| The same, carrying `#[path]` or `#[cfg_attr(…, path = …)]`                                                                                                                                                                                                                                                  | It can load a file anywhere in the crate, so reachability checks are **skipped for the whole crate, with a notice**                                                 |
+| A crate whose `cargo metadata` fails                                                                                                                                                                                                                                                                        | **Skipped with a notice**; its directory is still a boundary for the parent crate                                                                                   |
+| `cargo` missing                                                                                                                                                                                                                                                                                             | Rust **skipped with a notice**                                                                                                                                      |
+| `include!(…)` (any form, also inside a `macro_rules!` body or macro invocation)                                                                                                                                                                                                                             | The included file can declare modules anywhere in the crate (`#[path = "../x.rs"]`), so reachability checks are **skipped for the whole crate, with a notice**      |
+| A file with `#[test]` that no target reaches, outside `tests/`, under a directory named `ui`, `compile-fail`, `compile-pass`, `fixtures`, `testdata`, `test-data` or `test_data`, or named in a string literal of a `tests/*.rs` target                                                                     | A test may load it at runtime, so `unreachable-unit-test` is **withheld with an aggregated notice**                                                                 |
+| A file under `tests/<subdir>/` that no target reaches, where `<subdir>` is `ui`, `compile-fail`, `compile-pass`, `fixtures`, `testdata`, `test-data` or `test_data`, or a path segment of a string literal in a `tests/*.rs` target (trybuild/compiletest inputs such as `t.compile_fail("tests/ui/*.rs")`) | A test target may load it at runtime, so `undiscovered-integration-test` is **withheld with an aggregated notice** (count and up to three sorted example paths)     |
 
 #### `test-helpers-in-dedicated-location`
 
@@ -327,11 +328,11 @@ belongs to no package or module is **withheld with an aggregated notice**
 declaration is never a candidate (it is visible only in its own file). Imports
 are followed per language:
 
-| Language | Import forms followed |
-| --- | --- |
-| TypeScript, TSX | Relative specifiers (`./`, `../`) in test files: `import { x }`, `import * as ns` (counts as importing every export), `import x from` (the `default` export). `export default function`, `export default class` or `export default <name>` of a helper is public under `default`, so default and namespace imports credit it. Resolution tries the path as written, then `.js` → `.ts`/`.tsx`, `.jsx` → `.tsx`, `.mjs` → `.mts`, `.cjs` → `.cts`, then the source extensions, then `<path>/index.<ext>`. A helper exported as `export { local as alias }` is matched under the alias (and under its own name only when it is also exported directly); a private declaration is never credited by an import of an unrelated export of the same name. Files inside a fixture project are neither helpers nor importers |
-| Dart | Relative `import 'x.dart';` (with or without `./`). `show` limits the imported names, `hide` removes them; no combinator imports everything. Successive `show` clauses in one import, or a library imported more than once where any import has `show`/`hide`, cannot be evaluated: those test files are **withheld with an aggregated notice** |
-| Kotlin, Java | `import pkg.Name`, `import pkg.Name.member`, `import pkg.*` (the importing file must also mention the name as a word outside its import lines, and an explicit import of the same simple name from another package shadows it), `import static …` (an `as` alias is ignored; a Kotlin top-level function is also followed through its file facade, `import static pkg.<File>Kt.name` / `pkg.<File>Kt.*`, or the `@file:JvmName("…")` value), and same-package test files that mention the name as a word. A file that declares the name itself (`val`/`var`/`fun`/`class`, a typed parameter, or a Java field, local or method) does not count. Only test files of the module that owns the helper count, because other modules can declare the same fully qualified name. Tests of both JVM languages count: Kotlin tests importing a Java helper and Java tests importing a Kotlin helper in the same module |
+| Language        | Import forms followed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript, TSX | Relative specifiers (`./`, `../`) in test files: `import { x }`, `import * as ns` (counts as importing every export), `import x from` (the `default` export). `export default function`, `export default class` or `export default <name>` of a helper is public under `default`, so default and namespace imports credit it. Resolution tries the path as written, then `.js` → `.ts`/`.tsx`, `.jsx` → `.tsx`, `.mjs` → `.mts`, `.cjs` → `.cts`, then the source extensions, then `<path>/index.<ext>`. A helper exported as `export { local as alias }` is matched under the alias (and under its own name only when it is also exported directly); a private declaration is never credited by an import of an unrelated export of the same name. Files inside a fixture project are neither helpers nor importers                                                                                           |
+| Dart            | Relative `import 'x.dart';` (with or without `./`). `show` limits the imported names, `hide` removes them; no combinator imports everything. Successive `show` clauses in one import, or a library imported more than once where any import has `show`/`hide`, cannot be evaluated: those test files are **withheld with an aggregated notice**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Kotlin, Java    | `import pkg.Name`, `import pkg.Name.member`, `import pkg.*` (the importing file must also mention the name as a word outside its import lines, and an explicit import of the same simple name from another package shadows it), `import static …` (an `as` alias is ignored; a Kotlin top-level function is also followed through its file facade, `import static pkg.<File>Kt.name` / `pkg.<File>Kt.*`, or the `@file:JvmName("…")` value), and same-package test files that mention the name as a word. A file that declares the name itself (`val`/`var`/`fun`/`class`, a typed parameter, or a Java field, local or method) does not count. Only test files of the module that owns the helper count, because other modules can declare the same fully qualified name. Tests of both JVM languages count: Kotlin tests importing a Java helper and Java tests importing a Kotlin helper in the same module |
 
 #### Not supported
 
@@ -385,10 +386,10 @@ next to sources or to turn a check off.
 }
 ```
 
-| Key | Effect |
-| --- | --- |
+| Key           | Effect                                                                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sourceRoots` | Extra TypeScript source roots, for example a Nuxt project with a custom `srcDir`. Adding a root makes the package multi-root, so root names stay in test paths. |
-| `envSegments` | Extra environment segment names allowed directly under a test root. |
+| `envSegments` | Extra environment segment names allowed directly under a test root.                                                                                             |
 
 Use `--config <file>` to read a config from somewhere else.
 
@@ -401,8 +402,8 @@ does not catch lost tests.
 
 ## `AGENTS.md` block
 
-The CLI owns only the content between these markers — everything else in
-`AGENTS.md` is your content and is preserved verbatim:
+In `AGENTS.md`, the CLI owns only the content between these markers; everything
+else is your content and is preserved verbatim:
 
 ```md
 <!-- pleaseai-code-style:start -->
@@ -411,23 +412,73 @@ The CLI owns only the content between these markers — everything else in
 ```
 
 Re-run `pleaseai-code-style update` any time you upgrade `@pleaseai/code-style`
-to refresh just this block. The full rules list is shipped as
-`node_modules/@pleaseai/code-style/rules.md` for reference.
+to refresh this block and the guides it links. The full rules are copied into your project, per
+language, so they resolve in every project (no `node_modules` needed): start
+with `.agents/code-style/general.md` (every language), then the guide of your
+language (for example `.agents/code-style/typescript.md` for TypeScript and
+JavaScript), with `NOTICE.md` and `LICENSE-Apache-2.0.txt` for the attribution
+of the adapted guides. Commit `.agents/code-style/`; `init` and `update`
+rewrite it, overwrite the files and remove the guide of a language that is no
+longer selected (other files in the directory are never touched). `doctor`
+checks that every guide the block links exists.
+
+## antislop plugins
+
+`@pleaseai/eslint-config` turns antislop on when `eslint-plugin-slop` and
+`eslint-plugin-sonarjs` are installed. `init` installs them; for an existing
+project:
+
+- `doctor` reports each plugin (`OK` or `missing, antislop rules are off`) and
+  the install command for your package manager. It prints nothing about them
+  without `@pleaseai/eslint-config` or a `package.json`.
+- `update` offers to install the missing plugins after it refreshes the AGENTS.md
+  block. Interactive runs ask first (default: yes), `--yes` installs without asking,
+  and without a TTY it only prints the command. At a pnpm workspace root it installs
+  with `pnpm add -D -w`. An install failure exits non-zero.
+- After installing, `update` prints the follow-up for existing code, with ESLint run
+  through the project's package manager (`bunx`, `pnpm exec`, `yarn`, or `npx`):
+  `eslint . --fix`, then `eslint . --suppress-all` to move the remaining violations
+  into `eslint-suppressions.json` (ESLint bulk suppressions), and
+  `eslint . --prune-suppressions` as you fix them.
+- For a project that sets `antislop: false` in its `eslint.config.*`, `doctor`
+  prints `antislop: off` instead of the plugin lines and `update` does not offer
+  the install. `antislop: { slop: false }` or `{ sonarjs: false }` drops only that
+  plugin from both commands. This is a plain text search, so a computed value is not
+  detected.
 
 ## Options
 
-| Flag | Description |
-| --- | --- |
-| `--yes`, `-y` | Accept defaults (every tool except the opt-in bun-lint-config), overwrite existing files without prompting |
-| `--lang <ko\|en>` | Force the CLI locale (defaults to `$LANG`) |
-| `--help`, `-h` | Print help |
-| `--version`, `-v` | Print version |
+| Flag                | Description                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config), overwrite existing files without prompting                                    |
+| `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below) |
+| `--locale <ko\|en>` | Force the CLI locale (defaults to `$LANG`)                                                                                                    |
+| `--help`, `-h`      | Print help                                                                                                                                    |
+| `--version`, `-v`   | Print version                                                                                                                                 |
+
+## Languages
+
+`--lang <list>` selects the programming languages the AGENTS.md rules block links
+to, for example `--lang typescript,dart`. Accepted values: `typescript`, `dart`,
+`rust`, `java`, `go`, `python`, `ruby`, `csharp`, `html-css`. Without it, `init`
+detects languages from marker files in the project root: `package.json` or
+`tsconfig.json` (typescript), `pubspec.yaml` (dart), `Cargo.toml` (rust),
+`build.gradle`, `build.gradle.kts` or `pom.xml` (java), `go.mod` (go),
+`pyproject.toml` (python). Interactive `init` lets you adjust the detected set.
+`update` keeps the languages the existing block links unless `--lang` is given.
+An unknown `--lang` value exits with an error (exit code 1) listing the accepted
+languages. `doctor` reports the detected languages.
 
 ## Localisation
 
 The CLI auto-detects your locale from `LC_ALL` / `LANG` / `LC_MESSAGES` and
-currently ships Korean and English messages. Override with `--lang ko` or
-`--lang en`.
+currently ships Korean and English messages. Override with `--locale ko` or
+`--locale en`.
+
+`--lang ko` and `--lang en` are the deprecated locale alias: they still set the
+locale for now, with a deprecation warning, and select no languages. When both
+`--lang ko|en` and `--locale` are given, `--locale` wins. A `--locale` value other
+than `ko` or `en` also exits with an error (exit code 1).
 
 ## License
 
