@@ -449,12 +449,18 @@ describe('strict import/no-self-import', () => {
     expect(found.filter(id => id?.endsWith('no-self-import'))).toEqual([])
   })
 
-  test('keeps import-lite\'s own plugin object without strict', async () => {
-    const configs = await pleaseai()
-    const plugin = configs.find(config => config.plugins?.import)?.plugins?.import
-
-    expect(plugin?.rules?.['no-self-import']).toBeUndefined()
+  test('leaves import/no-self-import off without strict', async () => {
     expect(ruleIds(await pleaseai())).not.toContain('import/no-self-import')
+  })
+
+  // Bun's `bun lint` recognizes eslint-plugin-import-lite by object identity; a copy fails its option schema check.
+  test('registers import-lite\'s own plugin object under strict', async () => {
+    const importPlugin = (configs: TypedFlatConfigItem[]) => configs.find(config => config.plugins?.import)?.plugins?.import
+
+    const strictPlugin = importPlugin(await pleaseai({ strict: true }))
+
+    expect(strictPlugin).toBeDefined()
+    expect(strictPlugin).toBe(importPlugin(await pleaseai())!)
   })
 
   test('keeps one import plugin object when a user config registers the same plugin', async () => {
