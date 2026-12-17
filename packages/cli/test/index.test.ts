@@ -108,6 +108,22 @@ describe('doctor', () => {
       writeFileSync(join(dir, 'package.json'), JSON.stringify({ devDependencies: { '@pleaseai/eslint-config': '*', 'eslint': '*' } }))
       const res = run(['doctor'], dir)
       expect(res.stdout).toContain('@pleaseai/eslint-config (eslint.config.mjs): OK')
+      expect(res.stdout).not.toContain('bunfig.toml:')
+    }
+    finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test('checks bunfig.toml once @pleaseai/bun-lint-config is installed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pleaseai-cli-doctor-'))
+    try {
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ devDependencies: { '@pleaseai/bun-lint-config': '*' } }))
+      expect(run(['doctor'], dir).stdout).toMatch(/bunfig\.toml: (?!OK)/)
+      writeFileSync(join(dir, 'bunfig.toml'), '[install]\nlinker = "hoisted"\n')
+      expect(run(['doctor'], dir).stdout).toMatch(/bunfig\.toml: (?!OK)/)
+      writeFileSync(join(dir, 'bunfig.toml'), '# >>> @pleaseai/bun-lint-config\n# <<< @pleaseai/bun-lint-config\n')
+      expect(run(['doctor'], dir).stdout).toContain('bunfig.toml: OK')
     }
     finally {
       rmSync(dir, { recursive: true, force: true })

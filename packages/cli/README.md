@@ -3,7 +3,7 @@
 English | [한국어](./README.ko.md)
 
 CLI that wires PleaseAI's shared code style into any project. It installs the
-eslint/prettier/editorconfig/ast-grep packages and manages the `AGENTS.md`
+eslint/prettier/editorconfig/ast-grep/bun-lint packages and manages the `AGENTS.md`
 rules block so AI coding assistants know how to write code that passes lint on
 the first try. `please-style check` checks file names and test paths.
 
@@ -37,13 +37,19 @@ The `init` command:
 
 ### Supported tools
 
-| Tool            | npm package(s)                               | Config file                                  |
-| --------------- | -------------------------------------------- | -------------------------------------------- |
-| eslint-config   | `@pleaseai/eslint-config`, `eslint`          | `eslint.config.mjs`                          |
-| prettier-config | `@pleaseai/prettier-config`, `prettier`      | `package.json#prettier`                      |
-| editorconfig    | `@pleaseai/editorconfig`                     | `.editorconfig` (copied from `node_modules`) |
-| agents-md       | -                                            | `AGENTS.md` (marker-managed block)           |
-| ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                               |
+| Tool            | npm package(s)                               | Config file                                   |
+| --------------- | -------------------------------------------- | --------------------------------------------- |
+| eslint-config   | `@pleaseai/eslint-config`, `eslint`          | `eslint.config.mjs`                           |
+| prettier-config | `@pleaseai/prettier-config`, `prettier`      | `package.json#prettier`                       |
+| editorconfig    | `@pleaseai/editorconfig`                     | `.editorconfig` (copied from `node_modules`)  |
+| agents-md       | -                                            | `AGENTS.md` (marker-managed block)            |
+| ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                                |
+| bun-lint-config | `@pleaseai/bun-lint-config`                  | `bunfig.toml` `[lint]` (marker-managed block) |
+
+`init --yes` applies every tool except **bun-lint-config**, which is opt-in:
+`bun lint` is an alternative to ESLint, not an addition to it, so select it
+yourself in the interactive `init`. `bun lint` ships only in Bun canary builds
+for now.
 
 ## ast-grep rules
 
@@ -80,6 +86,17 @@ command that copies it with Yarn's resolver:
 ```bash
 yarn node -e "const fs = require('fs'); fs.copyFileSync(require.resolve('@pleaseai/editorconfig/.editorconfig'), '.editorconfig', fs.constants.COPYFILE_EXCL)"
 ```
+
+The **bun-lint-config** tool writes the `[lint]` tables of
+[`@pleaseai/bun-lint-config`](../bun-lint-config) into `bunfig.toml`, between
+`# >>> @pleaseai/bun-lint-config` and `# <<< @pleaseai/bun-lint-config`
+comments; `init` refreshes that block and keeps the rest of the file. If
+`bunfig.toml` already sets lint options outside the block, `init` leaves the
+file alone and asks you to remove them first. Next to an `eslint.config.*`
+file `bun lint` reads that config and applies the `[lint]` keys on top of it,
+so `init` warns when you pick both or when an `eslint.config.*` file already
+exists. Under Plug'n'Play it skips the file; set `nodeLinker: node-modules` in
+`.yarnrc.yml`, run `yarn install`, and run `init` again.
 
 `please-style check` itself works under Plug'n'Play: `@pleaseai/ast-grep-config`
 sets `preferUnplugged`, so Yarn installs it as a real directory that ast-grep
@@ -431,7 +448,7 @@ project:
 
 | Flag                | Description                                                                                                                                   |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--yes`, `-y`       | Accept defaults, overwrite existing files without prompting                                                                                   |
+| `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config), overwrite existing files without prompting                                    |
 | `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below) |
 | `--locale <ko\|en>` | Force the CLI locale (defaults to `$LANG`)                                                                                                    |
 | `--help`, `-h`      | Print help                                                                                                                                    |

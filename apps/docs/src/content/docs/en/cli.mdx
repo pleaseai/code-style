@@ -93,13 +93,16 @@ An optional `code-organization.json` can only **add** names — extra TypeScript
 
 ## Supported Tools
 
-| Tool            | npm package(s)                               | Config file                        |
-| --------------- | -------------------------------------------- | ---------------------------------- |
-| eslint-config   | `@pleaseai/eslint-config`, `eslint`          | `eslint.config.mjs`                |
-| prettier-config | `@pleaseai/prettier-config`, `prettier`      | `package.json#prettier`            |
-| editorconfig    | `@pleaseai/editorconfig`                     | `.editorconfig`                    |
-| agents-md       | —                                            | `AGENTS.md` (marker-managed block) |
-| ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                     |
+| Tool            | npm package(s)                               | Config file                                   |
+| --------------- | -------------------------------------------- | --------------------------------------------- |
+| eslint-config   | `@pleaseai/eslint-config`, `eslint`          | `eslint.config.mjs`                           |
+| prettier-config | `@pleaseai/prettier-config`, `prettier`      | `package.json#prettier`                       |
+| editorconfig    | `@pleaseai/editorconfig`                     | `.editorconfig`                               |
+| agents-md       | —                                            | `AGENTS.md` (marker-managed block)            |
+| ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                                |
+| bun-lint-config | `@pleaseai/bun-lint-config`                  | `bunfig.toml` `[lint]` (marker-managed block) |
+
+`init --yes` applies every tool except **bun-lint-config**, which is opt-in: `bun lint` is an alternative to ESLint, not an addition to it, so select it yourself in the interactive `init`. `bun lint` ships only in Bun canary builds for now.
 
 ## The `AGENTS.md` Rules Block
 
@@ -155,7 +158,7 @@ project:
 
 | Flag                | Description                                                                                                                                   |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--yes`, `-y`       | Accept defaults and overwrite existing files without prompting                                                                                |
+| `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config) and overwrite existing files without prompting                                 |
 | `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below) |
 | `--locale <ko\|en>` | Force the CLI locale (defaults to `$LC_ALL` / `$LANG`)                                                                                        |
 | `--help`, `-h`      | Print help                                                                                                                                    |
@@ -183,7 +186,7 @@ Combine `--yes` with a locale override for a fully non-interactive invocation su
 pleaseai-code-style --yes --locale en init
 ```
 
-This accepts defaults for every tool, overwrites any existing config files, and uses English output.
+This applies every tool except the opt-in bun-lint-config, overwrites any existing config files, and uses English output.
 
 ## Binaries
 

@@ -9,6 +9,7 @@ import type { Language } from './languages.js'
  * - `packages`: npm packages installed when this tool is selected
  * - `apply`:    side-effect applied after packages are installed
  *               (returns a list of file labels that were created/updated)
+ * - `optIn`:    left out of `--yes`; only applied when picked explicitly
  */
 export interface ToolContext {
   cwd: string
@@ -35,6 +36,7 @@ export interface Tool {
   /** Installed with the tool, but `doctor` does not require them. */
   optionalPackages?: string[]
   apply: (ctx: ToolContext) => Promise<ToolApplyResult>
+  optIn?: boolean
 }
 
 export type ToolId
@@ -43,6 +45,7 @@ export type ToolId
     | 'editorconfig'
     | 'agents-md'
     | 'ast-grep'
+    | 'bun-lint-config'
 
 export const EMPTY_RESULT: ToolApplyResult = {
   created: [],

@@ -81,39 +81,46 @@ export function isPackageInstalled(pkg: PackageJson, name: string): boolean {
   return Boolean(pkg.dependencies?.[name] ?? pkg.devDependencies?.[name])
 }
 
-const BEGIN_MARKER = '<!-- pleaseai-code-style:start -->'
-const END_MARKER = '<!-- pleaseai-code-style:end -->'
+export interface Markers {
+  begin: string
+  end: string
+}
 
-export function buildMarkerBlock(body: string): string {
-  return `${BEGIN_MARKER}\n${body.trim()}\n${END_MARKER}`
+const MARKDOWN_MARKERS: Markers = {
+  begin: '<!-- pleaseai-code-style:start -->',
+  end: '<!-- pleaseai-code-style:end -->',
+}
+
+export function buildMarkerBlock(body: string, markers: Markers = MARKDOWN_MARKERS): string {
+  return `${markers.begin}\n${body.trim()}\n${markers.end}`
 }
 
 export function readMarkerBlock(content: string): string | undefined {
-  const begin = content.indexOf(BEGIN_MARKER)
-  const end = content.indexOf(END_MARKER)
+  const begin = content.indexOf(MARKDOWN_MARKERS.begin)
+  const end = content.indexOf(MARKDOWN_MARKERS.end)
   if (begin === -1 || end === -1 || end < begin) {
     return undefined
   }
-  return content.slice(begin + BEGIN_MARKER.length, end)
+  return content.slice(begin + MARKDOWN_MARKERS.begin.length, end)
 }
 
 /**
  * Writes `body` into the marker block of AGENTS.md (or any other
- * marker-managed markdown), appending a block when there is none. The CLI
- * owns only the content *between* the markers; anything else in the file is
- * user content and is preserved verbatim.
+ * marker-managed file), appending a block when there is none. The CLI owns
+ * only the content *between* the markers; anything else in the file is user
+ * content and is preserved verbatim.
  */
-export function upsertMarkerBlock(existing: string | null, body: string): string {
-  const block = buildMarkerBlock(body)
+export function upsertMarkerBlock(existing: string | null, body: string, markers: Markers = MARKDOWN_MARKERS): string {
+  const block = buildMarkerBlock(body, markers)
   if (existing === null) {
     return `${block}\n`
   }
 
-  const begin = existing.indexOf(BEGIN_MARKER)
-  const end = existing.indexOf(END_MARKER)
+  const begin = existing.indexOf(markers.begin)
+  const end = existing.indexOf(markers.end)
   if (begin !== -1 && end !== -1 && end > begin) {
     const before = existing.slice(0, begin)
-    const after = existing.slice(end + END_MARKER.length)
+    const after = existing.slice(end + markers.end.length)
     return `${before}${block}${after}`
   }
   const sep = existing.endsWith('\n') ? '\n' : '\n\n'

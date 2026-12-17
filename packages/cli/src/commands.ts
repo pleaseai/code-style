@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import process from 'node:process'
 import { cancel, confirm, intro, isCancel, log, multiselect, outro, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
-import { applyAgentsMd, TOOLS } from './appliers.js'
+import { applyAgentsMd, defaultToolIds, hasBunLintBlock, TOOLS } from './appliers.js'
 import {
   detectPackageManager,
   execCommand,
@@ -147,10 +147,10 @@ export async function runInit(opts: CommandOptions): Promise<void> {
   const available = withPackages ? TOOLS : TOOLS.filter(tool => tool.packages.length === 0)
   const options = toolOptions(available, pkg)
 
-  const initialValues = opts.autoAccept ? available.map(tool => tool.id) : undefined
+  const initialValues = opts.autoAccept ? defaultToolIds(available) : undefined
 
   const selectedIdsRaw = opts.autoAccept
-    ? available.map(tool => tool.id)
+    ? defaultToolIds(available)
     : await multiselect({
         message: t('selectTools'),
         options,
@@ -220,7 +220,7 @@ function logPackageTools(cwd: string): void {
       continue
     }
     const installed = tool.packages.every(p => isPackageInstalled(pkg, p))
-    const suffix = installed ? t('doctorOk') : t('doctorMissing')
+    const suffix = installed ? t('doctorOk') : tool.optIn === true ? t('doctorNotSelected') : t('doctorMissing')
     log.info(`  ${tool.label}: ${suffix}`)
   }
 }
@@ -265,6 +265,10 @@ export function runDoctor(opts: CommandOptions): void {
     : ['AGENTS.md']
   for (const f of files) {
     logPresence(opts.cwd, f)
+  }
+  // bun-lint-config is opt-in, so its bunfig.toml block is checked only once the package is installed.
+  if (packageBased && isPackageInstalled(readPackageJson(opts.cwd), '@pleaseai/bun-lint-config')) {
+    log.info(`  bunfig.toml: ${hasBunLintBlock(opts.cwd) ? t('doctorOk') : t('doctorMissing')}`)
   }
 
   for (const guide of guidePathsFromAgentsBlock(readFileOrNull(resolve(opts.cwd, 'AGENTS.md'))) ?? []) {
