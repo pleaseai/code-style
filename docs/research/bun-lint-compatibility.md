@@ -20,7 +20,7 @@ Config under test: this repo's `eslint.config.ts` (`@pleaseai/eslint-config` on 
 | Whole repo, `pleaseai/bun-fmt` off (finding 7) | 0 problems, same as ESLint                                                                            | 0 problems, same as ESLint                                                     |
 | Whole repo, 3 runs (ESLint: 11.0–12.9 s)       | 9.6–11.6 s                                                                                            | 8.5–10.5 s                                                                     |
 
-The machine was busy (load average 24–43), so the times are only a rough comparison: `bun lint` was 1.0–1.5× faster than ESLint. The config has grown since October (`quality` and `strict` add `sonarjs`, `slop`, and vendored rules that run in JavaScript), and `--timing` now reports the ESLint package linting 167 files, up from 78. On the 2026-10-22 canary `963452075`, with a smaller config and 158 files, the counts were 118 / 238 as-is and 144 / 212 renamed, at ~1.2× faster than ESLint.
+The machine was busy (load average 24–43), so the times are only a rough comparison: `bun lint` was 1.0–1.5× faster than ESLint. The config has grown since October (the default `antislop` setup adds `sonarjs` and `slop`, while `quality` adds vendored rules that run in JavaScript), and `--timing` now reports the ESLint package linting 167 files, up from 78. On the 2026-10-22 canary `963452075`, with a smaller config and 158 files, the counts were 118 / 238 as-is and 144 / 212 renamed, at ~1.2× faster than ESLint.
 
 ## Findings
 
@@ -122,8 +122,8 @@ Use a Bun binary outside the project so the project's pinned Bun stays untouched
 V=$(npm view bun dist-tags.canary)   # or a fixed version such as 1.4.5-canary.20261216.1
 mkdir -p /tmp/bun-canary && cd /tmp/bun-canary
 PLATFORM=darwin-x64                  # the package suffix: darwin-aarch64, linux-x64, …
-npm pack "@oven/bun-$PLATFORM@$V" --silent
-tar xzf "oven-bun-$PLATFORM-$V.tgz"
+TARBALL=$(npm pack "@oven/bun-$PLATFORM@$V" --silent)
+tar xzf "$TARBALL"
 B=/tmp/bun-canary/package/bin/bun
 $B --revision
 ```
