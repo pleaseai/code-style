@@ -111,24 +111,18 @@ async function loadEslintPluginImport(): Promise<ESLint.Plugin> {
   }
 }
 
-const noSelfImportMerged = new WeakMap<ESLint.Plugin, Promise<ESLint.Plugin>>()
-
 /**
- * Adds `eslint-plugin-import-x`'s `no-self-import` to antfu's import plugin, loading import-x only when needed. Every
- * registration of the same original plugin gets the identical merged object, so ESLint sees one plugin.
+ * Adds `eslint-plugin-import-x`'s `no-self-import` to antfu's import plugin, loading import-x only when needed. The rule
+ * goes into the plugin's own `rules` object instead of a copy: Bun's `bun lint` recognizes `eslint-plugin-import-lite`
+ * by object identity, and checks a copy registered as `import` against `eslint-plugin-import`'s option schemas, which
+ * reject antfu's `consistent-type-specifier-style: 'top-level'`. The rule stays off until a config enables it.
  */
-function addNoSelfImport(original: ESLint.Plugin): Promise<ESLint.Plugin> {
-  const cached = noSelfImportMerged.get(original)
-  if (cached) {
-    return cached
-  }
-  const merged = import('eslint-plugin-import-x/rules/no-self-import').then(({ default: rule }: { default: object }): ESLint.Plugin => ({
-    ...original,
-    // The rule is typed against import-x's own context, which ESLint's plugin type cannot express.
-    rules: { ...original.rules, 'no-self-import': rule as NonNullable<ESLint.Plugin['rules']>[string] },
-  }))
-  noSelfImportMerged.set(original, merged)
-  return merged
+async function addNoSelfImport(original: ESLint.Plugin): Promise<ESLint.Plugin> {
+  const { default: rule }: { default: object } = await import('eslint-plugin-import-x/rules/no-self-import')
+  original.rules ??= {}
+  // The rule is typed against import-x's own context, which ESLint's plugin type cannot express.
+  original.rules['no-self-import'] ??= rule as NonNullable<ESLint.Plugin['rules']>[string]
+  return original
 }
 
 /**
