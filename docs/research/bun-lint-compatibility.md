@@ -3,7 +3,7 @@
 Tracks how `@pleaseai/eslint-config` behaves under Bun's built-in `bun lint`, until `bun lint` ships in a stable Bun release. It also tracks two [upstream configs](#upstream-configs) for comparison: `@antfu/eslint-config`, which this package wraps, and `eslint-config-xo`, which registers canonical plugin names. Discussion: [#56](https://github.com/pleaseai/code-style/issues/56).
 
 - **Status:** tracking. `bun lint` is canary-only (stable `1.4.5`, released 2026-11-19 as a security-only release, has no `lint` command)
-- **Last measured:** 2026-12-17, canary `1.5.0-canary.1+20acd7811` (npm `1.4.5-canary.20261216.1`; `--revision` and `--env-info` report 1.5.0, not the npm version), on macOS x64
+- **Last measured:** 2026-12-18 (the finding 5 check; the full measurement below is from 2026-12-17), canary `1.5.0-canary.1+20acd7811` (npm `1.4.5-canary.20261216.1`; `--revision` and `--env-info` report 1.5.0, not the npm version), on macOS x64
 - **Exit condition:** a stable Bun release includes `bun lint`; re-run the [re-check procedure](#re-check-procedure) on it, post the result to #56, and decide on the proposal there
 
 ## Current results
