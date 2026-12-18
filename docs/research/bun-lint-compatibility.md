@@ -141,7 +141,8 @@ sed 's/^export default pleaseai({/export default pleaseai({ canonicalPluginNames
 $B lint --doctor --config eslint.config.canonical.tmp.ts
 
 # Results and timing (needs --no-script, or a worktree with the lint script removed)
-npx eslint . -f json -o /tmp/eslint.json
+# Under Node, pleaseai/bun-fmt runs the `bun` on PATH, so put the same canary first
+PATH="$(dirname "$B"):$PATH" npx eslint . -f json -o /tmp/eslint.json
 $B lint --no-script -f json -o /tmp/bunlint.json
 $B lint --no-script --config eslint.config.canonical.tmp.ts -f json -o /tmp/bunlint-canon.json
 $B lint --no-script --timing
