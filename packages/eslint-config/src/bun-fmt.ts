@@ -41,8 +41,10 @@ export interface PleaseaiFormatters extends Omit<OptionsFormatters, 'markdown'> 
   /**
    * Enable formatting support for Markdown.
    *
-   * `'bun'` formats `.md` and `.mdx` with `bun fmt`, which needs a stable
-   * Bun 1.4.4 or later on `PATH`. `'prettier'`, `'dprint'` and `true` go to antfu.
+   * `'bun'` formats `.md` and `.mdx` with `bun fmt`, which needs Bun 1.4.4
+   * or later, a release or a canary newer than 1.4.4: the Bun running ESLint,
+   * or the one on `PATH` under Node.
+   * `'prettier'`, `'dprint'` and `true` go to antfu.
    */
   markdown?: OptionsFormatters['markdown'] | 'bun'
 }
@@ -62,28 +64,23 @@ function bunBinary(): string {
 }
 
 const MIN_BUN_VERSION = [1, 4, 4]
-const OUTDATED_BUN_MESSAGE = '`formatters.markdown: \'bun\'` needs Bun 1.4.4 or later, a stable release that ships `bun fmt`. Canary and debug builds are not supported. Upgrade Bun or pick another formatter.'
+const OUTDATED_BUN_MESSAGE = '`formatters.markdown: \'bun\'` needs Bun 1.4.4 or later that ships `bun fmt`: a release, or a canary of a later version. Debug builds and canaries of 1.4.4 or earlier are not supported. Upgrade Bun or pick another formatter.'
 
 /** Binaries already confirmed to be new enough, so `--revision` runs once per binary. */
 const checkedBunBinaries = new Set<string>()
 
-/**
- * Accepts the `bun --revision` output of a stable release, `1.4.4+<sha>` (or
- * a bare `1.4.4`, or any SemVer build metadata after the `+`). Canary and
- * debug builds print a pre-release tag before the `+`
- * (`1.4.4-canary.12+<sha>`) and are rejected whatever their version.
- */
 function isSupportedBunVersion(revision: string): boolean {
-  const parts = /^(\d+)\.(\d+)\.(\d+)(?:\+[\da-z-]+(?:\.[\da-z-]+)*)?$/i.exec(revision.trim())?.slice(1).map(Number)
-  if (!parts) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?<canary>-canary\.\d+)?(?:\+[\da-z-]+(?:\.[\da-z-]+)*)?$/i.exec(revision.trim())
+  if (!match) {
     return false
   }
+  const parts = match.slice(1, 4).map(Number)
   for (const [index, min] of MIN_BUN_VERSION.entries()) {
     if (parts[index] !== min) {
       return parts[index] > min
     }
   }
-  return true
+  return match.groups?.canary === undefined
 }
 
 /** Throws when a `spawn` error means the Bun binary itself cannot be started. */
