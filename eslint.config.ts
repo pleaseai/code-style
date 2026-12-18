@@ -1,4 +1,4 @@
-import pleaseai from '@pleaseai/eslint-config'
+import pleaseai from './packages/eslint-config/src/index'
 
 export default pleaseai({
   quality: true,
