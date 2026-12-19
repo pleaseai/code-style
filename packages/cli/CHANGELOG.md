@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/pleaseai/code-style/compare/code-style-v0.1.4...code-style-v0.1.5) (2026-12-19)
+
+
+### Features
+
+* **bun-lint-config:** add bun lint config generated from @pleaseai/eslint-config ([#64](https://github.com/pleaseai/code-style/issues/64)) ([23dd5cd](https://github.com/pleaseai/code-style/commit/23dd5cd35767ae0e3c5588e6df052d653c7b0b1f))
+
 ## [0.1.4](https://github.com/pleaseai/code-style/compare/code-style-v0.1.3...code-style-v0.1.4) (2026-11-22)
 
 
