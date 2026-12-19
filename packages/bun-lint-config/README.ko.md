@@ -125,8 +125,9 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 맞지 않으면 테스트가 실패합니다.
 
 ```bash
-# Bun 1.5.0 이상으로 스냅숏을 갱신합니다.
-BUN_LINT_BIN=/path/to/bun bun run update-rules
+# PATH의 Bun으로 스냅숏을 갱신합니다. 다른 Bun 빌드(1.5.0 이상)를 쓰려면
+# BUN_LINT_BIN을 지정합니다.
+bun run update-rules
 # lint.toml을 다시 생성합니다.
 bun run generate
 ```
