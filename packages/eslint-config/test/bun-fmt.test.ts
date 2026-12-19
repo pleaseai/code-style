@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -235,6 +236,9 @@ describe('formatWithBun', () => {
     const stalledBun = join(scratch, 'stalled-bun')
     writeFileSync(stalledBun, '#!/bin/sh\n[ "$1" = --revision ] && { echo 1.4.4+38afee6c8; exit 0; }\nexec sleep 5\n')
     chmodSync(stalledBun, 0o755)
+    // macOS assesses a newly written executable on its first run (~250 ms), which would
+    // spend the 200 ms budget on `--revision` before `fmt` starts.
+    spawnSync(stalledBun, ['--revision'])
 
     expect(() => formatWithBun(stalledBun, 'a.md', UNALIGNED_TABLE, scratch, 200))
       .toThrow(`stopped \`${stalledBun} fmt\` after 200 ms`)

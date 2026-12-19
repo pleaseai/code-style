@@ -15,7 +15,7 @@ type Rules = NonNullable<TypedFlatConfigItem['rules']>
 
 const STRICT_NAME = 'pleaseai/strict/rules'
 
-/** Name of the fallback config that gives import-x or eslint-plugin-import a TypeScript resolver. */
+/** Name of the fallback config that gives import-x a TypeScript resolver. */
 export const RESOLVER_NAME = 'pleaseai/strict/import-resolver'
 
 /** Rules that antfu leaves off or loose, at `'error'`. A rule is left out when antfu does not load its plugin. */

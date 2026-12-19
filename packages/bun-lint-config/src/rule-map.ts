@@ -31,3 +31,13 @@ export const RULE_MAP = {
   'e18e/prefer-regex-test': 'unicorn/prefer-regexp-test',
   'e18e/prefer-object-has-own': 'prefer-object-has-own',
 } satisfies Record<string, string>
+
+/**
+ * String options that eslint-config's plugin spells differently from the
+ * native rule: rule id -> source value -> native value. `import/*` comes from
+ * `eslint-plugin-import-lite`, whose `consistent-type-specifier-style` takes
+ * `top-level` and `inline`; the native rule follows `eslint-plugin-import`.
+ */
+export const OPTION_VALUE_MAP = new Map([
+  ['import/consistent-type-specifier-style', new Map([['top-level', 'prefer-top-level'], ['inline', 'prefer-inline']])],
+])
