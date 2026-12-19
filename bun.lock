@@ -58,7 +58,7 @@
     },
     "packages/bun-lint-config": {
       "name": "@pleaseai/bun-lint-config",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "devDependencies": {
         "@pleaseai/eslint-config": "workspace:*",
         "@types/bun": "^1.4.3",
@@ -98,7 +98,7 @@
     },
     "packages/eslint-config": {
       "name": "@pleaseai/eslint-config",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
         "@antfu/eslint-config": "^10.0.0",
         "@oxlint/plugins": "1.94.0",
