@@ -185,7 +185,9 @@ export default pleaseai({
 })
 ```
 
-Measured on this repository with Bun 1.5.0, it raises the rules `bun lint --doctor` reports as native from 119 to 146. The counts change as Bun adds native rules. The rules check the same code as before.
+Measured on this repository with Bun 1.5.0, it raises the rules `bun lint --doctor` reports as native from 119 to 146. The counts change as Bun adds native rules. Apart from the names, the rules check the same code as with the option off.
+
+Earlier releases of this option swapped in `eslint-plugin-import`. Compared with them, `import/no-duplicates` no longer treats `./b` and `./b.ts`, or `./c` and `./c?raw`, as the same module, and `import/consistent-type-specifier-style` takes import-lite's values again: `top-level`, `inline`, or `prefer-top-level` (`prefer-inline` is rejected).
 
 Before you turn it on:
 

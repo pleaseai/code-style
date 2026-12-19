@@ -185,7 +185,9 @@ export default pleaseai({
 })
 ```
 
-Bun 1.5.0으로 이 저장소를 측정하면, `bun lint --doctor`가 네이티브로 보고하는 규칙이 119개에서 146개로 늘어납니다. 이 수치는 Bun이 네이티브 규칙을 추가할 때마다 바뀝니다. 규칙이 검사하는 내용은 이전과 같습니다.
+Bun 1.5.0으로 이 저장소를 측정하면, `bun lint --doctor`가 네이티브로 보고하는 규칙이 119개에서 146개로 늘어납니다. 이 수치는 Bun이 네이티브 규칙을 추가할 때마다 바뀝니다. 규칙 이름만 바뀌고, 규칙이 검사하는 내용은 옵션을 끈 경우와 같습니다.
+
+이전 릴리스의 이 옵션은 `eslint-plugin-import`로 교체했습니다. 그때와 비교하면 `import/no-duplicates`는 `./b`와 `./b.ts`, `./c`와 `./c?raw`를 더 이상 같은 모듈로 보지 않고, `import/consistent-type-specifier-style`은 다시 import-lite의 값인 `top-level`, `inline`, `prefer-top-level`을 받습니다(`prefer-inline`은 거부됩니다).
 
 켜기 전에 확인하세요:
 
