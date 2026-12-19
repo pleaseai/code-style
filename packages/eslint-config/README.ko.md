@@ -172,7 +172,7 @@ export default pleaseai({
 
 ### 표준 플러그인 이름(Canonical Plugin Names)
 
-Bun의 내장 `bun lint`(canary)는 `eslint.config.*`를 그대로 읽고 일부 플러그인을 네이티브로 실행합니다. 다만 플러그인이 원래 이름과 패키지로 등록되어 있을 때만 그렇습니다. `canonicalPluginNames`를 켜면 이 조건에 맞춥니다:
+Bun의 내장 `bun lint`(Bun 1.5.0 이상)는 `eslint.config.*`를 그대로 읽고 일부 플러그인을 네이티브로 실행합니다. 다만 플러그인이 원래 이름과 패키지로 등록되어 있을 때만 그렇습니다. `canonicalPluginNames`를 켜면 이 조건에 맞춥니다:
 
 - typescript-eslint 규칙을 `ts/*` 대신 `@typescript-eslint/*`로 보고합니다.
 - `import/*` 규칙을 `eslint-plugin-import-lite` 대신 [`eslint-plugin-import`](https://github.com/import-js/eslint-plugin-import)에서 가져옵니다. 규칙 ID는 `import/*` 그대로입니다.

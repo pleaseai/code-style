@@ -7,7 +7,7 @@ The rules of [`@pleaseai/eslint-config`](../eslint-config) that
 of a `bunfig.toml`. The package ships one file, `lint.toml`, generated from
 the ESLint config; nothing in it is written by hand.
 
-`bun lint` is only in Bun canary builds for now. bunfig.toml has no `extends`,
+`bun lint` needs Bun 1.5.0 or later. bunfig.toml has no `extends`,
 so the tables are copied into your project's `bunfig.toml`.
 
 ## What it covers
@@ -127,8 +127,8 @@ rest of your bunfig settings are not read.
 test fails when `lint.toml` is out of date with either of them.
 
 ```bash
-# Refresh the snapshot from a Bun build that has `bun lint`.
-BUN_LINT_BIN=/path/to/bun-canary bun run update-rules
+# Refresh the snapshot with Bun 1.5.0 or later.
+BUN_LINT_BIN=/path/to/bun bun run update-rules
 # Regenerate lint.toml.
 bun run generate
 ```

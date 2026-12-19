@@ -48,8 +48,7 @@ The `init` command:
 
 `init --yes` applies every tool except **bun-lint-config**, which is opt-in:
 `bun lint` is an alternative to ESLint, not an addition to it, so select it
-yourself in the interactive `init`. `bun lint` ships only in Bun canary builds
-for now.
+yourself in the interactive `init`. `bun lint` needs Bun 1.5.0 or later.
 
 ## ast-grep rules
 

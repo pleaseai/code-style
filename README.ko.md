@@ -86,7 +86,7 @@ bunx ast-grep scan
 bunx @pleaseai/code-style init   # bun-lint-config 선택
 ```
 
-`init`은 `bun lint`(Bun canary)용으로 패키지의 `lint.toml`을 `bunfig.toml`에 씁니다. 포함 범위와 직접 복사하는 방법은 [bun lint Config 가이드](https://code-style.pages.dev/ko/bun-lint-config)를 참고하세요.
+`init`은 `bun lint`(Bun 1.5.0 이상)용으로 패키지의 `lint.toml`을 `bunfig.toml`에 씁니다. 포함 범위와 직접 복사하는 방법은 [bun lint Config 가이드](https://code-style.pages.dev/ko/bun-lint-config)를 참고하세요.
 
 ## 개발
 

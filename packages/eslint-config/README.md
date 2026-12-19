@@ -172,7 +172,7 @@ export default pleaseai({
 
 ### Canonical Plugin Names
 
-Bun's built-in `bun lint` (canary) reads `eslint.config.*` and runs some plugins natively, but only when they are registered under their usual names and packages. `canonicalPluginNames` is an opt-in that matches them:
+Bun's built-in `bun lint` (Bun 1.5.0 or later) reads `eslint.config.*` and runs some plugins natively, but only when they are registered under their usual names and packages. `canonicalPluginNames` is an opt-in that matches them:
 
 - typescript-eslint rules are reported as `@typescript-eslint/*` instead of `ts/*`.
 - `import/*` rules come from [`eslint-plugin-import`](https://github.com/import-js/eslint-plugin-import) instead of `eslint-plugin-import-lite`. The rule IDs stay `import/*`.

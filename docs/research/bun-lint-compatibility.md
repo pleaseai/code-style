@@ -2,9 +2,9 @@
 
 Tracked how `@pleaseai/eslint-config` behaves under Bun's built-in `bun lint` until `bun lint` shipped in a stable Bun release. It also tracked two [upstream configs](#upstream-configs) for comparison: `@antfu/eslint-config`, which this package wraps, and `eslint-config-xo`, which registers canonical plugin names. Discussion: [#56](https://github.com/pleaseai/code-style/issues/56).
 
-- **Status:** ended on 2026-12-19. Bun 1.5.0 (2026-12-18) is the first stable release with `bun lint`, and the [re-check](#re-check-procedure) on it matches the last canary. The decision on the proposal moves to #56.
+- **Status:** ended on 2026-12-19. Bun 1.5.0 (2026-12-18) is the first stable release with `bun lint`, and the [re-check](#re-check-procedure) on it matches the last canary. The result was posted to #56, and the remaining decisions on the proposal move to the epic #74.
 - **Last measured:** 2026-12-19, stable `1.5.0+9749a871a` (npm `1.5.0`), on macOS x64. Earlier rows of the [log](#log) used canaries.
-- **Exit condition:** met. A stable Bun release includes `bun lint`; the re-check procedure ran on it. Posting the result to #56 and deciding on the proposal there remain.
+- **Exit condition:** met. A stable Bun release includes `bun lint`; the re-check procedure ran on it. The result was posted to [#56](https://github.com/pleaseai/code-style/issues/56#issuecomment-7860102758); the remaining decisions on the proposal are tracked in the epic #74.
 
 ## Current results
 

@@ -48,7 +48,7 @@ bunx @pleaseai/code-style check   # 파일 이름과 테스트 경로 검사 (AD
 
 `init --yes`는 **bun-lint-config**를 뺀 모든 도구를 적용합니다. `bun lint`는
 ESLint에 더하는 도구가 아니라 ESLint를 대신하는 도구이므로, 대화형 `init`에서
-직접 선택해야 합니다. `bun lint`는 아직 Bun canary 빌드에만 있습니다.
+직접 선택해야 합니다. `bun lint`는 Bun 1.5.0 이상이 필요합니다.
 
 ## ast-grep 규칙
 
