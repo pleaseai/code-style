@@ -131,8 +131,9 @@ rest of your bunfig settings are not read.
 test fails when `lint.toml` is out of date with either of them.
 
 ```bash
-# Refresh the snapshot with Bun 1.5.0 or later.
-BUN_LINT_BIN=/path/to/bun bun run update-rules
+# Refresh the snapshot with the Bun on PATH. Set BUN_LINT_BIN to use another
+# Bun build (1.5.0 or later).
+bun run update-rules
 # Regenerate lint.toml.
 bun run generate
 ```

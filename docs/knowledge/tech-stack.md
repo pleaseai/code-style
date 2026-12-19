@@ -9,7 +9,7 @@ The languages, tools, and services this repository uses, with the versions pinne
 
 ## Runtime and tooling
 
-- Node 24 and Bun 1.4.4, pinned in `mise.toml` (`mise trust && mise install`)
+- Node 24 and Bun 1.5.0, pinned in `mise.toml` (`mise trust && mise install`)
 - Package manager: Bun workspaces (`packages/*`, `apps/*`), `bunfig.toml` sets `linker = "hoisted"`
 - Build orchestration: Turborepo (`turbo.json`: `build`, `test`, `lint`)
 - Bundler: tsdown (`packages/cli`, `packages/eslint-config`)
