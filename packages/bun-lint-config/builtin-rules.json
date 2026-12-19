@@ -1,5 +1,5 @@
 {
-  "revision": "1.5.0-canary.1+20acd7811",
+  "revision": "1.5.0+9749a871a",
   "rules": [
     { "id": "@next/next/google-font-display", "aliases": ["nextjs/google-font-display"], "on_by_default": false },
     { "id": "@next/next/google-font-preconnect", "aliases": ["nextjs/google-font-preconnect"], "on_by_default": false },
