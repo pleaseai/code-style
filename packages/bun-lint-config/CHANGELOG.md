@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v1.0.0...bun-lint-config-v2.0.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **eslint-config:** with canonicalPluginNames, import/* rules come from eslint-plugin-import-lite. import/consistent-type-specifier-style takes 'top-level' / 'inline' again instead of 'prefer-top-level' / 'prefer-inline', import/no-duplicates no longer resolves paths, and an import/resolver setting is no longer read; use the import-x/* resolver keys for strict's import/no-self-import. eslint-plugin-import can be uninstalled.
+
+### Features
+
+* **eslint-config:** keep eslint-plugin-import-lite under canonicalPluginNames ([#121](https://github.com/pleaseai/code-style/issues/121)) ([de47281](https://github.com/pleaseai/code-style/commit/de47281e864555d228ff5a19337800c762f4d4b6))
+
 ## 1.0.0 (2026-12-19)
 
 
