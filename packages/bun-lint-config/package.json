@@ -1,7 +1,7 @@
 {
   "name": "@pleaseai/bun-lint-config",
   "type": "module",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Shared bun lint config for PleaseAI projects, generated from @pleaseai/eslint-config and written into bunfig.toml by @pleaseai/code-style",
   "author": "PleaseAI",
   "license": "MIT",

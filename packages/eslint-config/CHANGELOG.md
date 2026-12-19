@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0](https://github.com/pleaseai/code-style/compare/eslint-config-v0.1.3...eslint-config-v0.2.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** antfu 10 enables antfu/reasonable-newline and stabilizes consistent-list-newline, so consumers may see new auto-fixable style errors.
+
+### Bug Fixes
+
+* **eslint-config:** accept canary Bun builds newer than 1.4.4 for formatters.markdown: 'bun' ([#109](https://github.com/pleaseai/code-style/issues/109)) ([e3d0c81](https://github.com/pleaseai/code-style/commit/e3d0c8178467b29e60e2ffc8a95bf16ef6fb7192))
+* **eslint-config:** keep import-lite's plugin object under strict so bun lint accepts the config ([#107](https://github.com/pleaseai/code-style/issues/107)) ([0b5420f](https://github.com/pleaseai/code-style/commit/0b5420f18601392e0f2f6650dcbfc9dac2045d02))
+
+
+### Miscellaneous Chores
+
+* **deps:** upgrade @antfu/eslint-config to 10 ([#115](https://github.com/pleaseai/code-style/issues/115)) ([1edbdf5](https://github.com/pleaseai/code-style/commit/1edbdf5206508be55fb7abfa06373b17834a49c9))
+
 ## [0.1.3](https://github.com/pleaseai/code-style/compare/eslint-config-v0.1.2...eslint-config-v0.1.3) (2026-11-22)
 
 
