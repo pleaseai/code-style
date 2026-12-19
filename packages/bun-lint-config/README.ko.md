@@ -14,8 +14,8 @@
 
 `lint.toml`은
 `pleaseai({ canonicalPluginNames: true, typescript: true, vue: false, gitignore: false, isInEditor: false })`에서
-생성합니다. `canonicalPluginNames`는 규칙 이름을 Bun이 실행하는 이름
-(`@typescript-eslint/*`, `eslint-plugin-import`의 `import/*`)으로 맞춥니다.
+생성합니다. `canonicalPluginNames`는 typescript-eslint 규칙 이름을 Bun이
+실행하는 이름(`@typescript-eslint/*`)으로 맞춥니다.
 생성기는 다음을 유지합니다.
 
 - Bun에 내장된 규칙: ESLint 코어, `@typescript-eslint`, `unicorn`, `import`,
@@ -67,6 +67,10 @@ React 규칙이 그렇습니다. 그래서 `bun lint`는 ESLint보다 조금 더
 버리고(예: TypeScript 파일에서 `@typescript-eslint/no-unused-vars`를 끄는 항목),
 그 항목 중 `off`가 아닌 것이 있으면 생성기가 실패합니다. `jsx-wrap-multilines`는
 Bun이 `propertyValue` 옵션을 거부하므로 매핑하지 않습니다.
+
+`src/rule-map.ts`는 네이티브 규칙이 다르게 쓰는 옵션 값도 바꿉니다. `import/*`는
+`eslint-plugin-import-lite`에서 오므로, `import/consistent-type-specifier-style`의
+`top-level`과 `inline`은 네이티브 값인 `prefer-top-level`과 `prefer-inline`으로 씁니다.
 
 매핑한 규칙은 ESLint 규칙과 비슷하지만 똑같지는 않습니다.
 

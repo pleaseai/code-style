@@ -14,9 +14,8 @@ so the tables are copied into your project's `bunfig.toml`.
 
 `lint.toml` is generated from
 `pleaseai({ canonicalPluginNames: true, typescript: true, vue: false, gitignore: false, isInEditor: false })`.
-`canonicalPluginNames` names the rules the way Bun runs them
-(`@typescript-eslint/*`, and `import/*` from `eslint-plugin-import`). The
-generator keeps:
+`canonicalPluginNames` names the typescript-eslint rules the way Bun runs
+them (`@typescript-eslint/*`). The generator keeps:
 
 - the rules Bun has built in: ESLint core, `@typescript-eslint`, `unicorn`,
   `import`, and `node` (`eslint-plugin-n`), with their options;
@@ -68,6 +67,11 @@ are dropped (it turns `@typescript-eslint/no-unused-vars` off in TypeScript
 files, for example), and the generator fails if one of them is not `off`.
 `jsx-wrap-multilines` is not mapped, because Bun rejects its `propertyValue`
 option.
+
+`src/rule-map.ts` also rewrites option values that the native rule spells
+differently. `import/*` comes from `eslint-plugin-import-lite`, so
+`import/consistent-type-specifier-style`'s `top-level` and `inline` are
+written as the native `prefer-top-level` and `prefer-inline`.
 
 The mapped rules are close to the ESLint ones, not identical:
 

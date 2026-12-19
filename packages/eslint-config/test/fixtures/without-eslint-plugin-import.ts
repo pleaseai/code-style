@@ -1,5 +1,5 @@
-// Resolves the config in a process where `eslint-plugin-import` cannot be
-// loaded. Pass `imports=false` to turn the import rules off.
+// Resolves the canonical config, with `strict`, in a process where
+// `eslint-plugin-import` cannot be loaded.
 import process from 'node:process'
 import { plugin } from 'bun'
 
@@ -15,7 +15,7 @@ plugin({
 async function main(): Promise<void> {
   // Imported after the plugin is registered, so the hook sees its loads.
   const { pleaseai } = await import('../../src/index')
-  await pleaseai({ canonicalPluginNames: true, imports: process.argv[2] !== 'imports=false' })
+  await pleaseai({ canonicalPluginNames: true, strict: true })
 }
 
 main().catch((error: unknown) => {
