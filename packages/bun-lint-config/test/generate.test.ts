@@ -15,6 +15,7 @@ const builtin: BuiltinRules = {
     { id: 'n/no-path-concat', aliases: ['node/no-path-concat'], on_by_default: false },
     { id: '@typescript-eslint/no-unused-vars', aliases: [], on_by_default: false },
     { id: 'vitest/no-focused-tests', aliases: [], on_by_default: false },
+    { id: 'import/consistent-type-specifier-style', aliases: [], on_by_default: false },
   ],
 }
 
@@ -170,6 +171,15 @@ describe('rules', () => {
     expect(() => generate({ rules: { eqeqeq: ['error', { pattern: /x/ }] } })).toThrow('"eqeqeq"')
     expect(generate({ rules: { eqeqeq: ['error', { null: 'ignore', extra: undefined }] } }).rules)
       .toEqual({ eqeqeq: ['error', { null: 'ignore' }] })
+  })
+
+  test('writes import-lite\'s type specifier styles as the native rule spells them', () => {
+    const rule = 'import/consistent-type-specifier-style'
+    expect(generate({ rules: { [rule]: ['error', 'top-level'] } }).rules).toEqual({ [rule]: ['error', 'prefer-top-level'] })
+    expect(generate({ rules: { [rule]: ['warn', 'inline'] } }).rules).toEqual({ [rule]: ['warn', 'prefer-inline'] })
+    // Values with no translation, including inherited keys such as `toString`, pass through.
+    expect(generate({ rules: { [rule]: ['error', 'prefer-inline'] } }).rules).toEqual({ [rule]: ['error', 'prefer-inline'] })
+    expect(generate({ rules: { [rule]: ['error', 'toString'] } }).rules).toEqual({ [rule]: ['error', 'toString'] })
   })
 })
 
