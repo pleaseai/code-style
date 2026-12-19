@@ -10,15 +10,15 @@ Tracked how `@pleaseai/eslint-config` behaves under Bun's built-in `bun lint` un
 
 Config under test: this repo's `eslint.config.ts` (`@pleaseai/eslint-config` on `@antfu/eslint-config` 10.0.0, with `quality`, `strict`, `astro`, and `formatters.markdown: 'bun'`), ESLint 10.12.0, 236 files, on stable `1.5.0+9749a871a`. Rows not re-measured on 1.5.0 say so. The canonical-name column sets `canonicalPluginNames: true` instead of the `.renamePlugins()` call used before.
 
-|                                              | As-is (`ts/`, `node/` names)                                                            | `canonicalPluginNames: true`                                                   |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `bun lint --no-script` / `bun lint --doctor` | works since #107; failed with exit code 2 `Invalid config` before it (finding 6)        | works                                                                          |
-| Native / JS rules (`--doctor`)               | 119 / 280, the same as on the last canary                                               | 153 / 246 (+27 typescript-eslint, +7 import)                                   |
-| Files handed to the installed ESLint         | 88 by `--doctor` (36 yml, 24 mdx, 22 json, 3 yaml, 2 toml, 1 jsonc); 170 per `--timing` | same                                                                           |
-| Findings vs. ESLint (12-problem fixture)     | identical rule, line, column                                                            | identical after the prefix change, except below                                |
-| Existing `eslint-disable … ts/…` comment     | works                                                                                   | becomes an **error**: `Definition for rule 'ts/no-explicit-any' was not found` |
-| Whole repo, with `pleaseai/bun-fmt` on       | 0 problems in 236 files, same as ESLint                                                 | 0 problems, same as ESLint                                                     |
-| Whole repo (ESLint: 20.0–24.7 s, 3 runs)     | 14.8–15.6 s, 3 runs                                                                     | 17.6 s, 1 run                                                                  |
+|                                              | As-is (`ts/`, `node/` names)                                                                              | `canonicalPluginNames: true`                                                   |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `bun lint --no-script` / `bun lint --doctor` | works since #107; failed with exit code 2 `Invalid config` before it (finding 6)                          | works                                                                          |
+| Native / JS rules (`--doctor`)               | 119 / 280, the same as on the last canary                                                                 | 153 / 246 (+27 typescript-eslint, +7 import)                                   |
+| Files handed to the installed ESLint         | 88 by `--doctor` (36 yml, 24 mdx, 22 json, 3 yaml, 2 toml, 1 jsonc); 170 per `--timing`                   | same                                                                           |
+| Findings vs. ESLint (12-problem fixture)     | identical rule, line, column; a new fixture, so not comparable with the 19-problem one used on the canary | identical after the prefix change, except below                                |
+| Existing `eslint-disable … ts/…` comment     | works                                                                                                     | becomes an **error**: `Definition for rule 'ts/no-explicit-any' was not found` |
+| Whole repo, with `pleaseai/bun-fmt` on       | 0 problems in 236 files, same as ESLint                                                                   | 0 problems, same as ESLint                                                     |
+| Whole repo (ESLint: 20.0–24.7 s, 3 runs)     | 14.8–15.6 s, 3 runs                                                                                       | 17.6 s, 1 run                                                                  |
 
 The machine was busy (load average about 53), so the times are only a rough comparison: `bun lint` was about 1.3–1.6× faster than ESLint. On the last canary (`20acd7811`, 2026-12-17, load average 24–43) it was 1.0–1.5× faster, with ESLint at 11.0–12.9 s. The config has grown since October (the default `antislop` setup adds `sonarjs` and `slop`, while `quality` adds vendored rules that run in JavaScript), and `--timing` now reports the ESLint package linting 170 files, up from 78. On the 2026-10-22 canary `963452075`, with a smaller config and 158 files, the counts were 118 / 238 as-is and 144 / 212 renamed, at ~1.2× faster than ESLint.
 
@@ -152,7 +152,7 @@ $B lint --no-script --timing
 rm eslint.config.canonical.tmp.ts
 ```
 
-Compare the JSON reports by `file:line:column ruleId`, normalizing `@typescript-eslint/` → `ts/` and `n/` → `node/` for the renamed run. The repo lints clean, so add a fixture with violations (including an `eslint-disable-next-line ts/…` comment) to compare findings. The temporary canonical config is linted too: since antfu 10 it reports 4 `antfu/consistent-list-newline` errors in all three runs, so those runs exit 1 and the problems in it are not a difference. Note the load average (`uptime`) with each timing run.
+Compare the JSON reports by `file:line:column ruleId`, normalizing `@typescript-eslint/` → `ts/` and `n/` → `node/` for the renamed run. The repo lints clean, so add a fixture with violations (including an `eslint-disable-next-line ts/…` comment) to compare findings. The fixture is not committed, so each re-check writes its own and the problem count differs between log rows (19 on the canary, 12 on 1.5.0). The temporary canonical config is linted too: since antfu 10 it reports 4 `antfu/consistent-list-newline` errors in all three runs, so those runs exit 1 and the problems in it are not a difference. Note the load average (`uptime`) with each timing run.
 
 ### Upstream configs
 
