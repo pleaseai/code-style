@@ -4,7 +4,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { ESLint } from 'eslint'
-import pluginImport from 'eslint-plugin-import'
+import { createNodeResolver } from 'eslint-plugin-import-x'
 import { resolveAntislop } from '../src/antislop'
 import pleaseai, { parserPlain } from '../src/index'
 import { RESOLVER_NAME } from '../src/strict'
@@ -46,9 +46,9 @@ function ruleIds(configs: TypedFlatConfigItem[]): string[] {
 }
 
 /** Resolves the canonical config in a child process where `eslint-plugin-import` cannot be loaded. */
-function resolveWithoutEslintPluginImport(...args: string[]) {
+function resolveWithoutEslintPluginImport() {
   const fixture = fileURLToPath(new URL('./fixtures/without-eslint-plugin-import.ts', import.meta.url))
-  return Bun.spawnSync([process.execPath, fixture, ...args], { stdout: 'ignore', stderr: 'pipe' })
+  return Bun.spawnSync([process.execPath, fixture], { stdout: 'ignore', stderr: 'pipe' })
 }
 
 function ruleEntry(configs: TypedFlatConfigItem[], id: string): Linter.RuleEntry | undefined {
@@ -61,7 +61,7 @@ describe('pleaseai', () => {
 
     expect(pluginNames(configs)).toContain('ts')
     expect(pluginNames(configs)).not.toContain('@typescript-eslint')
-    expect(configs.find(config => config.name === 'antfu/imports/rules')?.plugins?.import).not.toBe(pluginImport)
+    expect(configs.find(config => config.name === 'antfu/imports/rules')?.plugins?.import).toBeDefined()
   })
 
   test('merges rules from options with the PleaseAI defaults', async () => {
@@ -394,24 +394,24 @@ describe('strict import/no-self-import', () => {
 
     test.each<[string, PleaseaiOptions, TypedFlatConfigItem, number]>([
       ['default: a consumer legacy resolver setting removes the strict resolver', { strict: true }, { settings: { 'import-x/resolver': { node: true } } }, 0],
-      ['canonical: a consumer resolver with its own ignores removes the strict resolver', canonical, { files: ['**/*.ts'], ignores: ['**/fixtures/**'], settings: { 'import/resolver': { node: { extensions: ['.js'] } } } }, 0],
-      ['canonical: a files-less consumer resolver with its own ignores removes the strict resolver', canonical, { ignores: ['**/fixtures/**'], settings: { 'import/resolver': { node: { extensions: ['.js'] } } } }, 0],
+      ['canonical: a consumer resolver with its own ignores removes the strict resolver', canonical, { files: ['**/*.ts'], ignores: ['**/fixtures/**'], settings: { 'import-x/resolver': { node: { extensions: ['.js'] } } } }, 0],
+      ['canonical: a files-less consumer resolver with its own ignores removes the strict resolver', canonical, { ignores: ['**/fixtures/**'], settings: { 'import-x/resolver': { node: { extensions: ['.js'] } } } }, 0],
       ['default: a consumer import-x/resolve setting removes the strict resolver', { strict: true }, { settings: { 'import-x/resolve': { extensions: ['.mjs'] } } }, 0],
-      ['canonical: an import-x resolver setting is not read by eslint-plugin-import, so the strict resolver stays', canonical, { settings: { 'import-x/resolver': { node: true } } }, 1],
-      ['canonical: a consumer resolver with negated files removes the strict resolver', canonical, { files: ['!**/fixtures/**'], settings: { 'import/resolver': { node: {} } } }, 0],
+      ['canonical: an import/resolver setting is not read by import-x, so the strict resolver stays', canonical, { settings: { 'import/resolver': { node: true } } }, 1],
+      ['canonical: a consumer resolver with negated files removes the strict resolver', canonical, { files: ['!**/fixtures/**'], settings: { 'import-x/resolver': { node: {} } } }, 0],
     ])('%s', async (_label, options, user, expected) => {
       expect(resolverConfigs(await pleaseai(options, user))).toHaveLength(expected)
     })
 
     test('canonical: a consumer resolver for every file replaces the strict one', async () => {
-      const configs = await pleaseai(canonical, { settings: { 'import/resolver': { node: { extensions: ['.js'] } } } })
+      const configs = await pleaseai(canonical, { settings: { 'import-x/resolver-next': [createNodeResolver({ extensions: ['.js'] })] } })
 
       expect(resolverConfigs(configs)).toEqual([])
       expect(await lintRuleIds(configs, fixtureFile('self-import-js.ts'))).not.toContain('import/no-self-import')
     })
 
     test('a file-scoped consumer resolver removes the strict resolver for every file', async () => {
-      const configs = await pleaseai(canonical, { files: ['**/other/**'], settings: { 'import/resolver': { node: {} } } })
+      const configs = await pleaseai(canonical, { files: ['**/other/**'], settings: { 'import-x/resolver-next': [createNodeResolver()] } })
 
       expect(resolverConfigs(configs)).toEqual([])
       expect(await lintRuleIds(configs, fixtureFile('self-import-js.ts'))).not.toContain('import/no-self-import')
@@ -538,21 +538,13 @@ describe('canonicalPluginNames', () => {
     expect(ruleEntry(configs, '@typescript-eslint/array-type')).toBe('error')
   })
 
-  test('replaces eslint-plugin-import-lite with eslint-plugin-import', async () => {
+  test('keeps eslint-plugin-import-lite and its option values', async () => {
+    const importPlugin = (configs: TypedFlatConfigItem[]) => configs.find(config => config.name === 'antfu/imports/rules')?.plugins?.import
     const configs = await pleaseai({ canonicalPluginNames: true })
 
-    expect(configs.find(config => config.name === 'antfu/imports/rules')?.plugins?.import).toBe(pluginImport)
-    expect(ruleEntry(configs, 'import/consistent-type-specifier-style')).toEqual(['error', 'prefer-top-level'])
-  })
-
-  test('passes through type specifier styles that need no translation', async () => {
-    const rule = 'import/consistent-type-specifier-style'
-    const preferred = await pleaseai({ canonicalPluginNames: true, rules: { [rule]: ['error', 'prefer-top-level'] } })
-    // A prototype key must not resolve to an inherited member such as `Object.prototype.toString`.
-    const inherited = await pleaseai({ canonicalPluginNames: true, rules: { [rule]: ['error', 'toString' as 'inline'] } })
-
-    expect(ruleEntry(preferred, rule)).toEqual(['error', 'prefer-top-level'])
-    expect(ruleEntry(inherited, rule)).toEqual(['error', 'toString'])
+    expect(importPlugin(configs)).toBeDefined()
+    expect(importPlugin(configs)).toBe(importPlugin(await pleaseai()))
+    expect(ruleEntry(configs, 'import/consistent-type-specifier-style')).toEqual(['error', 'top-level'])
   })
 
   test('registers no import plugin when imports are disabled', async () => {
@@ -561,18 +553,11 @@ describe('canonicalPluginNames', () => {
     expect(pluginNames(configs)).not.toContain('import')
   })
 
-  test('does not load eslint-plugin-import when imports are disabled', () => {
-    const result = resolveWithoutEslintPluginImport('imports=false')
+  test('does not need eslint-plugin-import', () => {
+    const result = resolveWithoutEslintPluginImport()
 
     expect(result.stderr.toString()).toBe('')
     expect(result.exitCode).toBe(0)
-  }, 30_000)
-
-  test('explains how to install eslint-plugin-import when it is missing', () => {
-    const result = resolveWithoutEslintPluginImport()
-
-    expect(result.exitCode).not.toBe(0)
-    expect(result.stderr.toString()).toContain('`canonicalPluginNames` requires `eslint-plugin-import`')
   }, 30_000)
 
   test('reports under the canonical rule IDs when linting', async () => {

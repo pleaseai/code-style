@@ -1,6 +1,6 @@
 import type { Linter } from 'eslint'
 import { stringify } from 'smol-toml'
-import { RULE_MAP } from './rule-map'
+import { OPTION_VALUE_MAP, RULE_MAP } from './rule-map'
 
 export interface BuiltinRule {
   id: string
@@ -174,6 +174,16 @@ function toEntry(entry: unknown, rule: string): RuleEntry {
     : [toSeverity(severity, rule), ...options.map(option => toToml(option, rule))]
 }
 
+/** Rewrites the string options that the native rule spells differently (`OPTION_VALUE_MAP`). */
+function toNativeOptions(entry: RuleEntry, rule: string): RuleEntry {
+  const values = OPTION_VALUE_MAP.get(rule)
+  if (values === undefined || typeof entry === 'string') {
+    return entry
+  }
+  const [severity, ...options] = entry
+  return [severity, ...options.map(option => typeof option === 'string' ? values.get(option) ?? option : option)]
+}
+
 const severityOf = (entry: RuleEntry): Severity => typeof entry === 'string' ? entry : entry[0]
 
 /** ESLint keeps the options of the previous entry when a later one sets only the severity. */
@@ -234,7 +244,7 @@ function collectRules(item: Linter.Config, index: RuleIndex): Map<string, RuleEn
     if (value === undefined || !onByDefault.has(rule) || sharedOwned.has(name)) {
       continue
     }
-    const entry = toEntry(value, name)
+    const entry = toNativeOptions(toEntry(value, name), rule)
     if (sourceOf.has(name)) {
       if (severityOf(entry) !== 'off') {
         throw new Error(`"${name}" is on, but "${sourceOf.get(name)}" is mapped onto it and owns it`)

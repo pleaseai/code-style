@@ -175,7 +175,7 @@ export default pleaseai({
 Bun의 내장 `bun lint`(canary)는 `eslint.config.*`를 그대로 읽고 일부 플러그인을 네이티브로 실행합니다. 다만 플러그인이 원래 이름과 패키지로 등록되어 있을 때만 그렇습니다. `canonicalPluginNames`를 켜면 이 조건에 맞춥니다:
 
 - typescript-eslint 규칙을 `ts/*` 대신 `@typescript-eslint/*`로 보고합니다.
-- `import/*` 규칙을 `eslint-plugin-import-lite` 대신 [`eslint-plugin-import`](https://github.com/import-js/eslint-plugin-import)에서 가져옵니다. 규칙 ID는 `import/*` 그대로입니다.
+- `import/*` 규칙은 그대로 `eslint-plugin-import-lite`에서 가져오며, `bun lint`는 이 규칙들을 JavaScript로 실행합니다. Bun은 [`eslint-plugin-import`](https://github.com/import-js/eslint-plugin-import)의 `import/*`만 네이티브로 실행하는데, 이 패키지는 아직 ESLint 10을 지원하는 릴리스가 없고, `eslint-plugin-import-x`는 네이티브로 실행하지 않습니다([oven-sh/bun#51196](https://github.com/oven-sh/bun/issues/51196)).
 
 ```js
 import pleaseai from '@pleaseai/eslint-config'
@@ -185,19 +185,16 @@ export default pleaseai({
 })
 ```
 
-```bash
-bun add -D eslint-plugin-import
-```
+Bun 1.5.0으로 이 저장소를 측정하면, `bun lint --doctor`가 네이티브로 보고하는 규칙이 119개에서 146개로 늘어납니다. 이 수치는 Bun이 네이티브 규칙을 추가할 때마다 바뀝니다. 규칙 이름만 바뀌고, 규칙이 검사하는 내용은 옵션을 끈 경우와 같습니다.
 
-[oven-sh/bun#45595](https://github.com/oven-sh/bun/pull/45595)의 Bun 빌드(2026년 10월)로 이 저장소를 측정하면, `bun lint --doctor`가 네이티브로 보고하는 규칙이 118개에서 150개로 늘어납니다. 이 수치는 Bun이 네이티브 규칙을 추가할 때마다 바뀝니다. 규칙이 검사하는 내용은 이전과 같습니다.
+이전 릴리스의 이 옵션은 `eslint-plugin-import`로 교체했습니다. 그때와 비교하면 `import/no-duplicates`는 `./b`와 `./b.ts`, `./c`와 `./c?raw`를 더 이상 같은 모듈로 보지 않고, `import/consistent-type-specifier-style`은 다시 import-lite의 값인 `top-level`, `inline`, `prefer-top-level`을 받습니다(`prefer-inline`은 거부됩니다).
 
 켜기 전에 확인하세요:
 
 - **`eslint-disable` 주석을 고쳐야 합니다.** `ts/*` 규칙을 지정한 주석은 오류(`Definition for rule 'ts/…' was not found`)로 보고됩니다. 설정 파일에서 `ts/*`로 지정한 규칙 설정은 자동으로 이름이 바뀝니다.
-- **`eslint-plugin-import` 2.32.0은 peer dependency에 ESLint 10을 포함하지 않습니다.** 테스트에서는 ESLint 10에서 동작했지만, npm은 `overrides`를 추가하거나 `--legacy-peer-deps`를 쓰지 않으면 설치를 거부합니다(`ERESOLVE`). bun과 pnpm은 경고만 합니다.
 - 나머지 이름 변경(`style/*`, `node/*`, `test/*`, `yaml/*`)은 그대로 둡니다. 이 설정이 켜는 `node/*` 규칙은 Bun이 하나도 네이티브로 실행하지 않으므로, 이름을 바꿔도 disable 주석만 깨집니다.
 
-측정 결과는 [이슈 #56](https://github.com/pleaseai/code-style/issues/56)에 있습니다.
+측정 결과는 [이슈 #56](https://github.com/pleaseai/code-style/issues/56)과 [이슈 #98](https://github.com/pleaseai/code-style/issues/98)에 있습니다.
 
 ### Anti-slop 규칙
 
@@ -270,7 +267,7 @@ export default pleaseai({
 - `import/no-self-import`는 자기 자신을 import하는 모듈을 보고합니다.
 - 모든 규칙은 JS와 TS 파일에서 오류입니다. Markdown의 코드 블록은 검사하지 않습니다.
 - 규칙의 플러그인이 꺼져 있으면 그 규칙은 건너뜁니다. `typescript`가 `false`이면 `ts/*`, `unicorn`이 `false`이면 `unicorn/*`, `imports`가 `false`이면 `import/no-self-import`를 건너뜁니다.
-- 기본 모드에서 `import/no-self-import`는 `eslint-plugin-import-x`가 제공합니다. `canonicalPluginNames`를 켜면 `eslint-plugin-import`가 제공합니다. 두 모드 모두 TypeScript 소스는 `eslint-import-resolver-typescript`가 찾습니다. `eslint-plugin-import-x`와 `eslint-import-resolver-typescript`는 일반 dependency라서 `strict`를 켰을 때만 불러오고, `canonicalPluginNames`는 optional peer인 `eslint-plugin-import`를 따로 설치해야 합니다(`bun add -D eslint-plugin-import`). 두 모드 모두 확장자 없는 경로, `.ts` 파일을 가리키는 `.js` 경로, tsconfig `paths` 별칭도 잡습니다. 리졸버는 ESLint를 실행하는 디렉터리에서 `tsconfig.json`을 찾습니다. 설정 중 하나라도 활성 import 플러그인이 읽는 resolver(기본 모드는 `import-x/resolver-next`, `import-x/resolver`, `import-x/resolver-legacy`, `import-x/resolve`, `canonicalPluginNames`를 켜면 `import/resolver`)를 지정하면 strict 리졸버는 모든 파일에서 빠지고, import 해석은 직접 지정한 resolver가 맡습니다.
+- `import/no-self-import`는 `canonicalPluginNames`와 관계없이 `eslint-plugin-import-x`가 제공하고, TypeScript 소스는 `eslint-import-resolver-typescript`가 찾습니다. 둘 다 일반 dependency라서 `strict`를 켰을 때만 불러옵니다. 확장자 없는 경로, `.ts` 파일을 가리키는 `.js` 경로, tsconfig `paths` 별칭도 잡습니다. 리졸버는 ESLint를 실행하는 디렉터리에서 `tsconfig.json`을 찾습니다. 설정 중 하나라도 import-x가 읽는 resolver(`import-x/resolver-next`, `import-x/resolver`, `import-x/resolver-legacy`, `import-x/resolve`)를 지정하면 strict 리졸버는 모든 파일에서 빠지고, import 해석은 직접 지정한 resolver가 맡습니다.
 - 규칙 하나만 끄려면 위 예시처럼 `rules`에서 끄세요. 사용자의 `rules`와 설정이 `strict`보다 우선합니다.
 - `eqeqeq`는 `== null`을 자동 수정하지 않습니다. `x === null || x === undefined`로 직접 고치거나, 둘 중 하나만 올 수 있으면 한 가지 검사만 쓰세요.
 
@@ -620,7 +617,7 @@ npx @eslint/config-inspector
 | `style/*`  | `@stylistic/*`         | [@stylistic/eslint-plugin](https://github.com/eslint-stylistic/eslint-stylistic)           |
 | `test/*`   | `vitest/*`             | [@vitest/eslint-plugin](https://github.com/vitest-dev/eslint-plugin-vitest)                |
 
-[`canonicalPluginNames`](#표준-플러그인-이름canonical-plugin-names)를 켜면 typescript-eslint는 `@typescript-eslint/*`를 유지하고, `import/*`는 `eslint-plugin-import`에서 가져옵니다.
+[`canonicalPluginNames`](#표준-플러그인-이름canonical-plugin-names)를 켜면 typescript-eslint는 `@typescript-eslint/*`를 유지합니다.
 
 ## 버전 정책
 

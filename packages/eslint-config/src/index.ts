@@ -1,7 +1,6 @@
 import type { OptionsConfig, TypedFlatConfigItem } from '@antfu/eslint-config'
-import type { ESLint, Linter } from 'eslint'
+import type { ESLint } from 'eslint'
 import type { PleaseaiFormatters } from './bun-fmt'
-import { createRequire } from 'node:module'
 import antfu, { defaultPluginRenaming, GLOB_SRC } from '@antfu/eslint-config'
 import { resolveAntislop, scopeAntislopToParsedFiles } from './antislop'
 import { bunFmt, splitBunFormatter } from './bun-fmt'
@@ -26,13 +25,10 @@ export interface PleaseaiOptions extends Omit<OptionsConfig, 'formatters'>, Omit
    */
   antislop?: OptionsConfig['antislop']
   /**
-   * Register plugins under the names and packages that Bun's `bun lint` runs
-   * natively:
-   *
-   * - typescript-eslint rules are reported as `@typescript-eslint/*` instead
-   *   of `ts/*`.
-   * - `import/*` rules come from `eslint-plugin-import` instead of
-   *   `eslint-plugin-import-lite`. It must be installed separately.
+   * Register typescript-eslint under the name Bun's `bun lint` runs natively:
+   * its rules are reported as `@typescript-eslint/*` instead of `ts/*`.
+   * `import/*` rules still come from `eslint-plugin-import-lite`, which
+   * `bun lint` runs in JavaScript.
    *
    * Rule IDs change, so `eslint-disable` comments that name `ts/*` rules must
    * be updated. Rule settings in this config that use `ts/*` are renamed for
@@ -73,8 +69,7 @@ export interface PleaseaiOptions extends Omit<OptionsConfig, 'formatters'>, Omit
    * `no-promise-executor-return`, `eqeqeq` (`'always'` instead of `'smart'`),
    * `unicorn/prefer-set-has`, `ts/no-confusing-non-null-assertion`
    * (`@typescript-eslint/...` with `canonicalPluginNames`) and
-   * `import/no-self-import`. The last comes from `eslint-plugin-import-x`, or
-   * from `eslint-plugin-import` with `canonicalPluginNames`.
+   * `import/no-self-import`. The last comes from `eslint-plugin-import-x`.
    *
    * Every rule is an error on JS and TS files, outside Markdown code blocks.
    * A rule is skipped when antfu does not load its plugin (`typescript: false`,
@@ -85,31 +80,12 @@ export interface PleaseaiOptions extends Omit<OptionsConfig, 'formatters'>, Omit
   strict?: boolean
 }
 
-const { '@typescript-eslint': _ts, 'import-lite': _importLite, ...keptPluginRenaming } = defaultPluginRenaming
+const { '@typescript-eslint': _ts, ...keptPluginRenaming } = defaultPluginRenaming
 
 /** antfu's renaming, with typescript-eslint back under its own name. */
 const canonicalPluginRenaming = {
   ...keptPluginRenaming,
   ts: '@typescript-eslint',
-}
-
-/** `eslint-plugin-import-lite` and `eslint-plugin-import` spell these options differently. */
-const typeSpecifierStyles = new Map([
-  ['top-level', 'prefer-top-level'],
-  ['inline', 'prefer-inline'],
-])
-
-async function loadEslintPluginImport(): Promise<ESLint.Plugin> {
-  try {
-    const plugin = await import('eslint-plugin-import')
-    return (plugin.default ?? plugin) as ESLint.Plugin
-  }
-  catch (error) {
-    throw new Error(
-      '`canonicalPluginNames` requires `eslint-plugin-import`. Install it with `bun add -D eslint-plugin-import`.',
-      { cause: error },
-    )
-  }
 }
 
 /**
@@ -140,37 +116,8 @@ async function typeScriptResolverSettings(): Promise<TypedFlatConfigItem['settin
   return { 'import-x/resolver-next': [createTypeScriptImportResolver()] }
 }
 
-/**
- * Canonical mode's eslint-plugin-import loads resolvers by name or path relative to the linted file. An absolute path
- * to this package's own copy of the resolver works without hoisting.
- */
-function canonicalResolverSettings(): TypedFlatConfigItem['settings'] {
-  const resolver = createRequire(import.meta.url).resolve('eslint-import-resolver-typescript')
-  return { 'import/resolver': { [resolver]: {} } }
-}
-
-function toPreferTypeSpecifierStyle(entry: Linter.RuleEntry): Linter.RuleEntry {
-  if (!Array.isArray(entry) || typeof entry[1] !== 'string') {
-    return entry
-  }
-  const [severity, style, ...rest] = entry
-  return [severity, typeSpecifierStyles.get(style) ?? style, ...rest]
-}
-
-function useEslintPluginImportOptions(configs: TypedFlatConfigItem[]): void {
-  for (const config of configs) {
-    // Plugin renaming has already copied every `rules` object, so it is safe
-    // to update in place. The typed rules only allow import-lite's values.
-    const rules: Record<string, Linter.RuleEntry | undefined> | undefined = config.rules
-    const entry = rules?.['import/consistent-type-specifier-style']
-    if (rules && entry !== undefined) {
-      rules['import/consistent-type-specifier-style'] = toPreferTypeSpecifierStyle(entry)
-    }
-  }
-}
-
-/** Adds the opt-in `strict` rules, and the import resolution `import/no-self-import` needs in either plugin mode. */
-function addStrict(composer: ReturnType<typeof antfu>, antfuOptions: OptionsConfig, canonicalPluginNames: boolean): void {
+/** Adds the opt-in `strict` rules, and the import resolution `import/no-self-import` needs. */
+function addStrict(composer: ReturnType<typeof antfu>, antfuOptions: OptionsConfig): void {
   // Mirrors antfu's own defaults for the plugins the rules need.
   const enableImports = antfuOptions.imports !== false
   // antfu registers its import plugin (eslint-plugin-import-lite) as `import`, with or without `autoRenamePlugins`.
@@ -184,14 +131,11 @@ function addStrict(composer: ReturnType<typeof antfu>, antfuOptions: OptionsConf
   if (!enableImports) {
     return
   }
-  const resolverKeys = canonicalPluginNames ? ['import/resolver'] : ['import-x/resolver-next', 'import-x/resolver', 'import-x/resolver-legacy', 'import-x/resolve']
+  const resolverKeys = ['import-x/resolver-next', 'import-x/resolver', 'import-x/resolver-legacy', 'import-x/resolve']
   composer.onResolved(configs => yieldImportResolver(configs, resolverKeys))
-  // A fallback for consumers who configure no resolver: `yieldImportResolver` drops it entirely once any config sets a resolver setting the active import plugin reads.
-  composer.insertBefore('antfu/disables/scripts', canonicalPluginNames ? resolverConfig(canonicalResolverSettings()) : typeScriptResolverSettings().then(resolverConfig))
-  if (!canonicalPluginNames) {
-    // Canonical mode swaps in eslint-plugin-import, which has the rule natively.
-    composer.replacePlugin('import', addNoSelfImport)
-  }
+  // A fallback for consumers who configure no resolver: `yieldImportResolver` drops it entirely once any config sets a resolver setting import-x reads.
+  composer.insertBefore('antfu/disables/scripts', typeScriptResolverSettings().then(resolverConfig))
+  composer.replacePlugin('import', addNoSelfImport)
 }
 
 export function pleaseai(
@@ -237,17 +181,14 @@ export function pleaseai(
   }
 
   if (enableStrict) {
-    addStrict(composer, antfuOptions, canonicalPluginNames)
+    addStrict(composer, antfuOptions)
   }
 
   if (!canonicalPluginNames) {
     return composer
   }
 
-  return composer
-    .renamePlugins(autoRenamePlugins ? canonicalPluginRenaming : { ts: '@typescript-eslint' })
-    .replacePlugin('import', () => loadEslintPluginImport())
-    .onResolved(useEslintPluginImportOptions)
+  return composer.renamePlugins(autoRenamePlugins ? canonicalPluginRenaming : { ts: '@typescript-eslint' })
 }
 
 export * from '@antfu/eslint-config'

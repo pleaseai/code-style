@@ -175,7 +175,7 @@ export default pleaseai({
 Bun's built-in `bun lint` (canary) reads `eslint.config.*` and runs some plugins natively, but only when they are registered under their usual names and packages. `canonicalPluginNames` is an opt-in that matches them:
 
 - typescript-eslint rules are reported as `@typescript-eslint/*` instead of `ts/*`.
-- `import/*` rules come from [`eslint-plugin-import`](https://github.com/import-js/eslint-plugin-import) instead of `eslint-plugin-import-lite`. The rule IDs stay `import/*`.
+- `import/*` rules still come from `eslint-plugin-import-lite`, which `bun lint` runs in JavaScript. Bun runs `import/*` natively only from [`eslint-plugin-import`](https://github.com/import-js/eslint-plugin-import), which has no release that supports ESLint 10 yet, and not from `eslint-plugin-import-x` ([oven-sh/bun#51196](https://github.com/oven-sh/bun/issues/51196)).
 
 ```js
 import pleaseai from '@pleaseai/eslint-config'
@@ -185,19 +185,16 @@ export default pleaseai({
 })
 ```
 
-```bash
-bun add -D eslint-plugin-import
-```
+Measured on this repository with Bun 1.5.0, it raises the rules `bun lint --doctor` reports as native from 119 to 146. The counts change as Bun adds native rules. Apart from the names, the rules check the same code as with the option off.
 
-Measured on this repository with the Bun build from [oven-sh/bun#45595](https://github.com/oven-sh/bun/pull/45595) (October 2026), it raises the rules `bun lint --doctor` reports as native from 118 to 150. The counts change as Bun adds native rules. The rules check the same code as before.
+Earlier releases of this option swapped in `eslint-plugin-import`. Compared with them, `import/no-duplicates` no longer treats `./b` and `./b.ts`, or `./c` and `./c?raw`, as the same module, and `import/consistent-type-specifier-style` takes import-lite's values again: `top-level`, `inline`, or `prefer-top-level` (`prefer-inline` is rejected).
 
 Before you turn it on:
 
 - **Update your `eslint-disable` comments.** A comment that names a `ts/*` rule is reported as an error (`Definition for rule 'ts/…' was not found`). Rule settings in your config that use `ts/*` are renamed for you.
-- **`eslint-plugin-import` 2.32.0 does not list ESLint 10 in its peer dependencies.** It runs with ESLint 10 in our tests, but npm refuses to install it (`ERESOLVE`) unless you add an `overrides` entry or use `--legacy-peer-deps`. bun and pnpm only warn.
 - The other renames (`style/*`, `node/*`, `test/*`, `yaml/*`) stay as they are. Bun runs none of the `node/*` rules this config enables natively, so renaming them would only break disable comments.
 
-See [issue #56](https://github.com/pleaseai/code-style/issues/56) for the measurements.
+See [issue #56](https://github.com/pleaseai/code-style/issues/56) and [issue #98](https://github.com/pleaseai/code-style/issues/98) for the measurements.
 
 ### Anti-slop Rules
 
@@ -270,7 +267,7 @@ export default pleaseai({
 - `import/no-self-import` reports a module that imports itself.
 - Every rule is an error on JS and TS files. Code blocks in Markdown are skipped.
 - A rule is skipped when its plugin is off: `ts/*` when `typescript` is `false`, `unicorn/*` when `unicorn` is `false`, and `import/no-self-import` when `imports` is `false`.
-- In the default mode, `import/no-self-import` comes from `eslint-plugin-import-x`. With `canonicalPluginNames`, the rule comes from `eslint-plugin-import`. In both modes, `eslint-import-resolver-typescript` resolves TypeScript sources. `eslint-plugin-import-x` and `eslint-import-resolver-typescript` are regular dependencies that the config loads only when `strict` is on, while `canonicalPluginNames` still needs the optional peer `eslint-plugin-import` installed (`bun add -D eslint-plugin-import`). In either mode the rule catches extensionless specifiers, `.js` specifiers that point at a `.ts` file, and tsconfig `paths` aliases. The resolver finds `tsconfig.json` from the directory where you run ESLint. If any of your configs sets a resolver the active import plugin reads (`import-x/resolver-next`, `import-x/resolver`, `import-x/resolver-legacy` or `import-x/resolve` by default; `import/resolver` with `canonicalPluginNames`), the strict resolver is dropped for every file and your resolver decides how imports resolve.
+- `import/no-self-import` comes from `eslint-plugin-import-x`, with or without `canonicalPluginNames`, and `eslint-import-resolver-typescript` resolves TypeScript sources. Both are regular dependencies that the config loads only when `strict` is on. The rule catches extensionless specifiers, `.js` specifiers that point at a `.ts` file, and tsconfig `paths` aliases. The resolver finds `tsconfig.json` from the directory where you run ESLint. If any of your configs sets a resolver that import-x reads (`import-x/resolver-next`, `import-x/resolver`, `import-x/resolver-legacy` or `import-x/resolve`), the strict resolver is dropped for every file and your resolver decides how imports resolve.
 - Turn a single rule off in `rules`, as in the example above. Your `rules` and your own configs win over `strict`.
 - `eqeqeq` has no autofix for `== null`. Rewrite it by hand as `x === null || x === undefined`, or as a single check when only one of the two can reach it.
 
@@ -620,7 +617,7 @@ This config inherits `@antfu/eslint-config`'s plugin renaming for a consistent D
 | `style/*`  | `@stylistic/*`         | [@stylistic/eslint-plugin](https://github.com/eslint-stylistic/eslint-stylistic)           |
 | `test/*`   | `vitest/*`             | [@vitest/eslint-plugin](https://github.com/vitest-dev/eslint-plugin-vitest)                |
 
-With [`canonicalPluginNames`](#canonical-plugin-names), typescript-eslint keeps `@typescript-eslint/*`, and `import/*` comes from `eslint-plugin-import`.
+With [`canonicalPluginNames`](#canonical-plugin-names), typescript-eslint keeps `@typescript-eslint/*`.
 
 ## Versioning Policy
 
