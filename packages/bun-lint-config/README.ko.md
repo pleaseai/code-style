@@ -7,7 +7,7 @@
 `bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지는 ESLint 설정에서 생성한
 `lint.toml` 파일 하나만 배포하며, 그 안의 내용은 손으로 작성하지 않습니다.
 
-`bun lint`는 아직 Bun canary 빌드에만 있습니다. bunfig.toml에는 `extends`가
+`bun lint`는 Bun 1.5.0 이상이 필요합니다. bunfig.toml에는 `extends`가
 없으므로 테이블을 프로젝트의 `bunfig.toml`에 복사해서 씁니다.
 
 ## 포함 범위
@@ -129,8 +129,8 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 맞지 않으면 테스트가 실패합니다.
 
 ```bash
-# `bun lint`가 있는 Bun 빌드로 스냅숏을 갱신합니다.
-BUN_LINT_BIN=/path/to/bun-canary bun run update-rules
+# Bun 1.5.0 이상으로 스냅숏을 갱신합니다.
+BUN_LINT_BIN=/path/to/bun bun run update-rules
 # lint.toml을 다시 생성합니다.
 bun run generate
 ```

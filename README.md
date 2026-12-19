@@ -86,7 +86,7 @@ Every rule ships as a warning. See the [ast-grep Config guide](https://code-styl
 bunx @pleaseai/code-style init   # select bun-lint-config
 ```
 
-`init` writes the package's `lint.toml` into `bunfig.toml` for `bun lint` (Bun canary). See the [bun lint Config guide](https://code-style.pages.dev/en/bun-lint-config) for what it covers and how to copy it by hand.
+`init` writes the package's `lint.toml` into `bunfig.toml` for `bun lint` (Bun 1.5.0 or later). See the [bun lint Config guide](https://code-style.pages.dev/en/bun-lint-config) for what it covers and how to copy it by hand.
 
 ## Development
 
