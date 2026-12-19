@@ -1,0 +1,88 @@
+# Entire redactor rule pack for chatbot-pf (ADR-0031 B-4).
+# Covers token shapes the built-in layers miss: hex secrets fall under the
+# entropy threshold (4.5), and these formats have no Betterleaks rule.
+# Regex syntax is Go RE2 (no lookarounds). Every match becomes `REDACTED`.
+# `samples` are self-tests: a mismatch is logged to .entire/logs/entire.log
+# with component=redaction, and the rule stays active.
+name: passionfactory
+version: 1.0.0
+description: PassionFactory internal and SaaS token formats (Asana, Infisical, shunt, github-relay, SonarQube, Slack, Daytona, Grafana)
+rules:
+  - id: asana-pat
+    description: Asana personal access token, old (1/<user>:<hex>) and new (2/<user>/<token>:<hex>) forms
+    regex: '\b[12]/[0-9]{8,20}(?:/[0-9]{8,20})?:[0-9a-f]{32}\b'
+    samples:
+      - {input: 'ASANA_ACCESS_TOKEN=2/1200000000000000/1210000000000000:0123456789abcdef0123456789abcdef', redacted: true}
+      - {input: 'asana --token 1/1200000000000:fedcba9876543210fedcba9876543210', redacted: true}
+      - {input: '2/3 of the tasks: done', redacted: false}
+      - {input: gid 1126020665644881, redacted: false}
+
+  - id: infisical-service-token
+    description: Infisical service token (st.<id>.<secret>.<key>)
+    regex: '\bst\.[0-9a-f-]{20,}\.[0-9a-f]{20,}\.[0-9a-f]{20,}\b'
+    samples:
+      - {input: INFISICAL_TOKEN=st.0123456789abcdef01234567.0123456789abcdef0123456789abcdef.fedcba9876543210fedcba9876543210, redacted: true}
+      - {input: st.assistantEvents.push(event), redacted: false}
+
+  - id: infisical-client-secret-flag
+    description: Infisical universal-auth client secret passed as a CLI flag (64 hex, below the entropy threshold)
+    regex: '(?i)--client-secret[= ]["'']?[0-9a-f]{32,}'
+    samples:
+      - {input: infisical login --method=universal-auth --client-id=abc --client-secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef, redacted: true}
+      - {input: 'infisical login --client-secret "$CLIENT_SECRET"', redacted: false}
+
+  - id: shunt-shared-token
+    description: shunt gateway shared token (SHUNT_CLIENT_TOKEN, 64 hex from random_token_hex)
+    regex: '(?i)shunt[a-z_]*(?:token|secret|key)["'']?\s*[=:]\s*["'']?[0-9a-f]{64}'
+    samples:
+      - {input: SHUNT_CLIENT_TOKEN=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef, redacted: true}
+      - {input: '"shunt_token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"', redacted: true}
+      - {input: SHUNT_CLIENT_TOKEN is read from Infisical, redacted: false}
+
+  - id: github-relay-ws-token
+    description: github-relay short-lived WebSocket token (<10-digit expiry>.<43-char base64url HMAC>)
+    regex: '\b[0-9]{10}\.[A-Za-z0-9_-]{43}'
+    samples:
+      - {input: 'wss://relay.example/ws/org?token=1794315939.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&repos=x', redacted: true}
+      - {input: version 1794315939.12, redacted: false}
+
+  - id: sonarqube-token
+    description: SonarQube user, project, and global analysis tokens
+    regex: '\bsq[upa]_[0-9a-f]{40}\b'
+    # No positive sample: any string this regex matches is flagged by
+    # SonarQube secrets:S6702 as a live token and fails the quality gate.
+    samples:
+      - {input: squ_short, redacted: false}
+
+  - id: slack-token
+    description: Slack bot, user, app-level, and config tokens
+    regex: '\bxox[abposre]-[0-9A-Za-z-]{10,}|\bxapp-[0-9]-[A-Za-z0-9-]{10,}'
+    samples:
+      - {input: SLACK_BOT_TOKEN=xoxb-0000000000-0000000000000-EXAMPLEONLYEXAMPLEONLY, redacted: true}
+      - {input: xapp-1-A0000000000-0000000000000-EXAMPLEONLY, redacted: true}
+      - {input: the xoxb- prefix marks a bot token, redacted: false}
+
+  - id: slack-webhook
+    description: Slack incoming webhook and workflow trigger URLs
+    regex: 'https://hooks\.slack\.com/(?:services|workflows|triggers)/[A-Za-z0-9/_-]{20,}'
+    samples:
+      - {input: 'curl -X POST https://hooks.slack.com/services/T00000000/B00000000/EXAMPLEONLYEXAMPLEONLY', redacted: true}
+      - {input: 'see https://api.slack.com/messaging/webhooks', redacted: false}
+
+  - id: daytona-api-key
+    description: Daytona API key, dtn_ + 64 lowercase hex (crypto.randomBytes(32).toString('hex') in daytonaio/daytona apps/api/src/common/utils/api-key.ts); built-in layers catch it only under a credential key or flag, not in prose
+    regex: '\bdtn_[0-9a-f]{64}\b'
+    samples:
+      - {input: the key dtn_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef works, redacted: true}
+      - {input: the key dtn_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde works, redacted: false}
+      - {input: the key dtn_0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF works, redacted: false}
+      - {input: 'dtn_artifact_k39fd2:{"type":"chart"}', redacted: false}
+      - {input: 'example: dtn_1234567890', redacted: false}
+      - {input: dtn_config_request = 3, redacted: false}
+
+  - id: grafana-token
+    description: Grafana service account (glsa_) and Grafana Cloud access policy (glc_) tokens
+    regex: '\bglsa_[A-Za-z0-9]{32}_[0-9a-f]{8}\b|\bglc_[A-Za-z0-9+/]{32,}'
+    samples:
+      - {input: GRAFANA_SA_TOKEN=glsa_EXAMPLEONLYEXAMPLEONLYEXAMPLEONL_0123abcd, redacted: true}
+      - {input: 'GRAFANA_SA_TOKEN=glsa_... \', redacted: false}
