@@ -301,25 +301,88 @@ function pruneRules(rules: Map<string, RuleEntry>, later: Override[], onByDefaul
   }
 }
 
+const TS_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts'])
+
+/** The linted extensions a file matched by `globs` can have. */
+function extensionsOf(globs: string[]): Set<string> {
+  const extensions = new Set<string>()
+  for (const alternative of globs.flatMap(expandBraces).flatMap(expandClasses)) {
+    if (alternative.includes('.md/')) {
+      continue
+    }
+    const last = alternative.slice(alternative.lastIndexOf('/') + 1)
+    const extension = last.slice(Math.max(0, last.lastIndexOf('.')))
+    if (/[*?]/.test(extension)) {
+      LINTED_EXTENSIONS.forEach(ext => extensions.add(ext))
+    }
+    else if (LINTED_EXTENSIONS.includes(extension)) {
+      extensions.add(extension)
+    }
+  }
+  return extensions
+}
+
+/** The linted extensions `globs` match every file of: those of its `**\/*` and `**\/*.<ext>` globs. */
+function extensionsMatchedEverywhere(globs: string[]): Set<string> {
+  const matched = new Set<string>()
+  for (const alternative of globs.flatMap(expandBraces).flatMap(expandClasses)) {
+    if (alternative === '**/*') {
+      LINTED_EXTENSIONS.forEach(ext => matched.add(ext))
+    }
+    else if (alternative.startsWith('**/*.') && LINTED_EXTENSIONS.includes(alternative.slice('**/*'.length))) {
+      matched.add(alternative.slice('**/*'.length))
+    }
+  }
+  return matched
+}
+
+/** The extensions an override matches every file of: none when it has excludeFiles. */
+function coveredExtensions(override: Override): Set<string> {
+  return override.excludeFiles === undefined ? extensionsMatchedEverywhere(override.files) : new Set()
+}
+
 /**
  * `bun lint` runs a core rule and its `@typescript-eslint` version as one
  * rule, but ESLint runs two: an override that sets one of them gets the
- * other's latest entry while that one is on.
+ * other's latest entry while that one is on. With both in one override, Bun
+ * reads the `@typescript-eslint` entry for TypeScript files and the core one
+ * for the rest, so the copied entry only has to hold for the override's files
+ * of that language, leaving out the extensions its excludeFiles drop, and is
+ * not copied when there are none. Throws when the latest earlier entry does
+ * not match all of them and some earlier entry is on, since the right value
+ * then differs from file to file.
  */
 function completePairs(overrides: Override[], base: Map<string, RuleEntry>, index: RuleIndex, builtinRules: BuiltinRules): void {
   const pairs = builtinRules.rules
     .filter(rule => rule.id.startsWith('@typescript-eslint/') && index.onByDefault.has(rule.id.slice('@typescript-eslint/'.length)))
     .map(rule => [rule.id.slice('@typescript-eslint/'.length), rule.id])
   overrides.forEach((override, i) => {
-    const earlier = [...overrides.slice(0, i).map(({ rules }) => rules).reverse(), base]
+    const earlier = [
+      ...overrides.slice(0, i).reverse().map(earlierOverride => ({ ...earlierOverride, covered: coveredExtensions(earlierOverride) })),
+      { files: ['**/*'], rules: base, covered: new Set(LINTED_EXTENSIONS) },
+    ]
+    const excluded = extensionsMatchedEverywhere(override.excludeFiles ?? [])
+    const extensions = [...extensionsOf(override.files)].filter(ext => !excluded.has(ext))
     for (const pair of pairs) {
       const missing = pair.filter(rule => !override.rules.has(rule))
       if (missing.length !== 1) {
         continue
       }
-      const previous = earlier.find(rules => rules.has(missing[0]!))?.get(missing[0]!)
-      if (previous !== undefined && severityOf(previous) !== 'off') {
-        override.rules.set(missing[0]!, previous)
+      const rule = missing[0]!
+      const isTypeScript = rule.startsWith('@typescript-eslint/')
+      const relevant = extensions.filter(ext => TS_EXTENSIONS.has(ext) === isTypeScript)
+      const sources = earlier.filter(({ rules }) => rules.has(rule))
+      if (relevant.length === 0 || sources.length === 0) {
+        continue
+      }
+      const latest = sources[0]!
+      const uncovered = relevant.filter(ext => !latest.covered.has(ext))
+      if (uncovered.length > 0 && sources.some(({ rules }) => severityOf(rules.get(rule)!) !== 'off')) {
+        throw new Error(`Cannot complete "${rule}" for the override on ${override.files.join(', ')}: its latest earlier entry, on ${latest.files.join(', ')}, does not match all of its ${uncovered.join(', ')} files`)
+      }
+      const previous = latest.rules.get(rule)!
+      if (severityOf(previous) !== 'off') {
+        override.rules.set(rule, previous)
       }
     }
   })
