@@ -58,7 +58,7 @@
     },
     "packages/bun-lint-config": {
       "name": "@pleaseai/bun-lint-config",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "devDependencies": {
         "@pleaseai/eslint-config": "workspace:*",
         "@types/bun": "^1.4.3",

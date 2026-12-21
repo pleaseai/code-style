@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.0.0...bun-lint-config-v2.0.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **bun-lint-config:** stop completePairs from copying pair entries across file groups ([#123](https://github.com/pleaseai/code-style/issues/123)) ([f5f9c0e](https://github.com/pleaseai/code-style/commit/f5f9c0e0a84efed03dcf0f0ff3be52b1850bae81))
+
 ## [2.0.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v1.0.0...bun-lint-config-v2.0.0) (2026-12-19)
 
 
