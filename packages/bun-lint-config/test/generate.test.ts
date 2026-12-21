@@ -249,6 +249,32 @@ describe('rule map', () => {
       .toThrow('Cannot complete "@typescript-eslint/no-shadow" for the override on test/**/*.ts: its latest earlier entry, on src/**/*.ts, does not match all of its .ts files')
   })
 
+  test('does not count the TypeScript files an override excludes against the earlier entry', () => {
+    const lint = parseLint(generateLintToml([
+      { rules: { 'no-shadow': 'error' } },
+      { files: ['src/**/*.ts'], rules: { 'no-shadow': 'off', '@typescript-eslint/no-shadow': 'error' } },
+      { files: ['**/*.?([cm])[jt]s'], ignores: ['**/*.?([cm])ts'], rules: { 'no-shadow': 'off' } },
+    ], pairs, {}))
+    expect(lint.overrides[1]).toEqual({
+      files: ['**/*.{,[cm]}[jt]s'],
+      excludeFiles: ['**/*.{,[cm]}ts'],
+      rules: { 'no-shadow': 'off' },
+    })
+  })
+
+  test('does not copy a pair half into an override with no files of its language', () => {
+    const lint = parseLint(generateLintToml([
+      { rules: { 'no-shadow': 'error' } },
+      { files: ['**/*.ts'], rules: { 'no-shadow': 'off', '@typescript-eslint/no-shadow': 'error' } },
+      { files: ['**/*.js'], rules: { 'no-shadow': 'off' } },
+      { files: ['**/*.test.ts'], rules: { 'no-shadow': 'off' } },
+    ], pairs, {}))
+    expect(lint.overrides.slice(1)).toEqual([
+      { files: ['**/*.js'], rules: { 'no-shadow': 'off' } },
+      { files: ['**/*.test.ts'], rules: { 'no-shadow': 'off', '@typescript-eslint/no-shadow': 'error' } },
+    ])
+  })
+
   test('leaves the pair alone when every earlier entry is off, even from an override on other files', () => {
     const onByDefault = { ...pairs, rules: pairs.rules.map(rule => ({ ...rule, on_by_default: rule.id === '@typescript-eslint/no-shadow' })) }
     const lint = parseLint(generateLintToml([
