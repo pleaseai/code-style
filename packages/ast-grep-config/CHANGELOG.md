@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/pleaseai/code-style/compare/ast-grep-config-v0.1.1...ast-grep-config-v0.1.2) (2026-12-25)
+
+
+### Features
+
+* **ast-grep-config:** add opt-in quality rules ported from eslint-config ([#128](https://github.com/pleaseai/code-style/issues/128)) ([964b656](https://github.com/pleaseai/code-style/commit/964b656edf69dbc6b6176ec841c66cc62a8f09c4))
+
 ## [0.1.1](https://github.com/pleaseai/code-style/compare/ast-grep-config-v0.1.0...ast-grep-config-v0.1.1) (2026-11-22)
 
 
