@@ -24,7 +24,7 @@ Rules that `pleaseai()` turns on for at least one JS/TS file, by the tool that c
 | Nothing                                         | 129     | 129                         |
 | **Total**                                       | **359** | **375**                     |
 
-Leaving out the layout rules, Bun covers 176 of 305 rules (58%) in the default config. Another 91 rules check JSON, YAML, TOML, and Markdown, and none of them has a replacement.
+Leaving out the 54 layout rules in that row, Bun covers 176 of 305 rules (58%) in the default config; the 176 include the 11 `style/jsx-*` rules mapped onto `react/jsx-*`. Another 91 rules check JSON, YAML, TOML, and Markdown, and none of them has a lint replacement; `bun fmt` takes over only their layout.
 
 The table compares rule names, not behavior. Known differences:
 
@@ -76,25 +76,25 @@ The ESLint time includes the rules that have no replacement, so this is not a li
 
 The routes are candidates, not decisions. "Drop" means accepting the loss.
 
-| Gap                                       | Rules | Candidate route                                                                                                                                                               | State    |
-| ----------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `regexp/*`                                | 60    | Native rules for a few (`no-empty-character-class` and `no-invalid-regexp` report on a probe). ast-grep does not parse inside a regex literal. Drop the rest, or wait for Bun | open     |
-| `sonarjs/*`                               | 19    | ast-grep for the syntactic ones, such as `no-identical-conditions`; the data-flow ones, such as `no-dead-store`, stay in ESLint                                               | open     |
-| `jsdoc/*`                                 | 17    | Drop, or wait for Bun. `bun fmt` has a `--jsdoc` option for layout, not tested                                                                                                | open     |
-| `slop/*`                                  | 7     | `no-chained-type-assertions` has an ast-grep port; the comment rules need a prototype                                                                                         | open     |
-| `antfu/*`                                 | 6     | `consistent-chaining` and `consistent-list-newline` are layout; ast-grep for `top-level-function` and the two import path rules                                               | open     |
-| `e18e/*`                                  | 6     | `prefer-includes`: the native `unicorn/prefer-includes` in `lint.toml` already reports it. Try ast-grep for the rest                                                          | open     |
-| `perfectionist/*`                         | 4     | `bun fmt` `sortImports`, with a different order                                                                                                                               | open     |
-| `eslint-comments/*`                       | 4     | `unicorn/no-abusive-eslint-disable` for `no-unlimited-disable`                                                                                                                | open     |
-| `node/*`                                  | 4     | ast-grep for `prefer-global/*`; `no-deprecated-api` needs an API list                                                                                                         | open     |
-| `unused-imports/no-unused-imports`        | 1     | The mapped `no-unused-vars` reports unused imports. The autofix is not checked                                                                                                | open     |
-| `command/command`                         | 1     | Drop: it runs codemods from comments, not a check                                                                                                                             | open     |
-| `strict` rules missing from `lint.toml`   | 4     | All four are native in Bun; generate an opt-in `strict` variant                                                                                                               | open     |
-| `quality/*` cases the ast-grep ports miss | –     | Accepted per rule in #127 step 1, documented in each guide                                                                                                                    | accepted |
-| JSON, YAML, TOML, Markdown rules          | 91    | `bun fmt` for layout. Checks such as `jsonc/no-dupe-keys` and `markdown/no-missing-link-fragments` need another tool or stay in ESLint                                        | open     |
-| Astro, Vue, Svelte files                  | –     | Wait for Bun; until then these projects keep ESLint                                                                                                                           | open     |
-| Code style of `bun fmt`                   | 54    | Accept Prettier style, or wait for options in Bun                                                                                                                             | open     |
-| Disable comments                          | –     | Mapped rules need the native name: `eslint-disable antfu/no-top-level-await` does not silence `n/no-top-level-await`. ast-grep uses `ast-grep-ignore`                         | open     |
+| Gap                                       | Rules | Candidate route                                                                                                                                                                                               | State    |
+| ----------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `regexp/*`                                | 60    | Native rules for a few (`no-empty-character-class` and `no-invalid-regexp` report on a probe, but `lint.toml` turns both off). ast-grep does not parse inside a regex literal. Drop the rest, or wait for Bun | open     |
+| `sonarjs/*`                               | 19    | ast-grep for the syntactic ones, such as `no-identical-conditions`; the data-flow ones, such as `no-dead-store`, stay in ESLint                                                                               | open     |
+| `jsdoc/*`                                 | 17    | Drop, or wait for Bun. `bun fmt` has a `--jsdoc` option for layout, not tested                                                                                                                                | open     |
+| `slop/*`                                  | 7     | `no-chained-type-assertions` has an ast-grep port; the comment rules need a prototype                                                                                                                         | open     |
+| `antfu/*`                                 | 6     | `consistent-chaining` and `consistent-list-newline` are layout; ast-grep for `top-level-function` and the two import path rules                                                                               | open     |
+| `e18e/*`                                  | 6     | `prefer-includes`: the native `unicorn/prefer-includes` in `lint.toml` already reports it. Try ast-grep for the rest                                                                                          | open     |
+| `perfectionist/*`                         | 4     | `bun fmt` `sortImports`, with a different order                                                                                                                                                               | open     |
+| `eslint-comments/*`                       | 4     | `unicorn/no-abusive-eslint-disable` for `no-unlimited-disable`; native in Bun, not set in `lint.toml`                                                                                                         | open     |
+| `node/*`                                  | 4     | ast-grep for `prefer-global/*`; `no-deprecated-api` needs an API list                                                                                                                                         | open     |
+| `unused-imports/no-unused-imports`        | 1     | The mapped `no-unused-vars` reports unused imports. The autofix is not checked                                                                                                                                | open     |
+| `command/command`                         | 1     | Drop: it runs codemods from comments, not a check                                                                                                                                                             | open     |
+| `strict` rules missing from `lint.toml`   | 4     | All four are native in Bun; generate an opt-in `strict` variant                                                                                                                                               | open     |
+| `quality/*` cases the ast-grep ports miss | –     | Accepted per rule in #127 step 1, documented in each guide                                                                                                                                                    | accepted |
+| JSON, YAML, TOML, Markdown rules          | 91    | `bun fmt` for layout. Checks such as `jsonc/no-dupe-keys` and `markdown/no-missing-link-fragments` need another tool or stay in ESLint                                                                        | open     |
+| Astro, Vue, Svelte files                  | –     | Wait for Bun; until then these projects keep ESLint                                                                                                                                                           | open     |
+| Code style of `bun fmt`                   | 54    | Accept Prettier style, or wait for options in Bun                                                                                                                                                             | open     |
+| Disable comments                          | –     | Mapped rules need the native name: `eslint-disable antfu/no-top-level-await` does not silence `n/no-top-level-await`. ast-grep uses `ast-grep-ignore`                                                         | open     |
 
 Until these close, a project that needs a rule from this table keeps `@pleaseai/eslint-config`.
 
@@ -102,7 +102,7 @@ Until these close, a project that needs a rule from this table keeps `@pleaseai/
 
 Run this when Bun releases a new version, when `@antfu/eslint-config` is upgraded, or when `lint.toml` or `quality/` changes.
 
-1. After a Bun release, update the native rule list and the config. Both run the Bun on `PATH`, or the one in `BUN_LINT_BIN`:
+1. After a Bun release, update the native rule list and the config. `update-rules` reads the rules from the Bun on `PATH`, or from the one in `BUN_LINT_BIN`:
 
    ```bash
    cd packages/bun-lint-config
