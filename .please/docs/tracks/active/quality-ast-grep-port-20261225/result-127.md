@@ -31,7 +31,7 @@ I also ran both tools on two sets of real files:
 | 13,261 TypeScript sources from other projects      | 39,686         | 37,984 | 1,702  | 0                                   |
 | 25,831 files from this repository and its packages | 3,835          | 3,745  | 90     | 0                                   |
 
-The zeros are the state after code review. Earlier versions had false positives and crashed on very large union types; the review and these comparisons found them, and they are fixed.
+The zeros are the state after code review. Earlier versions had false positives, and some rules crashed on large union types that ast-grep itself can read; the review and these comparisons found both, and they are fixed. ast-grep itself still aborts the scan on a union of about 5,000 members, which the guide documents.
 
 **What is missed.** Almost all misses are values or types that go through another name, such as a type alias with parameters or a second variable. ast-grep looks at the syntax of one file and does not follow names. `no-known-value-widening` is the weakest port: it misses about half of the upstream cases.
 

@@ -64,11 +64,12 @@ An alias of an alias is not followed.
 type A = unknown; type B = A; type C = B;
 ```
 
-A union that starts with a `readonly` array or an array of an imported type is not
-read.
+A union can be missed when `unknown` comes after a `readonly` array, or when the
+union has an array of an imported type in it.
 
 ```txt
 type A = import('m').B[] | unknown;
+type A = unknown | import('m').B[];
 type A = readonly string[] | unknown;
 type A = string | readonly string[] | unknown[] | unknown;
 ```

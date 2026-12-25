@@ -37,7 +37,8 @@ const user = parseUser(input)
 ## Known gaps
 
 The rule reads two or more `as` or `<T>` assertions in a row, also with
-parentheses between them, when:
+parentheses between them. A chain of only `const` assertions is accepted, as in
+ESLint. It reports a chain when:
 
 - the operand is a name, a literal, an object, an array, a function or class
   expression, a unary or parenthesized expression, or an access, call, `!`, or

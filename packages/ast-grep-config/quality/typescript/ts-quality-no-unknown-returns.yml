@@ -58,21 +58,6 @@ utils:
             has:
               field: object
               kind: call_expression
-  # Where the parser may see other types than TypeScript does.
-  misread-type:
-    any:
-      - kind: ERROR
-      - matches: loose-group
-      # `readonly` is only valid on arrays and tuples, so here it took too much.
-      # A union or intersection under it is checked as one.
-      - kind: readonly_type
-        not:
-          has:
-            any:
-              - kind: array_type
-              - kind: tuple_type
-              - kind: union_type
-              - kind: intersection_type
   # `new () => unknown & A` returns the intersection, and `new () => unknown extends X ? Y : Z`
   # the conditional type, but the parser puts the constructor type inside them.
   intersected:

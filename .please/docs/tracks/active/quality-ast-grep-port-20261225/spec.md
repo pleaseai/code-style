@@ -6,7 +6,7 @@
 
 The 12 `quality/*` rules reject low-evidence typing and a few wasteful patterns, but they are only available to projects that run the ESLint config with JavaScript plugins. This track makes as many of them as possible available through `@pleaseai/ast-grep-config`, so a project can use them without ESLint. It is step 1 of the fast lint mode in [#127](https://github.com/pleaseai/code-style/issues/127).
 
-Some rules follow variables or type aliases, which the structural matcher does not resolve, so not every rule can move. Each rule gets a recorded decision backed by the test cases the ESLint versions already pass (289 upstream cases). The result tells the maintainer whether step 2 of #127 is worth starting.
+Some rules follow variables or type aliases, which the structural matcher does not resolve, so a rule may move only in part, or not at all. Each rule gets a recorded decision backed by the test cases the ESLint versions already pass (289 upstream cases). The result tells the maintainer whether step 2 of #127 is worth starting.
 
 The three possible decisions are:
 

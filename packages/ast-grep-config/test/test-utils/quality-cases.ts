@@ -134,6 +134,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'const a = { ...(c ? ((({}))) : { x }) };',
   ],
   'no-reflect-get': [
+    'interface I { Reflect: string } Reflect.get(owner, key);',
     '(Reflect.get)(owner, key);',
     'Reflect?.get(owner, key);',
     'globalThis.Reflect.get(owner, key);',
@@ -204,6 +205,8 @@ export const EXTRA_CASES = new Map(Object.entries({
     'for (using\uFEFF Reflect of [mock]) { Reflect.get(owner, key); }',
   ],
   'no-object-parameters': [
+    'type A = object; type B = object; function f(x: A) {}',
+    'type A = object; interface I { m(x: A): void }',
     'type Pair = [a: object, b?: object];',
     'function f(this: object) {}',
     'function f(...values: object) {}',
@@ -274,6 +277,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'type A = unknown; type B = A; function f(): B { return 1 }',
     'import { Promise as P } from \'x\'; function f(): Promise<unknown> {}',
     'import { a as Promise } from \'x\'; function f(): Promise<unknown> {}',
+    'type PromiseLike<T> = T; function f(): Promise<unknown> { return 1 }',
     'switch (key) { case 0: type T = unknown; function f(): T {} }',
     'switch (key) { case 0: type T = unknown; break; default: function f(): T {} }',
     'switch (key) { case 1: function f(): T {}; break; case 0: declare type T = unknown }',
@@ -292,6 +296,8 @@ export const EXTRA_CASES = new Map(Object.entries({
   'no-unknown-type-aliases': [
     'type Q<T> = A extends B ? C : import(\'m\').X[] | unknown;',
     'type A = import(\'m\').B[] | unknown;',
+    'type A = unknown | import(\'m\').B[];',
+    'type A = unknown; type B = unknown; type C = A;',
     'export type A = (unknown);',
     'type A<T> = unknown;',
     'type A = unknown[];',

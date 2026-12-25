@@ -16,7 +16,8 @@ ruleDirs:
 
 To turn off a single rule, use `ast-grep scan --off=<rule id>`, for example
 `--off=ts-quality-no-array-filter-map`. If you also run ESLint with `quality`
-turned on, leave this directory out: both would report the same code.
+turned on, leave this directory out: ESLint already reports everything these rules
+find.
 
 ## Decisions
 

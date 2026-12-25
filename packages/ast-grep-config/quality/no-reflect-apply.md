@@ -17,7 +17,7 @@ against the parameters.
 ## Wrong
 
 ```ts
-const result = Reflect.apply(send, client, [message])
+const result = Reflect.apply(client.send, client, [message])
 ```
 
 ## Right
@@ -36,8 +36,8 @@ const result = client.send(message)
 ## Known gaps
 
 The rule reads a call written as `Reflect.apply(...)` or `Reflect['apply'](...)`,
-also with parentheses around `Reflect` or the method, in a file that declares no
-`Reflect` of its own. Everything else is missed on purpose.
+also with parentheses around `Reflect` or around the whole `Reflect.apply`, in a
+file that declares no `Reflect` of its own. Everything else is missed on purpose.
 
 The samples below are examples of what is missed. ESLint reports each of them, and
 a test checks them.

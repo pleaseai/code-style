@@ -40,11 +40,12 @@ const byId = Object.fromEntries(users.map(user => [user.id, user]))
 ## Known gaps
 
 The rule reads a function written as the first argument of `reduce` or
-`reduceRight`, whose first parameter is a plain name. Inside it, and not inside a
-nested function, it reads `Object.assign` with an object literal first and the
-accumulator later, `Array.from` of the accumulator, and `concat`, `slice`,
-`with`, `toSorted`, `toReversed`, or `toSpliced` on the accumulator when the
-initial value is visibly an array (see `no-array-filter-map`). Everything else is missed on purpose.
+`reduceRight`, whose first parameter is a plain name, also with a default
+(`acc = []`). Inside it, and not inside a nested function, it reads `Object.assign` with
+an object literal first and the accumulator later, `Array.from` of the
+accumulator, and `concat`, `slice`, `with`, `toSorted`, `toReversed`, or
+`toSpliced` on the accumulator when the initial value is visibly an array (see
+`no-array-filter-map`). Everything else is missed on purpose.
 
 The samples below are examples of what is missed. ESLint reports each of them, and
 a test checks them.

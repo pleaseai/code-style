@@ -69,9 +69,11 @@ An alias of an alias is not followed.
 type A = unknown; type B = A; function f(): B { return 1 }
 ```
 
-A local `Promise` anywhere in the file turns the `Promise` check off.
+A local type or an import named `Promise` or `PromiseLike` anywhere in the file turns
+the check of both off.
 
 ```txt
+type PromiseLike<T> = T; function f(): Promise<unknown> { return 1 }
 import { a as Promise } from 'x'; function f(): Promise<unknown> {}
 ```
 

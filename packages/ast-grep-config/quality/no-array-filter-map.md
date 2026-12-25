@@ -40,6 +40,10 @@ const emails = [first, second]
 4. Iterator helper callbacks get only the value and the index. If a callback uses
    the third `array` argument, keep the array passes, or use a `flatMap` or a loop
    and pass it the array that the callback expects.
+5. Iterator helpers take no `thisArg`. Use a `flatMap` or a loop there.
+6. Iterator helpers and `for...of` also visit elements that a callback appends to the
+   source array. Keep the array passes there, and wherever a callback depends on a
+   side effect of the other one: one merged pass runs the callbacks in turn.
 
 ## Known gaps
 

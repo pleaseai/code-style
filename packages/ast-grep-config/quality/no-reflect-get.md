@@ -39,8 +39,8 @@ changes behavior, typically in a `Proxy` `get` trap.
 ## Known gaps
 
 The rule reads a call written as `Reflect.get(...)` or `Reflect['get'](...)`, also
-with parentheses around `Reflect` or the method, in a file that declares no
-`Reflect` of its own. Everything else is missed on purpose.
+with parentheses around `Reflect` or around the whole `Reflect.get`, in a file that
+declares no `Reflect` of its own. Everything else is missed on purpose.
 
 The samples below are examples of what is missed. ESLint reports each of them, and
 a test checks them.
