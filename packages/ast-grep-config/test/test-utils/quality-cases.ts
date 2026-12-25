@@ -111,6 +111,12 @@ export const EXTRA_CASES = new Map(Object.entries({
     'enum E { a = x as unknown as number }',
     'x as A as B satisfies C as D;',
     'const a = y as A as NS.C.D<T>;',
+    '// new\nf(a as unknown as B)',
+    '// the only use of new\nnew G(d as unknown as R)',
+    'f(<B><unknown>a!);',
+    'f(<unknown>a! as B);',
+    'const example = new\n/* class expression */\nclass { value = 1 as unknown as number };',
+    'new // c\nFoo(a as unknown as B)',
   ],
   'no-conditional-empty-object-spread': [
     'const result = { ...((c ? ({}) : { value })) };',
@@ -394,6 +400,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'const users = []; ([a, (users)] = y); users.filter(a).map(b);',
     'export function f(rows: number[]) { return { [rows.filter(Boolean).map(String).join(\',\')]() {} }; }',
     'const users = [1]; users[0] = 2; x[users] = 3; users.filter(a).map(b);',
+    'function a(lines: string[]) { return lines.filter(f).map(g) } function b() { lines = [] }',
   ],
   'no-reduce-accumulator-copy': [
     'items.reduce((acc, item) => Object.assign({}, item), {});',
@@ -463,6 +470,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'export function f(rows: number[]) { return { [[1].reduce((acc, i) => acc.concat(i), rows).join(\',\')]() {} }; }',
     'const users = [];\nfor ({ z: [...(users)] } in y) {}\nf(class { [users.reduce(function (acc, i) { return { ...acc } }, {})]() { [1].reduce((acc, i) => acc.concat(i), users) } });',
     'xs.reduce((acc, x) => Object.assign({ a: 1 }, acc, x), {});',
+    'function a(xs: number[], seed: number[]) { return xs.reduce((acc, x) => acc.concat(x), seed) } function b() { seed = [] }',
   ],
   'no-unsafe-dictionary-type': [
     'type Q<T> = Record<string, any | keyof import(\'m\').X extends A ? B : C>;',
@@ -578,6 +586,16 @@ export const EXTRA_CASES = new Map(Object.entries({
     'type A = T extends U ? Record<string, any> : readonly unknown[];',
     'type A = Readonly<Record<string, any>> | null;',
     'export type A = Record<string, Readonly<any> & { id: string }>;',
+    'class Registry { static [name: string]: Record<string, unknown>; }',
+    'const rows = await sql<Record<string, unknown>>`select`;',
+    'styled.div<{ a: Record<string, unknown> }>`a`;',
+    'type A = Record<string, { a: Record<string, any> } | null>;',
+    'type A = { [k: string]: { data: Record<string, unknown> } | undefined };',
+    'interface R { readonly /* c */ [name: string]: unknown }',
+    'interface Registry {\n  readonly /**\n   * Registry entries.\n   */ [name: string]: unknown;\n}',
+    'interface R { readonly /*\u2028*/ [name: string]: unknown }',
+    'class R { readonly // c\n[name: string]: unknown }',
+    'class R { static readonly /*\n*/ [name: string]: unknown }',
   ],
   'no-known-value-widening': [
     'const value: { a?: string } = {};',
@@ -691,6 +709,11 @@ export const EXTRA_CASES = new Map(Object.entries({
     'function local() { type Record<K, V> = { key: K; value: V } } const value: Record<string, number> = { a: 1 };',
     'function local() { type PropertyKey = string } const value: Record<PropertyKey, number> = { a: 1 };',
     'function local() { type Readonly<T> = T } const value: Readonly<Record<string, number>> = { a: 1 };',
+    'const f = (): unknown => { a: 1 }',
+    'const f = (): unknown => ({ a: 1 })',
+    'const f = (): object => { a: 1 }',
+    'const f = (): Record<string, number> => { a: 1 }',
+    'const f = (): Record<string, number> => ({ a: 1 })',
   ],
   'no-widen-then-assert': [
     'const source = {}; { const value: unknown = source; f(value as User); }',
@@ -778,6 +801,18 @@ export const EXTRA_CASES = new Map(Object.entries({
     'export function f() { switch (0) { case 0: const raw: unknown = 1; default: return raw as number; } }',
     'const constructors = { date: Date }; const value: unknown = new constructors[\'date\'](); const result = value as Date;',
     'switch (a) { case 1: const s = {}; break; case 2: const v: unknown = s; v as Foo }',
+    'const value: unknown = 1; function g() { return <number><number>value!; }',
+    'const v: any = {}; f(a || <Foo>v!)',
+    'const v: any = {}; f(!<Foo>v!)',
+    'const v: any = {}; f(<A><B>v!)',
+    'const v: any = {}; const x = a !== <Foo>v!',
+    'const v: any = {}; const x = a !== <Foo>v!.b',
+    'const v: any = {}; f((<number><number>v)!)',
+    'const v: any = {}; f((a || <Foo>v)!)',
+    'const v: any = {}; f(<Foo>v || x!)',
+    'const value: unknown = 1; f(await <number>value)',
+    'const value: unknown = 1; f(a ** <number>value)',
+    'export async function f() { const value: unknown = 1; return await <number>value; }',
   ],
   'no-reflect-apply': [
     'Reflect[\'apply\\x41\'](target, self, args);',
@@ -820,5 +855,22 @@ export const EXTRA_CASES = new Map(Object.entries({
     'enum E { \'Reflect\' = 1, B = Reflect.apply(o, k, j) }',
     'for //c (using Reflect of items)\u2028Reflect.apply(a, b, c);',
     'for (using\uFEFF Reflect of [mock]) { Reflect.apply(() => \'label\', {}, []); }',
+  ],
+}))
+
+/**
+ * Misses with a line break, which a guide describes in words: a `txt` block of
+ * "Known gaps" holds one sample per line. Each is also one of the extra cases.
+ */
+export const MULTILINE_GAPS = new Map<string, string[]>(Object.entries({
+  'no-chained-type-assertions': [
+    'const example = new\n/* class expression */\nclass { value = 1 as unknown as number };',
+    'new // c\nFoo(a as unknown as B)',
+  ],
+  'no-unsafe-dictionary-type': [
+    'interface Registry {\n  readonly /**\n   * Registry entries.\n   */ [name: string]: unknown;\n}',
+    'interface R { readonly /*\u2028*/ [name: string]: unknown }',
+    'class R { readonly // c\n[name: string]: unknown }',
+    'class R { static readonly /*\n*/ [name: string]: unknown }',
   ],
 }))

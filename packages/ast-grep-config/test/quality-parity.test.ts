@@ -9,7 +9,7 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { Linter } from 'eslint'
 import { pluginQuality } from '../../eslint-config/src/quality'
 import { createFixture, scanMatches } from './test-utils/ast-grep'
-import { EXTRA_CASES } from './test-utils/quality-cases'
+import { EXTRA_CASES, MULTILINE_GAPS } from './test-utils/quality-cases'
 
 // Runs the `quality/` rules and the ESLint rules they are ported from on the
 // same code. ESLint is the reference: ast-grep may only miss what a rule's
@@ -71,7 +71,8 @@ function ruleFile(rule: string, { dir, prefix }: Language): string {
 function knownGaps(rule: string): string[] {
   const guide = readFileSync(join(QUALITY, `${rule}.md`), 'utf-8')
   const section = guide.split(/^## Known gaps$/m)[1]?.split(/^## /m)[0] ?? ''
-  return [...section.matchAll(/^```txt\n(?<cases>[\s\S]*?)^```$/gm)].flatMap(m => m.groups!.cases!.trim().split('\n'))
+  const listed = [...section.matchAll(/^```txt\n(?<cases>[\s\S]*?)^```$/gm)].flatMap(m => m.groups!.cases!.trim().split('\n'))
+  return [...listed, ...MULTILINE_GAPS.get(rule) ?? []]
 }
 
 /** Items of `left` that `right` does not have, counting duplicates. */

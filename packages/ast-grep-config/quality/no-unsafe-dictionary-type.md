@@ -120,13 +120,15 @@ function g() { interface Readonly<T> {} } type A = Readonly<Record<string, any>>
 ```
 
 A dictionary in a union or intersection inside another one is not reported when
-another member is more than a plain type, because the outer dictionary may be
-the one ESLint reports.
+any member, also the one that holds the dictionary, is more than a plain type or
+a dictionary, because the outer dictionary may be the one ESLint reports.
 
 ```txt
 interface E<T> {} type A = Record<string, E<string> | Record<string, any>>;
 type A = Record<string, (Readonly<any> & string) | Record<string, any>>;
 type U = unknown; type V = U; type A = Record<string, Readonly<V> | Record<string, any>>;
+type A = Record<string, { a: Record<string, any> } | null>;
+type A = { [k: string]: { data: Record<string, unknown> } | undefined };
 ```
 
 A wrapped `any` in an intersection with another type is not read.
@@ -141,6 +143,19 @@ A static index signature with a template key is not read.
 class C { static [k: `x-${string}`]: unknown }
 ```
 
+A dictionary that is the value of a static index signature is not read.
+
+```txt
+class Registry { static [name: string]: Record<string, unknown>; }
+```
+
+A type argument of a tagged template is not read.
+
+```txt
+const rows = await sql<Record<string, unknown>>`select`;
+styled.div<{ a: Record<string, unknown> }>`a`;
+```
+
 `Readonly` of an alias, an alias of an alias, and an alias inside an intersection
 are not followed.
 
@@ -150,5 +165,5 @@ type U = unknown; type V = U; type A = Record<string, V>;
 type U = any; type A = Record<string, U & string>;
 ```
 
-An index signature is not reported when a line break after a comment separates it
-from its `static` or `readonly` modifier.
+An index signature of a class or interface may not be reported when a line break,
+also one in a comment, separates it from its `static` or `readonly` modifier.

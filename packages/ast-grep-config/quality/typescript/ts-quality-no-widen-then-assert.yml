@@ -670,8 +670,9 @@ rule:
             - has:
                 matches: widened-name
             - not: {kind: type_assertion, inside: {any: [{kind: non_null_expression}, {kind: member_expression}, {kind: subscript_expression}, {kind: call_expression}]}}
-            - not:
-                matches: taken-operand
+            - not: {kind: type_assertion, not: {inside: {kind: binary_expression, field: left}}, inside: {kind: non_null_expression, stopBy: {any: [{not: {any: [{kind: binary_expression}, {kind: unary_expression}, {kind: await_expression}, {kind: type_assertion}]}}, {inside: {kind: binary_expression, field: left}}]}}} # A later `!` wraps the whole left part.
+            # Only `as` is grouped differently by the two parsers here.
+            - not: {kind: as_expression, matches: taken-operand}
             - not:
                 any:
                   - has:

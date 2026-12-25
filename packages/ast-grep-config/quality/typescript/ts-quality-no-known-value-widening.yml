@@ -627,6 +627,8 @@ rule:
     - matches: known-value
     - not:
         kind: parenthesized_expression
+    # `=> { a: 1 }` is a block with a label, which the parser reads as an object.
+    - not: {kind: object, inside: {kind: arrow_function, field: body}}
     # A quoted or numeric field name is not the value.
     - not:
         inside:

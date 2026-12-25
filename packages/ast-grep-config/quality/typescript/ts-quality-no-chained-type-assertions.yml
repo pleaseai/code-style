@@ -387,6 +387,9 @@ rule:
             - kind: expression_statement
               follows:
                 regex: \bnew\s*(//[^\n]*)?$
+                # A comment that ends in `new` is not the statement before.
+                not:
+                  kind: comment
                 stopBy:
                   not:
                     kind: comment

@@ -58,9 +58,13 @@ items.reduce((acc, item) => { const alias = acc; return alias.concat(item); }, [
 
 Object and array spreads (`{ ...acc }`, `[...acc]`) are not part of this rule,
 neither here nor in ESLint.
-Any other declaration of the name in the file, in any scope, also turns the rule
-off for that name. ast-grep does not resolve scopes, and a missed finding is
-better than a report on correct code.
+Any other declaration of the name in the file, in any scope, or a write to it,
+also turns the rule off for that name. ast-grep does not resolve scopes, and a
+missed finding is better than a report on correct code.
+
+```txt
+function a(xs: number[], seed: number[]) { return xs.reduce((acc, x) => acc.concat(x), seed) } function b() { seed = [] }
+```
 
 A method name written with parentheses is not read.
 

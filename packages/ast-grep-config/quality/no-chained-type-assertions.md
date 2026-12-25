@@ -88,6 +88,17 @@ x as object as object! | 's' as A as B;
 <const>((x as A) as B) < y;
 ```
 
+A chain that starts with `<T>` and reads an operand with `!` is not reported,
+because the parser puts the `!` around the assertions.
+
+```txt
+f(<B><unknown>a!);
+f(<unknown>a! as B);
+```
+
+A comment between `new` and its class, with a line break, hides chains in that
+class or in the arguments of the call.
+
 A `!` or `satisfies` right of `??`, `||`, or `&&` hides the chain.
 
 ```txt

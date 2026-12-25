@@ -64,9 +64,13 @@ const users = [], emails = users.filter(active).map(email);
 
 The receiver has to be visibly an array: an array literal, a `const` that holds
 one, or a variable or parameter with an array type.
-Any other declaration of the name in the file, in any scope, also turns the rule
-off for that name. ast-grep does not resolve scopes, and a missed finding is
-better than a report on correct code.
+Any other declaration of the name in the file, in any scope, or a write to it,
+also turns the rule off for that name. ast-grep does not resolve scopes, and a
+missed finding is better than a report on correct code.
+
+```txt
+function a(lines: string[]) { return lines.filter(f).map(g) } function b() { lines = [] }
+```
 
 A method name written with parentheses is not read.
 

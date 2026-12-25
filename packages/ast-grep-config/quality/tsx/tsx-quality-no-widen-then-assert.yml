@@ -666,8 +666,8 @@ rule:
             - matches: assertion
             - has:
                 matches: widened-name
-            - not:
-                matches: taken-operand
+            # Only `as` is grouped differently by the two parsers here.
+            - not: {kind: as_expression, matches: taken-operand}
             - not:
                 any:
                   - has:
