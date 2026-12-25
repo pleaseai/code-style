@@ -30,6 +30,14 @@ const HEADER = `# Generated from @pleaseai/eslint-config by \`bun run generate\`
 # writes them there, or copy them in yourself.
 `
 
+export const FMT_HEADER = `# Generated from @pleaseai/eslint-config by \`bun run generate\` in
+# packages/bun-lint-config. Do not edit it by hand.
+#
+# These are the [lint] tables of a project's bunfig.toml for projects that
+# format with \`bun fmt\` and fmt.toml: lint.toml without the rules that
+# contradict the formatter or only check its layout. Copy them in yourself.
+`
+
 const SEVERITIES: Severity[] = ['off', 'warn', 'error']
 
 const LINTED_EXTENSIONS = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.mts', '.cts']
@@ -410,7 +418,7 @@ interface LintTables {
  * that target and owns it: eslint-config's own entries for the target are
  * dropped, and any of them that is not `off` throws.
  */
-export function generateLintToml(configs: Linter.Config[], builtinRules: BuiltinRules, ruleMap: Record<string, string> = RULE_MAP): string {
+export function generateLintToml(configs: Linter.Config[], builtinRules: BuiltinRules, ruleMap: Record<string, string> = RULE_MAP, header: string = HEADER): string {
   const index = indexRules(builtinRules, ruleMap)
   const ignorePatterns = new Set<string>()
   const base = new Map<string, RuleEntry>()
@@ -453,5 +461,5 @@ export function generateLintToml(configs: Linter.Config[], builtinRules: Builtin
   lint.overrides = overrides
     .filter(override => override.rules.size > 0)
     .map(({ rules, ...override }) => ({ ...override, rules: sortedRules(rules) }))
-  return `${HEADER}\n${stringify({ lint })}`
+  return `${header}\n${stringify({ lint })}`
 }

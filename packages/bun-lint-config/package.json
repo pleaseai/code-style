@@ -19,10 +19,14 @@
     "pleaseai"
   ],
   "exports": {
+    "./fmt.toml": "./fmt.toml",
+    "./lint-fmt.toml": "./lint-fmt.toml",
     "./lint.toml": "./lint.toml",
     "./package.json": "./package.json"
   },
   "files": [
+    "fmt.toml",
+    "lint-fmt.toml",
     "lint.toml"
   ],
   "scripts": {

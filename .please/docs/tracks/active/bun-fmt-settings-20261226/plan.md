@@ -42,7 +42,7 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
 
 ## Tasks
 
-- [ ] T001 Ship `fmt.toml` and `lint-fmt.toml` with tests that run both tools (file: packages/bun-lint-config/src/generate.ts) [FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-2, NFR-3, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008]
+- [x] T001 Ship `fmt.toml` and `lint-fmt.toml` with tests that run both tools (file: packages/bun-lint-config/src/generate.ts) [FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-2, NFR-3, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008]
       Validation: `bun fmt` and `bun lint` with the two files together in one `bunfig.toml` give the results in AC-001 to AC-008, on samples that include wrapped JSX text, a hexadecimal literal, and an `if` without braces; `lint-fmt.toml` differs from `lint.toml` only by the listed rules, each with a reason; the tests fail when `lint-fmt.toml` is stale or a listed rule is unknown; `lint.toml` has no diff; the packed archive contains both new files.
       Method: `cd packages/bun-lint-config && bun run test` on Bun 1.5.0, `git diff --exit-code main -- packages/bun-lint-config/lint.toml packages/eslint-config packages/perttier-config`, and `bun pm pack --dry-run`
       STOP: a rule outside the expected eleven also keeps changing formatted code. Report it with the sample before adding it to the list.
@@ -69,6 +69,7 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
 - `packages/bun-lint-config/README.md`
 - `packages/bun-lint-config/README.ko.md`
 - `docs/research/eslint-replacement.md`
+- `eslint.config.ts`
 - `AGENTS.md`
 
 ### Reuse
@@ -87,6 +88,10 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
 - In a project with both files in `bunfig.toml`, running `bun lint --fix`, `bun fmt`, and `bun lint --fix` again leaves the files unchanged on the last run
 
 ## Progress
+
+- [x] (2026-12-26 07:18 KST) T001 `fmt.toml` and `lint-fmt.toml`
+      Evidence: `bun run test` on Bun 1.5.0 → 36 pass, 0 fail; `lint.toml`, `eslint-config`, and `prettier-config` have no diff; `bun pm pack --dry-run` lists both files. On copies of 1,008 source files (843 of them TSX from installed packages), a second lint fix after `bun fmt` changed 0 files with `lint-fmt.toml` and 82 with `lint.toml`, so the STOP condition did not apply
+      Also changed: `eslint.config.ts` ignores the generated `lint-fmt.toml`, as it does `lint.toml`
 
 ## Decision Log
 

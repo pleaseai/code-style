@@ -1,0 +1,12 @@
+# The [fmt] table of a project's bunfig.toml, for projects that format with
+# `bun fmt`. Copy it in together with lint-fmt.toml, not with lint.toml.
+
+[fmt]
+printWidth = 120
+tabWidth = 2
+useTabs = false
+semi = false
+singleQuote = true
+bracketSpacing = true
+arrowParens = "avoid"
+sortImports = true
