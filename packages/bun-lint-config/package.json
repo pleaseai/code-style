@@ -27,6 +27,7 @@
   ],
   "scripts": {
     "generate": "bun scripts/generate.ts",
+    "coverage": "bun scripts/coverage.ts",
     "update-rules": "bun scripts/update-rules.ts",
     "test": "bun test"
   },
