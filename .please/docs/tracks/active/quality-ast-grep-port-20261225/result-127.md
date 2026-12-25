@@ -24,7 +24,7 @@ A test runs ESLint and ast-grep on the same 289 upstream cases and compares what
 
 No rule had to stay in ESLint only. `no-reflect-get` and `no-widen-then-assert` match every upstream case, but miss some extra cases written for this comparison.
 
-I also ran both tools on about 7,000 real files: this repository's sources and files from `node_modules`. They agreed on more than 1,100 reports. ast-grep reported nothing that ESLint accepts, and missed 57 reports.
+I also ran both tools on 25,831 real TypeScript and JavaScript files: this repository's sources and `node_modules`, without duplicates. ESLint reported 3,835 places. ast-grep found 3,755 of them, missed 80, and reported nothing that ESLint accepts. An earlier, smaller comparison had hidden five false positives and a crash on very large union types; the code review found them, and both are fixed.
 
 **What is missed.** Almost all misses are values or types that go through another name, such as a type alias with parameters or a second variable. ast-grep looks at the syntax of one file and does not follow names. `no-known-value-widening` is the weakest port: it misses about half of the upstream cases.
 

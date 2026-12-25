@@ -156,3 +156,7 @@ T001 sets up the directory and the comparison test. T002 to T005 are independent
   Evidence: `no-known-value-widening` took up to more than 6 s on `entities/src/generated/encode-html.ts`; one position check before the ten detailed ones brought all 9 runs to 0.09 s or less
 - Observation: ast-grep's parser fails on `import('m').Type<T>` and `import('m').Type[]`. The first is read as a `<T>value` assertion
   Evidence: 3 false positives in real files, now prevented by the `misparsed-type` helper; missing reports near such code remain and are documented
+- Observation: the first comparison on real files (about 7,000) was too small. The code review found false positives in `postcss`, `vite`, and `domhandler`, and a stack overflow on union types with about 600 members
+  Evidence: a comparison on 25,831 files showed 5 false positives and 1 aborted scan before the fixes, and none after; 80 of 3,835 ESLint reports are missed
+- Observation: the ESLint rule `no-unsafe-dictionary-type` itself overflows the stack on `node_modules/katex/src/Namespace.ts`. It is not caused by this track
+  Evidence: `Maximum call stack size exceeded` in `vendor/shared/dictionary-types.js`
