@@ -40,7 +40,7 @@ for (const rules of [lint.rules, ...lint.overrides.map(override => override.rule
 }
 const astGrep = new Set(
   readdirSync(new URL('../../ast-grep-config/quality/typescript', import.meta.url))
-    .flatMap(name => name.endsWith('.yml') ? [`quality/${name.slice('ts-quality-'.length, -'.yml'.length)}`] : []),
+    .flatMap(name => name.startsWith('ts-quality-') && name.endsWith('.yml') ? [`quality/${name.slice('ts-quality-'.length, -'.yml'.length)}`] : []),
 )
 
 function classify(id: string): string {
@@ -84,7 +84,7 @@ async function rulesFor(eslint: ESLint, paths: string[]): Promise<Set<string>> {
 
 function print(title: string, ids: string[]): void {
   console.log(`${String(ids.length).padStart(4)}  ${title}`)
-  const byPlugin = groupBy(ids, id => id.includes('/') ? id.split('/')[0]! : 'core')
+  const byPlugin = groupBy(ids, id => id.includes('/') ? id.slice(0, id.indexOf('/')) : 'core')
   const counts = Array.from(byPlugin, ([plugin, rules]) => `${plugin} ${rules.length}`)
   console.log(`      ${counts.join(', ')}`)
   if (process.argv.includes('--list')) {
