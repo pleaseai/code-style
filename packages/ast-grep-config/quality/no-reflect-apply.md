@@ -35,8 +35,12 @@ const result = client.send(message)
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads a call written as `Reflect.apply(...)` or `Reflect['apply'](...)`,
+also with parentheses around `Reflect` or the method, in a file that declares no
+`Reflect` of its own. Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 A method name written with parentheses or an escape is not read.
 

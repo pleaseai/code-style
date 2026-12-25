@@ -72,6 +72,11 @@ utils:
               any:
                 - kind: identifier
                 - kind: member_expression
+                - kind: subscript_expression
+                  has:
+                    field: object
+                    any: [{kind: identifier}, {kind: member_expression}]
+                - kind: parenthesized_expression
         # An operator below an access or `!` means the parser grouped it wrongly.
         not:
           has:
@@ -102,10 +107,20 @@ utils:
       - kind: await_expression
         has:
           kind: as_expression
+  # `as A.B.C` parses as a member of `x as A.B`: a member of an assertion without
+  # parentheses is always a longer type name.
+  long-type-name:
+    kind: member_expression
+    has:
+      kind: as_expression
+      stopBy:
+        not:
+          kind: member_expression
   # What a chain passes through on its way to its operand.
   link:
     any:
       - matches: real-assertion
+      - matches: long-type-name
       - kind: parenthesized_expression
         has:
           matches: real-assertion
@@ -149,12 +164,18 @@ utils:
   # Where the outermost assertion of a chain may stand.
   placed:
     inside:
-      # `as A.B.C` parses as a member of `x as A.B`: a member of an assertion without
-      # parentheses is always a longer type name.
+      # A longer type name, and `x as T satisfies U`, which stands where the
+      # `satisfies` does.
       stopBy:
         not:
-          kind: member_expression
+          any:
+            - kind: member_expression
+            - kind: satisfies_expression
       any:
+        - kind: switch_case
+        - kind: for_statement
+        - kind: enum_assignment
+        - kind: sequence_expression
         - kind: required_parameter
         - kind: optional_parameter
         - kind: assignment_pattern
@@ -229,7 +250,9 @@ rule:
                 matches: real-assertion
                 stopBy:
                   not:
-                    kind: parenthesized_expression
+                    any:
+                      - kind: parenthesized_expression
+                      - matches: long-type-name
             - matches: non-const-chain
             - matches: plain-chain
         # `await x as A as B` is reported at `await`.
@@ -325,7 +348,9 @@ rule:
           matches: real-assertion
           stopBy:
             not:
-              kind: parenthesized_expression
+              any:
+                - kind: parenthesized_expression
+                - matches: long-type-name
     - not:
         inside:
           matches: asserted-right
@@ -366,5 +391,19 @@ rule:
                 any:
                   - kind: non_null_expression
                   - kind: ternary_expression
+                  # `new new A() as B as C && d!.e` parses as `new (new A() as ...).e`.
+                  - any: [{kind: member_expression}, {kind: subscript_expression}]
+                    has:
+                      stopBy:
+                        not:
+                          any:
+                            - kind: member_expression
+                            - kind: subscript_expression
+                            - kind: non_null_expression
+                      any:
+                        - kind: as_expression
+                        - kind: satisfies_expression
+                        - kind: binary_expression
+                        - kind: ternary_expression
     - not:
         matches: misparsed-type

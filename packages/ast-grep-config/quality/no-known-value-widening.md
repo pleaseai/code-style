@@ -35,8 +35,17 @@ const routes = { home: '/', login: '/login' } satisfies Record<string, string>
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads a value written in place (a literal, object, array, function,
+class, `new`, or unary expression) that gets a broad type from a variable or class
+field annotation, a return type, or an assertion that is a whole value (see
+`no-chained-type-assertions`). The broad types are `unknown`, `object`, an object
+type literal with members, a type literal with an index signature, and `Record`
+with a `string`, `number`, `symbol`, or `PropertyKey` key, also in parentheses or
+in `Readonly`, `Partial`, `Required`, or `NonNullable`. Unions and intersections
+are not read as the broad type. Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 A value that arrives through another variable is not followed.
 
@@ -93,6 +102,7 @@ argument, or a returned value. These are missed too.
 const out = ok && 1! as unknown;
 async function f() { const v = await (1 as unknown) as T; }
 const x = a ?? 1 as T as unknown;
+const x = 1 as unknown satisfies B as C;
 ```
 
 An `accessor` field is not checked.

@@ -38,8 +38,15 @@ async function loadConfig(): Promise<Config> {
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads a written return type, of a function, method, signature, or
+function type, when it is `unknown`, a union with `unknown` as a member, a
+`Promise` or `PromiseLike` of one of these, or a name the file declares as a type
+alias of one of these, also in parentheses. A union is read only when every member
+is a type both parsers group the same way (see
+[Shared limits](./README.md#shared-limits)). Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 Aliases with type parameters are not followed.
 

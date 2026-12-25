@@ -47,11 +47,92 @@ utils:
           matches: under-assertion
       # tree-sitter reads `<T>(x) < y` as `<T>((x) < y)`.
       - {kind: parenthesized_expression, inside: {kind: binary_expression, field: left, inside: {kind: type_assertion}}}
+  # A union or intersection is read only when both parsers put the same members in
+  # it: every member is one of these. `keyof`, `readonly`, constructor, function,
+  # and conditional types without parentheses can be grouped differently.
+  loose-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: union_type
+            - kind: intersection_type
+            # `a | readonly T[] | b` parses as `a | readonly (T[] | b)`.
+            - kind: readonly_type
+      not:
+        any:
+          - regex: '^([|&]|readonly)$'
+          - kind: union_type
+          - kind: intersection_type
+          - kind: predefined_type
+          - kind: type_identifier
+          - kind: nested_type_identifier
+          - kind: literal_type
+          - kind: template_literal_type
+          - kind: generic_type
+          - kind: object_type
+          - any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+            # A conditional type cannot stand here without parentheses, but
+            # `A extends B ? C : import('a').D[]` parses as an array of the whole.
+            not:
+              has:
+                kind: conditional_type
+                stopBy:
+                  not:
+                    any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+          - kind: tuple_type
+          - kind: parenthesized_type
+          - kind: type_query
+          - kind: this_type
+          - kind: comment
+          - kind: readonly_type
+          # `import('a').B`
+          - kind: member_expression
+            has:
+              field: object
+              kind: call_expression
+  # Where the parser may see other types than TypeScript does.
+  misread-type:
+    any:
+      - kind: ERROR
+      - matches: loose-group
+      # `readonly` is only valid on arrays and tuples, so here it took too much.
+      # A union or intersection under it is checked as one.
+      - kind: readonly_type
+        not:
+          has:
+            any:
+              - kind: array_type
+              - kind: tuple_type
+              - kind: union_type
+              - kind: intersection_type
+  # A type that cannot be read is not judged.
+  # The parser does not know `keyof readonly T[]`. It can read what stands around
+  # it, or far from it, as something else without reporting an error.
+  keyof-readonly-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bkeyof(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+  readable-type:
+    not:
+      has:
+        matches: misread-type
+        stopBy: end
   # tree-sitter and TypeScript group operators differently. An outer assertion is
   # read only where both agree on what surrounds it.
   placed:
     inside:
+      # `x as T satisfies U` stands where the `satisfies` does.
+      stopBy:
+        not:
+          kind: satisfies_expression
       any:
+        - kind: switch_case
+        - kind: for_statement
+        - kind: enum_assignment
+        - kind: sequence_expression
         - kind: variable_declarator
         - kind: public_field_definition
         - kind: assignment_expression
@@ -206,15 +287,17 @@ utils:
               any:
                 - kind: identifier
                 - kind: member_expression
+                - kind: subscript_expression
+                  has:
+                    field: object
+                    any: [{kind: identifier}, {kind: member_expression}]
                 - kind: class
                 - kind: parenthesized_expression
-            # A comparison can parse as broken type arguments.
+            # A comparison can parse as broken type arguments, or as an error.
             not:
               has:
-                kind: type_arguments
-                has:
-                  kind: ERROR
-                  stopBy: end
+                kind: ERROR
+                stopBy: end
           - kind: string
           - kind: template_string
           - kind: number
@@ -354,6 +437,7 @@ utils:
                 kind: identifier
             - has:
                 field: type
+                matches: readable-type
                 has:
                   matches: broad-type
       - inside:
@@ -363,6 +447,7 @@ utils:
               kind: parenthesized_expression
           has:
             field: type
+            matches: readable-type
             has:
               matches: broad-type
       - inside:
@@ -372,6 +457,7 @@ utils:
               kind: parenthesized_expression
           has:
             field: return_type
+            matches: readable-type
             has:
               matches: broad-type
       - inside:
@@ -387,6 +473,7 @@ utils:
               matches: function
             has:
               field: return_type
+              matches: readable-type
               has:
                 matches: broad-type
       - inside:
@@ -399,9 +486,11 @@ utils:
           any:
             - has:
                 nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
-                matches: broad-type
+                matches: readable-type
+                all: [{matches: broad-type}]
             - has:
                 kind: type_arguments
+                matches: readable-type
                 has:
                   matches: broad-type
           not:
@@ -431,7 +520,8 @@ utils:
           matches: placed
           has:
             nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
-            matches: broad-type
+            matches: readable-type
+            all: [{matches: broad-type}]
 
   widened-to-dictionary:
     any:
@@ -446,6 +536,7 @@ utils:
                 kind: identifier
             - has:
                 field: type
+                matches: readable-type
                 has:
                   matches: dictionary
       - inside:
@@ -455,6 +546,7 @@ utils:
               kind: parenthesized_expression
           has:
             field: type
+            matches: readable-type
             has:
               matches: dictionary
       - inside:
@@ -464,6 +556,7 @@ utils:
               kind: parenthesized_expression
           has:
             field: return_type
+            matches: readable-type
             has:
               matches: dictionary
       - inside:
@@ -479,6 +572,7 @@ utils:
               matches: function
             has:
               field: return_type
+              matches: readable-type
               has:
                 matches: dictionary
       - inside:
@@ -491,9 +585,11 @@ utils:
           any:
             - has:
                 nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
-                matches: dictionary
+                matches: readable-type
+                all: [{matches: dictionary}]
             - has:
                 kind: type_arguments
+                matches: readable-type
                 has:
                   matches: dictionary
           not:
@@ -523,7 +619,8 @@ utils:
           matches: placed
           has:
             nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
-            matches: dictionary
+            matches: readable-type
+            all: [{matches: dictionary}]
 
 rule:
   all:
@@ -595,5 +692,9 @@ rule:
                 any:
                   - kind: non_null_expression
                   - kind: ternary_expression
+    - not:
+        inside:
+          matches: keyof-readonly-file
+          stopBy: end
     - not:
         matches: misparsed-type

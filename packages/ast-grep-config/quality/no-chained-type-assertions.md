@@ -36,8 +36,23 @@ const user = parseUser(input)
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads two or more `as` or `<T>` assertions in a row, also with
+parentheses between them, when:
+
+- the operand is a name, a literal, an object, an array, a function or class
+  expression, a unary or parenthesized expression, or an access, call, `!`, or
+  `new` on one of these, and
+- the chain is a whole value: an initializer or default, an assignment, a
+  `return`, `throw`, or `yield` value, a statement, an export, an argument, an
+  element, property value, or spread, a template or JSX substitution, an arrow
+  body, a ternary part, inside parentheses or brackets, a `for` head, a `case`
+  label, an enum member, or the right side of `??`, `||`, `&&`, or a comparison.
+  A `satisfies` may follow it, and `await` may stand before its operand.
+
+Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 ast-grep's parser binds `as` tighter than `await` and `**`. A chain that starts
 further left than the `await`, or that is the right side of `**`, is not reported.
@@ -66,6 +81,7 @@ x = a ?? <A><B>y;
 typeof 1 | <A>1 as B as C;
 await a as A as B as () => A!;
 new new Foo() as B as A;
+function g() { return new new Foo() as B as { a: 1 } as const && 's'!.y; }
 <const>x as A! as object;
 x as object as object! | 's' as A as B;
 { a: 1 }`t` as unknown as A;
@@ -80,4 +96,12 @@ const v = cached ?? map.get(key)!.x as unknown as User;
 left && value! as A as B;
 left && value satisfies Input as A as B;
 a ?? x satisfies A as B as C;
+```
+
+A chain followed by `satisfies` and another assertion, or with a type name that has
+three or more parts and type arguments, is not reported.
+
+```txt
+x as A as B satisfies C as D;
+const a = y as A as NS.C.D<T>;
 ```

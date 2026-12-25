@@ -35,8 +35,16 @@ const user: User = { id: 'a' }
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads an `as` or `<T>` assertion on a name, to a type that is narrower
+than `unknown`, `any`, `object`, and a broad `Record`. The name is declared by a
+`const` earlier in a block or switch clause around the assertion, in the same
+function. Its type is `unknown` or `any`, by annotation or assertion, and its
+value is a literal, object, array, function, class, or `new`, or a `const` without
+a type that holds one of these and is declared in the same function, in the same
+block or switch clause. Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 A source variable with its own type annotation is not followed.
 
@@ -57,10 +65,11 @@ or `new`, not another assertion.
 const value: unknown = input as User; const parsed = value as User;
 ```
 
-A source declared in an outer block is not followed.
+A source declared in an outer block or an earlier switch clause is not followed.
 
 ```txt
 const source = {}; { const value: unknown = source; f(value as User); }
+switch (a) { case 1: const s = {}; break; case 2: const v: unknown = s; v as Foo }
 ```
 
 Any other declaration of the name in the file, in any scope, or a write to it,

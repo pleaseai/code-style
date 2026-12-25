@@ -38,8 +38,13 @@ function save(user: User) {}
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads the type of a function parameter when it is `object`, a union with
+`object` as a member, or a name the file declares as a type alias of one of these,
+also in parentheses. A union is read only when every member is a type both parsers
+group the same way (see [Shared limits](./README.md#shared-limits)). Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 Aliases with type parameters, and aliases of other aliases, are not followed.
 

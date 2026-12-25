@@ -15,6 +15,16 @@ utils:
   # tree-sitter reads `await x as T` as `await (x as T)`, though it means
   # `(await x) as T`; the right side of `**` is the same.
   taken-operand:
+    # Brackets delimit the index of `a[x as T]`.
+    not:
+      inside:
+        kind: subscript_expression
+        field: index
+        stopBy:
+          not:
+            any:
+              - kind: as_expression
+              - kind: satisfies_expression
     any:
       - inside:
           kind: await_expression
@@ -235,15 +245,17 @@ utils:
               any:
                 - kind: identifier
                 - kind: member_expression
+                - kind: subscript_expression
+                  has:
+                    field: object
+                    any: [{kind: identifier}, {kind: member_expression}]
                 - kind: class
                 - kind: parenthesized_expression
-            # A comparison can parse as broken type arguments.
+            # A comparison can parse as broken type arguments, or as an error.
             not:
               has:
-                kind: type_arguments
-                has:
-                  kind: ERROR
-                  stopBy: end
+                kind: ERROR
+                stopBy: end
           - kind: string
           - kind: template_string
           - kind: number
@@ -515,6 +527,8 @@ utils:
         any:
           - kind: lexical_declaration
           - kind: export_statement
+          - kind: switch_case
+          - kind: switch_default
         has:
           matches: widened-variable
           stopBy:

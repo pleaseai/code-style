@@ -40,8 +40,15 @@ const emails = [first, second]
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads `filter` then `map`, or `map` then `filter`, on a receiver it can
+see is an array: an array literal, a variable or parameter with an array type
+(`T[]`, a tuple, `Array`, `ReadonlyArray`), or a `const` without a type that holds
+an array literal. Array methods such as `slice` may be called in between. The
+variable is declared before the use in a block or switch clause around it, or is a
+parameter of a function around it. Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 A second variable that refers to the same array is not followed.
 

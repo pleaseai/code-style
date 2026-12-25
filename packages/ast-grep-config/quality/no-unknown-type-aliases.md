@@ -35,8 +35,14 @@ interface Payload {
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads the value of a type alias when it is `unknown`, a union with
+`unknown` as a member, or a name the file declares as a type alias of one of
+these, also in parentheses. A union is read only when every member is a type both
+parsers group the same way (see [Shared limits](./README.md#shared-limits)).
+Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 Aliases with type parameters are not followed.
 
@@ -56,4 +62,13 @@ An alias of an alias is not followed.
 
 ```txt
 type A = unknown; type B = A; type C = B;
+```
+
+A union that starts with a `readonly` array or an array of an imported type is not
+read.
+
+```txt
+type A = import('m').B[] | unknown;
+type A = readonly string[] | unknown;
+type A = string | readonly string[] | unknown[] | unknown;
 ```

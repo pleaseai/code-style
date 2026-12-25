@@ -37,8 +37,17 @@ const commands: Record<string, Command> = {}
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads `Record`, mapped types, and index signatures (of type literals,
+interfaces, and classes), also in parentheses or in `Readonly`, `Partial`,
+`Required`, `NonNullable`, `Pick`, or `Omit`. The value type has to be `unknown`,
+`any`, `object`, `{}`, a union with one of these, an intersection that has `any`
+or only these, one of these in `Readonly`, `Partial`, `Required`, or
+`NonNullable`, or a name the file declares as such an alias or as an empty
+interface. A type is read only when both parsers group it the same way (see
+[Shared limits](./README.md#shared-limits)). Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 Aliases and interfaces with type parameters are not followed. The case with
 `Inner` and `Outer` is the one from

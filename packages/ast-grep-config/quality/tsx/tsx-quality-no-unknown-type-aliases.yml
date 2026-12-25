@@ -12,15 +12,68 @@ note: >-
   value has after parsing.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-unknown-type-aliases.md
 utils:
-  # tree-sitter reads `new () => X | Y` as `(new () => X) | Y`.
-  mangled-group:
+  # A union or intersection is read only when both parsers put the same members in
+  # it: every member is one of these. `keyof`, `readonly`, constructor, function,
+  # and conditional types without parentheses can be grouped differently.
+  loose-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
     has:
       stopBy:
         not:
           any:
             - kind: union_type
             - kind: intersection_type
-      kind: constructor_type
+            # `a | readonly T[] | b` parses as `a | readonly (T[] | b)`.
+            - kind: readonly_type
+      not:
+        any:
+          - regex: '^([|&]|readonly)$'
+          - kind: union_type
+          - kind: intersection_type
+          - kind: predefined_type
+          - kind: type_identifier
+          - kind: nested_type_identifier
+          - kind: literal_type
+          - kind: template_literal_type
+          - kind: generic_type
+          - kind: object_type
+          - any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+            # A conditional type cannot stand here without parentheses, but
+            # `A extends B ? C : import('a').D[]` parses as an array of the whole.
+            not:
+              has:
+                kind: conditional_type
+                stopBy:
+                  not:
+                    any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+          - kind: tuple_type
+          - kind: parenthesized_type
+          - kind: type_query
+          - kind: this_type
+          - kind: comment
+          - kind: readonly_type
+          # `import('a').B`
+          - kind: member_expression
+            has:
+              field: object
+              kind: call_expression
+  # Where the parser may see other types than TypeScript does.
+  misread-type:
+    any:
+      - kind: ERROR
+      - matches: loose-group
+      # `readonly` is only valid on arrays and tuples, so here it took too much.
+      # A union or intersection under it is checked as one.
+      - kind: readonly_type
+        not:
+          has:
+            any:
+              - kind: array_type
+              - kind: tuple_type
+              - kind: union_type
+              - kind: intersection_type
   # A type name where it is declared.
   type-name:
     all:
@@ -67,7 +120,7 @@ utils:
           matches: broad-type
       - kind: union_type
         not:
-          matches: mangled-group
+          matches: loose-group
         has:
           # Nested members are searched, not recursed into: large unions overflow.
           stopBy:
@@ -175,7 +228,7 @@ utils:
           matches: broad-or-alias
       - kind: union_type
         not:
-          matches: mangled-group
+          matches: loose-group
         has:
           # Nested members are searched, not recursed into: large unions overflow.
           stopBy:
@@ -185,11 +238,50 @@ utils:
             - not:
                 kind: union_type
             - matches: broad-or-alias
+  # What a syntax error can spoil: a statement or a class member.
+  statement-like:
+    inside:
+      any:
+        - kind: program
+        - kind: ERROR
+        - kind: statement_block
+        - kind: class_body
+        - kind: switch_case
+        - kind: switch_default
+  # The nearest statement around a type holds a syntax error, or is inside one. The
+  # whole file can be an `ERROR` too, which alone says nothing about a statement.
+  # The parser does not know `keyof readonly T[]`. It can read what stands around
+  # it, or far from it, as something else without reporting an error.
+  keyof-readonly-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bkeyof(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+  unread:
+    any:
+      - inside:
+          matches: keyof-readonly-file
+          stopBy: end
+      - inside:
+          stopBy:
+            matches: statement-like
+          matches: statement-like
+          has:
+            kind: ERROR
+            stopBy: end
+      - inside:
+          stopBy: end
+          kind: ERROR
+          inside:
+            regex: ^
+
 rule:
-  kind: type_identifier
-  inside:
-    kind: type_alias_declaration
-    field: name
-    has:
-      field: value
-      matches: broad-or-alias
+  all:
+    - kind: type_identifier
+    - inside:
+        kind: type_alias_declaration
+        field: name
+        has:
+          field: value
+          matches: broad-or-alias
+    # A statement with a syntax error may hold other types than the parser read.
+    - not:
+        matches: unread

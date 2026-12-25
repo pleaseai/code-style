@@ -38,8 +38,12 @@ changes behavior, typically in a `Proxy` `get` trap.
 
 ## Known gaps
 
-ESLint reports the code below and this rule does not. Every case is checked by a
-test.
+The rule reads a call written as `Reflect.get(...)` or `Reflect['get'](...)`, also
+with parentheses around `Reflect` or the method, in a file that declares no
+`Reflect` of its own. Everything else is missed on purpose.
+
+The samples below are examples of what is missed. ESLint reports each of them, and
+a test checks them.
 
 A local `Reflect` anywhere in the file turns the rule off for the whole file, so
 a call on the global object in the same file is missed.
