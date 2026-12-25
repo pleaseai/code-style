@@ -46,10 +46,10 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
       Validation: `bun fmt` and `bun lint` with the two files together in one `bunfig.toml` give the results in AC-001 to AC-008, on samples that include wrapped JSX text, a hexadecimal literal, and an `if` without braces; `lint-fmt.toml` differs from `lint.toml` only by the listed rules, each with a reason; the tests fail when `lint-fmt.toml` is stale or a listed rule is unknown; `lint.toml` has no diff; the packed archive contains both new files.
       Method: `cd packages/bun-lint-config && bun run test` on Bun 1.5.0, `git diff --exit-code main -- packages/bun-lint-config/lint.toml packages/eslint-config packages/perttier-config`, and `bun pm pack --dry-run`
       STOP: a rule outside the expected eleven also keeps changing formatted code. Report it with the sample before adding it to the list.
-- [ ] T002 Check the #59 findings on Bun 1.5.0 and update the replacement status (file: docs/research/eslint-replacement.md) (depends on T001) [FR-5, FR-7]
+- [x] T002 Check the #59 findings on Bun 1.5.0 and update the replacement status (file: docs/research/eslint-replacement.md) (depends on T001) [FR-5, FR-7]
       Validation: the document says for each finding whether it still holds, with the Bun version and the numbers measured with `fmt.toml`: the five rule families, TOML files next to a Prettier config, Markdown output compared with Prettier, and JSX layout; the gap rows and the log show what this track closes and what stays open.
       Method: run the commands in the document's reproduction section on copies of the repository outside the working tree
-- [ ] T003 Document manual use in English and Korean (file: packages/bun-lint-config/README.md) (depends on T001, T002) [FR-6]
+- [x] T003 Document manual use in English and Korean (file: packages/bun-lint-config/README.md) (depends on T001, T002) [FR-6]
       Validation: both READMEs explain how to add the two files, that an existing `lint.toml` block must be removed first, the resulting style with one before and after example, the left-out rules and why, and that `init` and `doctor` do not manage these files yet; for an existing Prettier config they say that Bun skips TOML files without an error, and for an ESLint setup which rules to turn off; `AGENTS.md` describes the new files.
       Method: follow the README steps in an empty project with the packed archive, then `bun run lint` and `bun run test` at the root
 
@@ -80,8 +80,8 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
 
 ### Automated Tests
 
-- [ ] `cd packages/bun-lint-config && bun run test` passes on Bun 1.5.0 (AC-001 to AC-008)
-- [ ] `bun run lint` and `bun run test` pass at the root
+- [x] `cd packages/bun-lint-config && bun run test` passes on Bun 1.5.0 (AC-001 to AC-008)
+- [x] `bun run lint` and `bun run test` pass at the root
 
 ### Observable Outcomes
 
@@ -92,6 +92,10 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
 - [x] (2026-12-26 07:18 KST) T001 `fmt.toml` and `lint-fmt.toml`
       Evidence: `bun run test` on Bun 1.5.0 → 36 pass, 0 fail; `lint.toml`, `eslint-config`, and `prettier-config` have no diff; `bun pm pack --dry-run` lists both files. On copies of 1,008 source files (843 of them TSX from installed packages), a second lint fix after `bun fmt` changed 0 files with `lint-fmt.toml` and 82 with `lint.toml`, so the STOP condition did not apply
       Also changed: `eslint.config.ts` ignores the generated `lint-fmt.toml`, as it does `lint.toml`
+- [x] (2026-12-26 07:22 KST) T002 #59 findings checked on Bun 1.5.0
+      Evidence: on copies of the repository, `bun fmt` with `fmt.toml` rewrote 70 of 90 linted files and ESLint then reported 520 problems, 434 of them from the five families; TOML next to a Prettier config is still skipped; 108 Markdown files match Prettier 3.9.10 byte for byte without `sortImports`; 141 formatted TSX files give 93 `style/jsx-*` reports
+- [x] (2026-12-26 07:22 KST) T003 READMEs and `AGENTS.md`
+      Evidence: the README steps work in an empty project with the packed archive, and a second `[lint]` table fails with "Cannot redefine table", as documented; `bun run lint` → exit 0; `bun run test` → 6 of 6 tasks, 815 pass, 0 fail
 
 ## Decision Log
 
@@ -99,4 +103,11 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
   Rationale: the closest `bun fmt` gets to the current style, and no change for existing `lint.toml` users
   Date/Author: 2026-12-26 / user
 
+- Decision: run the three tasks in the main session instead of one subagent per task
+  Rationale: small tasks that build on the same measurements
+  Date/Author: 2026-12-26 / agent
+
 ## Surprises & Discoveries
+
+- `sortImports` also sorts named imports, in a different order than `perfectionist/sort-named-imports`. A project that keeps ESLint must turn off both that rule and `perfectionist/sort-imports`; with only the second one off, 2 of 141 TSX files kept changing
+- `sortImports` puts a blank line between import groups, also in Markdown code blocks. This is the only difference from Prettier's Markdown output

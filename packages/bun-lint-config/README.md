@@ -4,8 +4,16 @@ English | [한국어](./README.ko.md)
 
 The rules of [`@pleaseai/eslint-config`](../eslint-config) that
 [`bun lint`](https://bun.com/docs/lint) runs natively, as the `[lint]` tables
-of a `bunfig.toml`. The package ships one file, `lint.toml`, generated from
-the ESLint config; nothing in it is written by hand.
+of a `bunfig.toml`. The package ships three files:
+
+| File            | Tables   | Use it                                                           |
+| --------------- | -------- | ---------------------------------------------------------------- |
+| `lint.toml`     | `[lint]` | to lint without `bun fmt`                                        |
+| `lint-fmt.toml` | `[lint]` | instead of `lint.toml`, in a project that formats with `bun fmt` |
+| `fmt.toml`      | `[fmt]`  | together with `lint-fmt.toml`, as the settings of `bun fmt`      |
+
+`lint.toml` and `lint-fmt.toml` are generated from the ESLint config; nothing
+in them is written by hand.
 
 `bun lint` needs Bun 1.5.0 or later. bunfig.toml has no `extends`,
 so the tables are copied into your project's `bunfig.toml`.
@@ -31,7 +39,7 @@ What is left out:
   stylistic (`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`,
   `unused-imports`, `eslint-comments`, `command`, and `e18e`;
 - JSON, YAML, TOML, and Markdown, which `bun lint` does not lint;
-- formatting. This package configures `[lint]` only, not `[fmt]`.
+- formatting, which `bun fmt` does. See [Formatting with `bun fmt`](#formatting-with-bun-fmt).
 
 An `off` setting is written only where it turns off a rule that is on by
 default in Bun or that an earlier table turns on.
@@ -124,17 +132,118 @@ rest of your bunfig settings are not read.
   `bun lint` reads that config and applies the `[lint]` keys on top of it, so
   pick one of the two.
 
+## Formatting with `bun fmt`
+
+Copy both files into `bunfig.toml`:
+
+```bash
+bun add -D @pleaseai/bun-lint-config
+cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
+bun lint --no-script --fix
+bun fmt --no-script
+```
+
+If `bunfig.toml` already has the `lint.toml` tables or a `[fmt]` table, remove
+them first, including the block that `please-style init` wrote: TOML does not
+allow the same table twice. `please-style init` and `doctor` do not manage
+these two files yet. `init` leaves a `bunfig.toml` with your own `[lint]`
+tables unchanged, and `doctor` reports its block as missing.
+
+### The style
+
+`bun fmt` follows Prettier. `fmt.toml` sets the options closest to
+`@pleaseai/eslint-config`: 2 spaces, single quotes, no semicolons, lines up to
+120 characters, no parentheses around a single arrow function parameter, and
+sorted imports. The rest is Prettier's style and cannot be changed, so expect a
+large first change in a project that used the ESLint config:
+
+```ts
+import { join } from 'node:path'
+// Before: @pleaseai/eslint-config
+import { load } from './load'
+
+export function read(name: string, options: { strict: boolean, trim: boolean }) {
+  const path = join('data', name)
+  if (options.strict) {
+    return load(path)
+  }
+  else {
+    return load(path, 'Can\'t read')
+  }
+}
+```
+
+```ts
+// After: bun fmt with fmt.toml
+import { join } from 'node:path'
+
+import { load } from './load'
+
+export function read(name: string, options: { strict: boolean, trim: boolean }) {
+  const path = join('data', name)
+  if (options.strict) {
+    return load(path)
+  }
+  else {
+    return load(path, 'Can\'t read')
+  }
+}
+```
+
+### Rules left out of `lint-fmt.toml`
+
+With `lint.toml`, `bun lint --fix` and `bun fmt` can keep undoing each other.
+`lint-fmt.toml` is `lint.toml` without these rules
+(`src/formatter-rules.ts` has the reason for each):
+
+- `react/jsx-one-expression-per-line` and `unicorn/number-literal-case`
+  contradict the formatter: it fills lines with text and elements, and prints
+  `0xabcdef` in lowercase
+- `react/jsx-closing-bracket-location`, `closing-tag-location`,
+  `curly-newline`, `curly-spacing`, `equals-spacing`, `first-prop-new-line`,
+  `indent-props`, `max-props-per-line`, and `tag-spacing` only check layout
+  that the formatter decides
+
+`curly` stays on. Its fix can add braces that `bun fmt` then lays out, so run
+`bun lint --fix` before `bun fmt`.
+
+### With an existing Prettier config
+
+`[fmt]` wins over a Prettier config for the JS and TS style, but Bun does not
+format TOML files while a Prettier config is present, and it skips them
+without an error. Delete the Prettier config, or the `prettier` key in
+`package.json`, once you use `fmt.toml`.
+
+### With an existing ESLint setup
+
+To replace ESLint, delete `eslint.config.*` and use both files as above.
+
+To keep ESLint and only format with `bun fmt`, copy `fmt.toml` alone and turn
+off the ESLint rules that would undo it. `stylistic: false` also turns `curly`
+off, so turn it back on:
+
+```js
+export default pleaseai({
+  stylistic: false,
+  rules: {
+    'curly': ['error', 'all'],
+    'perfectionist/sort-imports': 'off',
+    'perfectionist/sort-named-imports': 'off',
+  },
+})
+```
+
 ## Regenerating
 
-`lint.toml` is generated from two inputs: `@pleaseai/eslint-config` and
+`lint.toml` and `lint-fmt.toml` are generated from two inputs: `@pleaseai/eslint-config` and
 `builtin-rules.json`, a committed snapshot of the rules Bun runs natively. A
-test fails when `lint.toml` is out of date with either of them.
+test fails when one of the files is out of date with either of them.
 
 ```bash
 # Refresh the snapshot with the Bun on PATH. Set BUN_LINT_BIN to use another
 # Bun build (1.5.0 or later).
 bun run update-rules
-# Regenerate lint.toml.
+# Regenerate lint.toml and lint-fmt.toml.
 bun run generate
 ```
 
