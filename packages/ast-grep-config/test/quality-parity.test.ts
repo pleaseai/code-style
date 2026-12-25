@@ -20,7 +20,7 @@ const COLLECT = fileURLToPath(new URL('./test-utils/collect-upstream-cases.ts', 
 
 // The upstream test files run on import, so a separate process collects their cases.
 const collected = spawnSync(process.execPath, [COLLECT], { encoding: 'utf-8' })
-if (collected.status !== 0) {
+if ((collected.error !== null && collected.error !== undefined) || collected.status !== 0) {
   throw new Error(`collecting the upstream cases failed: ${collected.error?.message ?? collected.stderr}`)
 }
 const cases = new Map(Object.entries(JSON.parse(collected.stdout) as Record<string, string[]>))
@@ -71,7 +71,7 @@ function ruleFile(rule: string, { dir, prefix }: Language): string {
 function knownGaps(rule: string): string[] {
   const guide = readFileSync(join(QUALITY, `${rule}.md`), 'utf-8')
   const section = guide.split(/^## Known gaps$/m)[1]?.split(/^## /m)[0] ?? ''
-  return [...section.matchAll(/^```txt\n([\s\S]*?)^```$/gm)].flatMap(m => m[1]!.trim().split('\n'))
+  return [...section.matchAll(/^```txt\n(?<cases>[\s\S]*?)^```$/gm)].flatMap(m => m.groups!.cases!.trim().split('\n'))
 }
 
 /** Items of `left` that `right` does not have, counting duplicates. */
