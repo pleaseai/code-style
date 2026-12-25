@@ -28,8 +28,8 @@ I also ran both tools on two sets of real files:
 
 | Files                                              | ESLint reports | Found  | Missed | Reported although ESLint accepts it |
 | -------------------------------------------------- | -------------- | ------ | ------ | ----------------------------------- |
-| 13,261 TypeScript sources from other projects      | 39,686         | 38,009 | 1,677  | 0                                   |
-| 25,831 files from this repository and its packages | 3,835          | 3,755  | 80     | 0                                   |
+| 13,261 TypeScript sources from other projects      | 39,686         | 37,991 | 1,695  | 0                                   |
+| 25,831 files from this repository and its packages | 3,835          | 3,754  | 81     | 0                                   |
 
 The zeros are the state after code review. Earlier versions had false positives and crashed on very large union types; the review and these comparisons found them, and they are fixed.
 
