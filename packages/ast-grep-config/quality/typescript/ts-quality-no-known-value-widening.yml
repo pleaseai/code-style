@@ -12,69 +12,97 @@ note: >-
   type.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-known-value-widening.md
 utils:
-  # tree-sitter reads `<T>new A().b` as `(<T>new A()).b`.
-  postfix-misparsed:
-    all:
-      - any:
-          - inside:
-              kind: member_expression
-              field: object
-          - inside:
-              kind: subscript_expression
-              field: object
-      - kind: type_assertion
-  # tree-sitter reads `await x as T` as `await (x as T)`, though it means
-  # `(await x) as T`; the right side of `**` is the same.
-  taken-operand:
-    any:
-      - inside:
-          kind: await_expression
-          stopBy:
-            not:
-              any:
-                - kind: as_expression
-                - kind: satisfies_expression
-                # `await x as A.B` parses as a member of `await (x as A)`.
-                - kind: member_expression
-                - kind: subscript_expression
-      - inside:
-          kind: binary_expression
-          field: right
-          has:
-            field: operator
-            regex: ^\*\*$
-          stopBy:
-            not:
-              any:
-                - kind: as_expression
-                - kind: satisfies_expression
-                # `await x as A.B` parses as a member of `await (x as A)`.
-                - kind: member_expression
-                - kind: subscript_expression
-  # `a ?? x as T` parses as `(a ?? x) as T`, though only `x` is asserted.
+  # `??` and the like bind less tightly than `as`, but tree-sitter reads
+  # `a ?? x as T` as `(a ?? x) as T`.
   loose-binary:
     kind: binary_expression
     has:
       field: operator
-      regex: ^(\?\?|\|\||&&|===?|!==?|&|\||\^)$
-  # The binary expression tree-sitter gave to `as`, and the ones to its right.
-  loose-top:
+      regex: ^(\?\?|\|\||&&|===?|!==?)$
+  # The operand `as` really applies to.
+  loose-operand:
+    inside:
+      field: right
+      matches: loose-binary
+      inside:
+        kind: as_expression
+  # `a ?? (x) as T` asserts the parentheses, so what is inside them is asserted too.
+  under-assertion:
+    kind: binary_expression
     all:
-      - matches: loose-binary
+      - has:
+          field: operator
+          regex: ^(\?\?|\|\||&&|===?|!==?|&|\||\^)$
       - any:
           - inside:
               kind: as_expression
           - inside:
               field: right
-              matches: loose-top
-  # The operand `as` really applies to.
-  loose-operand:
-    all:
-      - inside:
+              matches: under-assertion
+  asserted-right:
+    any:
+      - kind: parenthesized_expression
+        inside:
           field: right
-          matches: loose-top
-      - not:
-          matches: loose-binary
+          matches: under-assertion
+      # tree-sitter reads `<T>(x) < y` as `<T>((x) < y)`.
+      - {kind: parenthesized_expression, inside: {kind: binary_expression, field: left, inside: {kind: type_assertion}}}
+  # tree-sitter and TypeScript group operators differently. An outer assertion is
+  # read only where both agree on what surrounds it.
+  placed:
+    inside:
+      any:
+        - kind: variable_declarator
+        - kind: public_field_definition
+        - kind: assignment_expression
+        - kind: return_statement
+        - kind: throw_statement
+        - kind: yield_expression
+        - kind: expression_statement
+          not:
+            regex: ^\{
+        - kind: export_statement
+        - kind: arguments
+        - kind: array
+        - kind: pair
+        - kind: spread_element
+        - kind: template_substitution
+        # `{value}` in JSX.
+        - has:
+            regex: ^\{$
+        - kind: arrow_function
+        - kind: ternary_expression
+        - kind: parenthesized_expression
+        - kind: subscript_expression
+          not:
+            has:
+              field: object
+              any:
+                - kind: as_expression
+                - kind: type_assertion
+                - kind: await_expression
+        - kind: for_in_statement
+        - matches: loose-binary
+          not:
+            has:
+              field: right
+              any:
+                - kind: as_expression
+                - kind: type_assertion
+                - kind: await_expression
+  # What the parser builds from code TypeScript reads in another way: `as T!` is a
+  # type, and `<T>() => x` is a generic function.
+  misread:
+    any:
+      - kind: non_null_expression
+        has:
+          any:
+            - kind: as_expression
+            - kind: satisfies_expression
+            - kind: type_assertion
+      - {kind: type_assertion, has: {kind: arrow_function}}
+      - {kind: type_assertion, has: {kind: binary_expression}}
+      - {kind: arrow_function, inside: {kind: type_assertion}}
   # What can surround an expression without changing its value.
   wrapper:
     any:
@@ -167,6 +195,11 @@ utils:
           - kind: generator_function
           - kind: class
           - kind: new_expression
+            has:
+              field: constructor
+              any:
+                - kind: identifier
+                - kind: member_expression
           - kind: string
           - kind: template_string
           - kind: number
@@ -324,6 +357,9 @@ utils:
               matches: broad-type
       - inside:
           kind: return_statement
+          # A line break ends a `return`, which the parser does not see.
+          not:
+            regex: '^return([ \t]|/\*[^\n]*?\*/)*(//|[\n\r])'
           stopBy:
             not:
               kind: parenthesized_expression
@@ -341,10 +377,7 @@ utils:
             not:
               kind: parenthesized_expression
           all:
-            - not:
-                matches: taken-operand
-            - not:
-                matches: postfix-misparsed
+            - matches: placed
           any:
             - has:
                 nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
@@ -355,13 +388,17 @@ utils:
                   matches: broad-type
           not:
             inside:
-              matches: assertion
+              any:
+                - matches: assertion
+                - matches: asserted-right
               stopBy:
                 not:
                   kind: parenthesized_expression
+      # `a ?? x as T` asserts only `x`.
       - any:
           - matches: loose-operand
           - inside:
+              kind: parenthesized_expression
               matches: loose-operand
               stopBy:
                 not:
@@ -373,12 +410,11 @@ utils:
               any:
                 - matches: loose-binary
                 - kind: parenthesized_expression
+          matches: placed
           has:
             nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
             matches: broad-type
-          not:
-            inside:
-              matches: assertion
+
   widened-to-dictionary:
     any:
       - inside:
@@ -414,6 +450,9 @@ utils:
               matches: dictionary
       - inside:
           kind: return_statement
+          # A line break ends a `return`, which the parser does not see.
+          not:
+            regex: '^return([ \t]|/\*[^\n]*?\*/)*(//|[\n\r])'
           stopBy:
             not:
               kind: parenthesized_expression
@@ -431,10 +470,7 @@ utils:
             not:
               kind: parenthesized_expression
           all:
-            - not:
-                matches: taken-operand
-            - not:
-                matches: postfix-misparsed
+            - matches: placed
           any:
             - has:
                 nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
@@ -445,13 +481,17 @@ utils:
                   matches: dictionary
           not:
             inside:
-              matches: assertion
+              any:
+                - matches: assertion
+                - matches: asserted-right
               stopBy:
                 not:
                   kind: parenthesized_expression
+      # `a ?? x as T` asserts only `x`.
       - any:
           - matches: loose-operand
           - inside:
+              kind: parenthesized_expression
               matches: loose-operand
               stopBy:
                 not:
@@ -463,12 +503,11 @@ utils:
               any:
                 - matches: loose-binary
                 - kind: parenthesized_expression
+          matches: placed
           has:
             nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
             matches: dictionary
-          not:
-            inside:
-              matches: assertion
+
 rule:
   all:
     - matches: known-value
@@ -491,11 +530,22 @@ rule:
             stopBy:
               not:
                 kind: parenthesized_expression
+        - matches: loose-operand
         - inside:
-            matches: loose-top
+            kind: parenthesized_expression
+            matches: loose-operand
             stopBy:
               not:
                 kind: parenthesized_expression
+    # Next to a misread node, TypeScript sees another expression.
+    - not:
+        any:
+          - matches: misread
+          - has:
+              matches: misread
+              stopBy:
+                not:
+                  matches: wrapper
     - any:
         - matches: widened-to-broad-type
         # `{}` is how a dictionary that is filled later starts.
@@ -507,8 +557,26 @@ rule:
         any:
           - has:
               kind: ERROR
+          # An ancestor in the same statement with a syntax error as a child.
           - inside:
+              stopBy:
+                any:
+                  - kind: expression_statement
+                  - kind: lexical_declaration
+                  - kind: statement_block
               has:
                 kind: ERROR
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: expression_statement
+              regex: ^\{
+            - kind: new_expression
+              has:
+                field: constructor
+                any:
+                  - kind: non_null_expression
+                  - kind: ternary_expression
     - not:
         matches: misparsed-type

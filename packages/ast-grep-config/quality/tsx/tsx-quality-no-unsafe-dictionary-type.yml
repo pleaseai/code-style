@@ -12,6 +12,15 @@ note: >-
   until it is parsed.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-unsafe-dictionary-type.md
 utils:
+  # tree-sitter reads `new () => X | Y` as `(new () => X) | Y`.
+  mangled-group:
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: union_type
+            - kind: intersection_type
+      kind: constructor_type
   # A type name where it is declared.
   type-name:
     all:
@@ -63,7 +72,7 @@ utils:
       - has:
           field: type
           has:
-            regex: ^never$
+            regex: ^(\(\s*)*never(\s*\))*$
   any-type:
     any:
       - kind: predefined_type
@@ -72,6 +81,8 @@ utils:
         has:
           matches: any-type
       - kind: intersection_type
+        not:
+          matches: mangled-group
         has:
           # Nested members are searched, not recursed into: large unions overflow.
           stopBy:
@@ -100,6 +111,8 @@ utils:
           - has:
               matches: unsafe-type
       - kind: union_type
+        not:
+          matches: mangled-group
         has:
           # Nested members are searched, not recursed into: large unions overflow.
           stopBy:
@@ -110,20 +123,23 @@ utils:
                 kind: union_type
             - matches: unsafe-type
       - matches: any-type
-      - kind: intersection_type
-        not:
-          has:
-            stopBy:
-              not:
-                kind: intersection_type
-            nthChild: n
-            all:
-              - not:
-                  kind: intersection_type
-              - not:
-                  kind: comment
-              - not:
-                  matches: unsafe-type
+      - all:
+          - kind: intersection_type
+          - not:
+              matches: mangled-group
+          - not:
+              has:
+                stopBy:
+                  not:
+                    kind: intersection_type
+                nthChild: n
+                all:
+                  - not:
+                      kind: intersection_type
+                  - not:
+                      kind: comment
+                  - not:
+                      matches: unsafe-type
       - kind: generic_type
         all:
           - has:
@@ -267,6 +283,8 @@ utils:
           - has:
               matches: unsafe-value
       - kind: union_type
+        not:
+          matches: mangled-group
         has:
           # Nested members are searched, not recursed into: large unions overflow.
           stopBy:
@@ -277,20 +295,23 @@ utils:
                 kind: union_type
             - matches: unsafe-value
       - matches: any-type
-      - kind: intersection_type
-        not:
-          has:
-            stopBy:
-              not:
-                kind: intersection_type
-            nthChild: n
-            all:
-              - not:
-                  kind: intersection_type
-              - not:
-                  kind: comment
-              - not:
-                  matches: unsafe-value
+      - all:
+          - kind: intersection_type
+          - not:
+              matches: mangled-group
+          - not:
+              has:
+                stopBy:
+                  not:
+                    kind: intersection_type
+                nthChild: n
+                all:
+                  - not:
+                      kind: intersection_type
+                  - not:
+                      kind: comment
+                  - not:
+                      matches: unsafe-value
       - kind: generic_type
         all:
           - has:
@@ -360,7 +381,7 @@ utils:
               - kind: readonly_type
           - has:
               matches: unsafe-dictionary
-  # A type name that the file declares as an alias.
+  # A type name that the file declares as an alias or an interface.
   local-alias-name:
     kind: type_identifier
     pattern: $NAMED
@@ -368,7 +389,9 @@ utils:
       kind: program
       stopBy: end
       has:
-        kind: type_alias_declaration
+        any:
+          - kind: type_alias_declaration
+          - kind: interface_declaration
         has:
           field: name
           pattern: $NAMED
@@ -380,10 +403,18 @@ utils:
         has:
           field: name
           matches: local-alias-name
-  # The alias itself, or one member of a union or intersection.
+  # A value that may be unsafe: an alias, a wrapper, or a mixed group, alone or
+  # as a member of a union or intersection.
   maybe-alias:
     any:
       - matches: named-alias
+      - all:
+          - matches: wrapper-type
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: maybe-alias
       - all:
           - matches: type-group
           - has:
@@ -391,12 +422,18 @@ utils:
               stopBy:
                 not:
                   matches: type-group
-  type-group:
+  # A dictionary value can also be unsafe through a mixed group.
+  maybe-value:
     any:
-      - kind: union_type
-      - kind: intersection_type
-      - kind: parenthesized_type
-      - kind: readonly_type
+      - matches: maybe-alias
+      - matches: mixed-group
+      - all:
+          - matches: type-group
+          - has:
+              matches: mixed-group
+              stopBy:
+                not:
+                  matches: type-group
   maybe-unsafe-dictionary:
     any:
       - kind: object_type
@@ -405,7 +442,7 @@ utils:
           has:
             field: type
             has:
-              matches: maybe-alias
+              matches: maybe-value
       - kind: generic_type
         all:
           - has:
@@ -415,7 +452,7 @@ utils:
               field: type_arguments
               has:
                 nthChild: {position: 2, ofRule: {not: {kind: comment}}}
-                matches: maybe-alias
+                matches: maybe-value
       - kind: generic_type
         all:
           - has:
@@ -426,6 +463,56 @@ utils:
               has:
                 nthChild: {position: 1, ofRule: {not: {kind: comment}}}
                 matches: maybe-alias
+  # A union or intersection with a member that is more than a plain type or a
+  # dictionary: the outer dictionary may be unsafe through it.
+  mixed-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+    has:
+      stopBy:
+        not:
+          matches: type-group
+      nthChild: n
+      not:
+        any:
+          - kind: comment
+          - kind: literal_type
+          - kind: predefined_type
+            regex: ^(string|number|boolean|symbol|bigint|never)$
+          - kind: array_type
+          - kind: tuple_type
+          - kind: function_type
+          - matches: type-group
+          # A wrapper directly around a `Record` hides no alias.
+          - all:
+              - matches: wrapper-type
+              - has:
+                  field: type_arguments
+                  has:
+                    nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                    kind: generic_type
+                    has:
+                      field: name
+                      regex: ^Record$
+          - kind: generic_type
+            has:
+              field: name
+              regex: ^Record$
+          - kind: object_type
+            has:
+              kind: index_signature
+  type-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+      - kind: parenthesized_type
+      - kind: readonly_type
+  wrapper-type:
+    kind: generic_type
+    has:
+      field: name
+      regex: ^(Readonly|Partial|Required|NonNullable|Pick|Omit)$
   # A heritage clause names a base type: ESLint does not check it, only its arguments.
   heritage-type:
     inside:
@@ -471,6 +558,16 @@ rule:
           - kind: parenthesized_type
           - kind: readonly_type
           - matches: heritage-type
+          # `readonly` is only valid on arrays and tuples.
+          - inside:
+              kind: readonly_type
+              stopBy:
+                not:
+                  any:
+                    - kind: union_type
+                    - kind: intersection_type
+                    - kind: parenthesized_type
+                    - kind: conditional_type
           # Only the outermost dictionary is reported.
           - inside:
               matches: unsafe-dictionary
@@ -485,6 +582,17 @@ rule:
           - inside:
               matches: maybe-unsafe-dictionary
               stopBy: end
+          # With a wrapper name declared in the file, the outer type is unclear.
+          - all:
+              - inside:
+                  matches: wrapper-type
+                  stopBy: end
+              - inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    matches: local-wrapper
+                    stopBy: end
           # `infer U extends ...` is a constraint too.
           - inside:
               kind: infer_type
@@ -515,7 +623,15 @@ rule:
           - kind: class_body
       # `[k in string]: V` is not an index signature to ESLint.
       not:
-        has:
-          kind: mapped_type_clause
+        any:
+          - has:
+              kind: mapped_type_clause
+          # A comment can split a modifier from its index signature.
+          - follows:
+              kind: public_field_definition
+              regex: ^(static|readonly)$
+              stopBy:
+                not:
+                  kind: comment
     # A static index signature of a class.
     - matches: static-index

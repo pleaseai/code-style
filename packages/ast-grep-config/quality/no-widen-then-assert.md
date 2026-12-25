@@ -61,11 +61,13 @@ Any other declaration of the name in the file, in any scope, or a write to it,
 also turns the rule off for that name. ast-grep does not resolve scopes, and a
 missed finding is better than a report on correct code.
 
-Only the first declarator of a declaration can be the source of a later one in the
-same statement.
+The widened declaration and its use, or a source and the declaration that widens
+it, have to be in different statements.
 
 ```txt
 const erased: unknown = 1, value = erased as number;
+const value: unknown = {}, x = value as User;
+const source = {}, value: unknown = source; value as User;
 ```
 
 A file with a `for` header that declares with `using` is not checked at all. The
@@ -74,4 +76,11 @@ looks up.
 
 ```txt
 const value: unknown = {}; for (using item of items) {} value as User;
+```
+
+An assertion over another one, or a source without a literal, is not followed.
+
+```txt
+const value: User = {} as any; value as Admin;
+function f(input: User) { const value: unknown = input; return value as User }
 ```

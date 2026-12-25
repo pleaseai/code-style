@@ -74,3 +74,9 @@ looks up.
 ```txt
 for (using item of items) {} list.reduce(acc => Array.from(acc), []);
 ```
+
+A seed declared after the function that uses it is not followed.
+
+```txt
+const run = () => xs.reduce((a, x) => a.concat(x), seed); const seed = [];
+```

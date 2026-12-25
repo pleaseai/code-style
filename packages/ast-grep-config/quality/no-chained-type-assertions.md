@@ -48,3 +48,36 @@ a ** x as A as B;
 typeof await x as A as B;
 b + await x as A as B;
 ```
+
+The parser groups operators around assertions differently from TypeScript, so a
+chain is reported only when its operand is a name, a literal, a parenthesized
+expression, or an access or call on one of these, and the chain stands alone,
+for example as a value, an argument, or a returned value. After `??`, `||`,
+`&&`, or a comparison, the part right of the operator has to be such an operand.
+
+```txt
+a + x as A as B;
+a ?? <A>x as B;
+a ?? await x as A as B;
+a ?? b + c as A as B;
+a ?? b === x as A as B;
+await await x as A as B;
+x = a ?? <A><B>y;
+typeof 1 | <A>1 as B as C;
+await a as A as B as () => A!;
+new new Foo() as B as A;
+<const>x as A! as object;
+x as object as object! | 's' as A as B;
+{ a: 1 }`t` as unknown as A;
+<const>((x as A) as B) < y;
+```
+
+A `!` or `satisfies` right of `??`, `||`, or `&&` hides the chain.
+
+```txt
+const v = cached ?? map.get(key)! as unknown as User;
+const v = cached ?? map.get(key)!.x as unknown as User;
+left && value! as A as B;
+left && value satisfies Input as A as B;
+a ?? x satisfies A as B as C;
+```

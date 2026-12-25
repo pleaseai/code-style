@@ -12,6 +12,15 @@ note: >-
   value has after parsing.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-unknown-type-aliases.md
 utils:
+  # tree-sitter reads `new () => X | Y` as `(new () => X) | Y`.
+  mangled-group:
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: union_type
+            - kind: intersection_type
+      kind: constructor_type
   # A type name where it is declared.
   type-name:
     all:
@@ -57,6 +66,8 @@ utils:
         has:
           matches: broad-type
       - kind: union_type
+        not:
+          matches: mangled-group
         has:
           # Nested members are searched, not recursed into: large unions overflow.
           stopBy:
@@ -163,6 +174,8 @@ utils:
         has:
           matches: broad-or-alias
       - kind: union_type
+        not:
+          matches: mangled-group
         has:
           # Nested members are searched, not recursed into: large unions overflow.
           stopBy:

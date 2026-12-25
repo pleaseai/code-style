@@ -74,3 +74,13 @@ looks up.
 ```txt
 for (using item of items) {} [1].filter(f).map(g);
 ```
+
+An array declared after the function that uses it is not followed.
+
+```txt
+export function f() { return USERS.filter(a).map(b) } const USERS = [a];
+const run = () => rows.filter(active).map(project); const rows = []; run();
+```
+
+In JavaScript files, `await [a].map(g).filter(h)` is not reported, because the
+parser reads `await [a]` as an index access.

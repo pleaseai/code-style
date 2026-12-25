@@ -98,3 +98,42 @@ type U = unknown; type V = U; type A = { [k: string]: V; a: Record<string, unkno
 type Id<T> = T; type A = { [k: string]: Id<unknown>; a: Record<string, unknown> };
 type A = Record<string, any>; type B = Pick<A, keyof Record<string, any>>;
 ```
+
+A file that declares a wrapper name (`Readonly`, `Partial`, `Required`,
+`NonNullable`, `Pick`, or `Omit`) does not report a dictionary inside any of
+those wrappers.
+
+```txt
+import type { Omit } from './types'; export type A = Partial<Record<string, unknown>>;
+type Required<T> = T; function f(x: Readonly<Record<string, unknown>>) {}
+class Pick {} type A = Readonly<Record<string, unknown>>;
+function g() { interface Readonly<T> {} } type A = Readonly<Record<string, any>>;
+```
+
+A dictionary in a union or intersection inside another one is not reported when
+another member is more than a plain type, because the outer dictionary may be
+the one ESLint reports.
+
+```txt
+interface E<T> {} type A = Record<string, E<string> | Record<string, any>>;
+type A = Record<string, (Readonly<any> & string) | Record<string, any>>;
+type U = unknown; type V = U; type A = Record<string, Readonly<V> | Record<string, any>>;
+```
+
+A static index signature with a template key is not read.
+
+```txt
+class C { static [k: `x-${string}`]: unknown }
+```
+
+`Readonly` of an alias, an alias of an alias, and an alias inside an intersection
+are not followed.
+
+```txt
+type Source = Record<string, unknown>; type A = Readonly<Source>;
+type U = unknown; type V = U; type A = Record<string, V>;
+type U = any; type A = Record<string, U & string>;
+```
+
+An index signature is not reported when a line break after a comment separates it
+from its `static` or `readonly` modifier.

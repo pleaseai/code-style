@@ -68,7 +68,7 @@ utils:
   # what follows, so a file with one is not checked.
   using-loop-file:
     kind: program
-    regex: '\bfor(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)?using(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+[\p{ID_Start}$_\\{\[]'
+    regex: '\bfor(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+)?using(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+[\p{ID_Start}$_\\{\[]'
   using-assignment:
     kind: assignment_expression
     has:
@@ -93,6 +93,8 @@ utils:
           - kind: shorthand_property_identifier_pattern
           - kind: property_identifier
           - kind: type_identifier
+          # A quoted enum member.
+          - kind: string_fragment
       - any:
           # Only the local name of `a as b` is declared.
           - inside:
@@ -178,6 +180,15 @@ utils:
           - inside:
               kind: enum_assignment
               field: name
+          - inside:
+              kind: string
+              inside:
+                kind: enum_body
+          - inside:
+              kind: string
+              inside:
+                kind: enum_assignment
+                field: name
   assertion:
     any:
       - kind: as_expression
@@ -217,6 +228,12 @@ utils:
           - kind: generator_function
           - kind: class
           - kind: new_expression
+            # tree-sitter loses the outer `new` of `new new X() as T`.
+            has:
+              field: constructor
+              any:
+                - kind: identifier
+                - kind: member_expression
           - kind: string
           - kind: template_string
           - kind: number
@@ -406,6 +423,12 @@ utils:
     # A cheap text test: the declaration has to say `unknown` or `any`.
     regex: 'unknown|any'
     all:
+      # The parser may have cut the value short.
+      - not:
+          inside:
+            kind: lexical_declaration
+            has:
+              kind: ERROR
       - has:
           field: name
           kind: identifier

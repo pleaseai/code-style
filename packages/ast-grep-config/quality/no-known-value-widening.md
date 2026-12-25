@@ -77,3 +77,20 @@ function isString(value: unknown): value is string { return true; } function che
 const isString = (value: unknown): value is string => true; const known: string = getValue(); isString(known);
 type User = { readonly id: string }; function isUser(value: unknown): value is User { return true; } function parse(): User { return { id: 'known' }; } const user = parse(); isUser(user);
 ```
+
+The parser groups operators around assertions differently from TypeScript, so an
+assertion is read only where it stands alone, for example as a value, an
+argument, or a returned value. These are missed too.
+
+```txt
+/r/ as { a: 1 }! as unknown;
+const out = ok && 1! as unknown;
+async function f() { const v = await (1 as unknown) as T; }
+const x = a ?? 1 as T as unknown;
+```
+
+An `accessor` field is not checked.
+
+```txt
+class A { static accessor a: object = {} }
+```

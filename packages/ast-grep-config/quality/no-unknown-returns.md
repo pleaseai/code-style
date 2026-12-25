@@ -65,3 +65,12 @@ A local `Promise` anywhere in the file turns the `Promise` check off.
 ```txt
 import { a as Promise } from 'x'; function f(): Promise<unknown> {}
 ```
+
+The parser reads `new () => X | unknown` as a union with a constructor type, so
+`unknown` after the first member is missed, and so is a parenthesized first member.
+
+```txt
+function f(): new () => X | unknown {}
+type Factory = new () => string | unknown;
+type F = new () => (unknown | A) | B;
+```
