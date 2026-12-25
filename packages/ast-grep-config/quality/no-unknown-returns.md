@@ -48,10 +48,12 @@ type Identity<T> = T; function load(): Identity<unknown> { return input; }
 type Identity<T> = T; type Wrapped<T> = Promise<Identity<T>>; function load(): Wrapped<unknown> { return promise; }
 ```
 
-An `infer` type with the same name as the alias turns the alias check off.
+Any other declaration of the alias name in the file, in any scope, turns the
+alias check off for that name.
 
 ```txt
 type Item = unknown; type Fallback<Input> = Input extends infer Item ? string : () => Item;
+type Item = unknown; function f(): Item {} function g() { type Item = string }
 ```
 
 An alias of an alias is not followed.

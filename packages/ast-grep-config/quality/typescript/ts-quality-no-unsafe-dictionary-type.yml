@@ -152,7 +152,7 @@ utils:
                 matches: unsafe-type
           - not:
               inside:
-                kind: program
+                any: [{kind: program}, {kind: ERROR}]
                 stopBy: end
                 has:
                   matches: local-wrapper
@@ -245,7 +245,7 @@ utils:
                         - matches: ambient-broad-declaration
       - not:
           inside:
-            kind: program
+            any: [{kind: program}, {kind: ERROR}]
             stopBy: end
             has:
               matches: type-declaration
@@ -256,7 +256,7 @@ utils:
       # Two declarations of the name in one scope are ambiguous.
       - not:
           inside:
-            kind: program
+            any: [{kind: program}, {kind: ERROR}]
             stopBy: end
             has:
               matches: broad-statement
@@ -324,7 +324,7 @@ utils:
                 matches: unsafe-value
           - not:
               inside:
-                kind: program
+                any: [{kind: program}, {kind: ERROR}]
                 stopBy: end
                 has:
                   matches: local-wrapper
@@ -353,7 +353,7 @@ utils:
                 matches: unsafe-value
           - not:
               inside:
-                kind: program
+                any: [{kind: program}, {kind: ERROR}]
                 stopBy: end
                 has:
                   matches: local-record
@@ -370,7 +370,7 @@ utils:
                 matches: unsafe-dictionary
           - not:
               inside:
-                kind: program
+                any: [{kind: program}, {kind: ERROR}]
                 stopBy: end
                 has:
                   matches: local-wrapper
@@ -386,7 +386,7 @@ utils:
     kind: type_identifier
     pattern: $NAMED
     inside:
-      kind: program
+      any: [{kind: program}, {kind: ERROR}]
       stopBy: end
       has:
         any:
@@ -588,7 +588,7 @@ rule:
                   matches: wrapper-type
                   stopBy: end
               - inside:
-                  kind: program
+                  any: [{kind: program}, {kind: ERROR}]
                   stopBy: end
                   has:
                     matches: local-wrapper
@@ -610,7 +610,7 @@ rule:
                 field: name
                 pattern: $GENERIC
               inside:
-                kind: program
+                any: [{kind: program}, {kind: ERROR}]
                 stopBy: end
                 has:
                   matches: type-name-declaration

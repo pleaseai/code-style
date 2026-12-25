@@ -54,6 +54,12 @@ utils:
         - kind: variable_declarator
         - kind: public_field_definition
         - kind: assignment_expression
+        - kind: augmented_assignment_expression
+        - kind: required_parameter
+        - kind: optional_parameter
+        - kind: assignment_pattern
+        - kind: object_assignment_pattern
+        - kind: computed_property_name
         - kind: return_statement
         - kind: throw_statement
         - kind: yield_expression
@@ -191,6 +197,15 @@ utils:
               any:
                 - kind: identifier
                 - kind: member_expression
+                - kind: class
+                - kind: parenthesized_expression
+            # A comparison can parse as broken type arguments.
+            not:
+              has:
+                kind: type_arguments
+                has:
+                  kind: ERROR
+                  stopBy: end
           - kind: string
           - kind: template_string
           - kind: number
@@ -251,7 +266,7 @@ utils:
                 matches: broad-key
           - not:
               inside:
-                kind: program
+                any: [{kind: program}, {kind: ERROR}]
                 stopBy: end
                 has:
                   matches: local-record
@@ -268,7 +283,7 @@ utils:
                 matches: dictionary
           - not:
               inside:
-                kind: program
+                any: [{kind: program}, {kind: ERROR}]
                 stopBy: end
                 has:
                   matches: local-wrapper
@@ -302,7 +317,7 @@ utils:
                 matches: broad-type
           - not:
               inside:
-                kind: program
+                any: [{kind: program}, {kind: ERROR}]
                 stopBy: end
                 has:
                   matches: local-wrapper
@@ -313,6 +328,10 @@ utils:
               - kind: readonly_type
           - has:
               matches: broad-type
+  # A line break ends a `return`, which the parser does not see, also when a
+  # comment holds the break.
+  broken-return:
+    regex: '^return([^\S\n\r\x{2028}\x{2029}]|\x{FEFF}|/\*([^*\n\r\x{2028}\x{2029}]|\*+[^*/\n\r\x{2028}\x{2029}])*\*+/)*(//|[\n\r\x{2028}\x{2029}]|/\*([^*\n\r\x{2028}\x{2029}]|\*+[^*/\n\r\x{2028}\x{2029}])*\**[\n\r\x{2028}\x{2029}])'
   widened-to-broad-type:
     any:
       - inside:
@@ -348,9 +367,8 @@ utils:
               matches: broad-type
       - inside:
           kind: return_statement
-          # A line break ends a `return`, which the parser does not see.
           not:
-            regex: '^return([ \t]|/\*[^\n]*?\*/)*(//|[\n\r])'
+            matches: broken-return
           stopBy:
             not:
               kind: parenthesized_expression
@@ -441,9 +459,8 @@ utils:
               matches: dictionary
       - inside:
           kind: return_statement
-          # A line break ends a `return`, which the parser does not see.
           not:
-            regex: '^return([ \t]|/\*[^\n]*?\*/)*(//|[\n\r])'
+            matches: broken-return
           stopBy:
             not:
               kind: parenthesized_expression

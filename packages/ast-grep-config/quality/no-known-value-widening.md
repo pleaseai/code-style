@@ -48,6 +48,12 @@ type Command = () => void; const startCommand = () => {}; type Open = { [key in 
 type Command = () => void; const startCommand = () => {}; type Open = Readonly<Record<string, Command>>; const source = { start: startCommand }; const commands: Open = source;
 ```
 
+A source variable with its own type annotation is not followed.
+
+```txt
+const s: Foo = { a: 1 }; const v: unknown = s; f(v as X);
+```
+
 Values assigned after the declaration are not checked.
 
 ```txt

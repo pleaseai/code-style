@@ -46,6 +46,8 @@ utils:
   operand:
     any:
       - kind: parenthesized_expression
+      # Brackets delimit the elements, whatever operators they hold.
+      - kind: array
       - any:
           - kind: identifier
           - kind: this
@@ -58,7 +60,6 @@ utils:
           - kind: template_string
           - kind: regex
           - kind: object
-          - kind: array
           - kind: class
           - kind: function_expression
           - kind: unary_expression

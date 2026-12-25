@@ -50,8 +50,10 @@ type A<T> = object; function f(value: A<string>) {}
 type A = object; type B = A; function f(value: B) {}
 ```
 
-An `infer` type with the same name as the alias turns the alias check off.
+Any other declaration of the alias name in the file, in any scope, turns the
+alias check off for that name.
 
 ```txt
 type Item = object; type Fallback<Input> = Input extends infer Item ? string : (value: Item) => void;
+type Item = object; function f(a: Item) {} function g<Item>(a: Item) {}
 ```

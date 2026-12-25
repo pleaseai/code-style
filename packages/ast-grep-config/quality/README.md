@@ -65,6 +65,10 @@ unicode escape (`const R\u0065flect = custom`) is not seen. For the same reason 
 method name written with parentheses or an escape (`Reflect[("get")]`,
 `[1][("filter")]`, `Reflect["g\x65t"]`) is not read.
 
+A name that stands in an assignment target or in a `for` head, other than in a
+member access or a computed key, counts as written, even where it is only read.
+The same holds next to a syntax the parser cannot read.
+
 The parser reads many `for (using name ...)` headers wrongly, in ways that depend
 on the loop body and the code around it. The rules that look up a value name skip a
 file with such a header, even one in a comment or a string.
@@ -107,6 +111,10 @@ whatever order you write them. Only the items of an `all:` list run in the liste
 order. So put the cheap check first in an `all:` list, above all in a helper that
 matches itself. Finding a parent is slow in very long literals, so check the position
 once before the detailed `inside` checks.
+
+The parser gives the whole file an `ERROR` root instead of `program` when it
+cannot read part of it, even when TypeScript can. A check that searches the whole
+file has to accept both kinds.
 
 Do not let a helper recurse once per union member or chained call: the stack
 overflows and the whole scan aborts. Search the nested nodes with `has` and a

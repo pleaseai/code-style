@@ -38,6 +38,12 @@ const user: User = { id: 'a' }
 ESLint reports the code below and this rule does not. Every case is checked by a
 test.
 
+A source variable with its own type annotation is not followed.
+
+```txt
+const s: Foo = { a: 1 }; const v: unknown = s; f(v as X);
+```
+
 Only `unknown` and `any` count as broad for the declaration, not `object`.
 
 ```txt

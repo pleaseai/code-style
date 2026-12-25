@@ -45,6 +45,13 @@ type Identity<T> = T; type Payload = Identity<unknown>;
 type Identity<T> = T; type Wrapped<T> = Identity<T>; type Payload = Wrapped<unknown>;
 ```
 
+Any other declaration of the alias name in the file, in any scope, turns the
+alias check off for that name.
+
+```txt
+type P = unknown; type Q = P; function g<P>(x: P) {}
+```
+
 An alias of an alias is not followed.
 
 ```txt

@@ -146,7 +146,7 @@ utils:
                         - matches: ambient-broad-declaration
       - not:
           inside:
-            kind: program
+            any: [{kind: program}, {kind: ERROR}]
             stopBy: end
             has:
               matches: type-declaration
@@ -157,7 +157,7 @@ utils:
       # Two declarations of the name in one scope are ambiguous.
       - not:
           inside:
-            kind: program
+            any: [{kind: program}, {kind: ERROR}]
             stopBy: end
             has:
               matches: broad-statement

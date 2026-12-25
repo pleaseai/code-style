@@ -13,7 +13,7 @@ utils:
   # tree-sitter misreads many `for (using a ...)` headers, in ways that depend on
   # what follows, so a file with one is not checked.
   using-loop-file:
-    kind: program
+    any: [{kind: program}, {kind: ERROR}]
     regex: '\bfor(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+)?using(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+[\p{ID_Start}$_\\{\[]'
   using-assignment:
     kind: assignment_expression
@@ -192,7 +192,7 @@ rule:
     # ast-grep does not resolve scopes, so the call could be on the local binding.
     - not:
         inside:
-          kind: program
+          any: [{kind: program}, {kind: ERROR}]
           stopBy: end
           # Skips the search when a dot follows every `Reflect` in the file.
           regex: '\bReflect\b\s*([^.\s]|$)'

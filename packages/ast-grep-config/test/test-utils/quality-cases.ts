@@ -97,6 +97,8 @@ export const EXTRA_CASES = new Map(Object.entries({
     'const id = item[`${type}Id` as keyof SoD] as unknown as string;',
     'function f(a = [] as unknown as T) {}',
     'await (new Foo() as unknown) as const as const;',
+    'const x = [a as B, c as D] as unknown as [E, F];',
+    'const x = [await a] as unknown as C;',
   ],
   'no-conditional-empty-object-spread': [
     'const result = { ...((c ? ({}) : { value })) };',
@@ -176,6 +178,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'enum E { \'Reflect\' = 1, B = Reflect.get(o, k) }',
     'enum E { \'Reflect\', B = Reflect.get(o, k) }',
     'for //c (using Reflect of items)\u2028Reflect.get(a, b);',
+    'for ({ z: [...(y)] } in y) {}\nconst Reflect = custom; Reflect.get(a, b);',
   ],
   'no-object-parameters': [
     'type Pair = [a: object, b?: object];',
@@ -210,6 +213,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'switch (key) { case 0: type T = object } function f(x: T) {}',
     'switch (key as T) { case 0: type T = object }',
     'function f(c: new () => X | object) {}',
+    'type Item = object; function f(a: Item) {} function g<Item>(a: Item) {}',
   ],
   'no-unknown-returns': [
     'function f(value: unknown): value is string { return true }',
@@ -255,6 +259,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'function f(): new () => X | unknown {}',
     'type Factory = new () => string | unknown;',
     'type F = new () => (unknown | A) | B;',
+    'type Item = unknown; function f(): Item {} function g() { type Item = string }',
   ],
   'no-unknown-type-aliases': [
     'export type A = (unknown);',
@@ -279,6 +284,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'switch (key) { case 0: type T = unknown } type U = T;',
     'switch (key as T) { case 0: type T = unknown }',
     'type A = new () => X | unknown;',
+    'type P = unknown; type Q = P; function g<P>(x: P) {}',
   ],
   'no-array-filter-map': [
     'export const users = [a]; export const emails = users.filter(active).map(email);',
@@ -357,6 +363,11 @@ export const EXTRA_CASES = new Map(Object.entries({
     'const users = [a]; enum E { \'users\' = 1, B = users.filter(a).map(b) }',
     'export function f() { return USERS.filter(a).map(b) } const USERS = [a];',
     'const run = () => rows.filter(active).map(project); const rows = []; run();',
+    'export {}; let values: number[] = []; [...(values)] = [1]; values.filter(Boolean).map(String);',
+    'const users = []; for ({ z: (users) } of y) {} users.filter(a).map(b);',
+    'const users = []; ([a, (users)] = y); users.filter(a).map(b);',
+    'export function f(rows: number[]) { return { [rows.filter(Boolean).map(String).join(\',\')]() {} }; }',
+    'const users = [1]; users[0] = 2; x[users] = 3; users.filter(a).map(b);',
   ],
   'no-reduce-accumulator-copy': [
     'items.reduce((acc, item) => Object.assign({}, item), {});',
@@ -422,6 +433,9 @@ export const EXTRA_CASES = new Map(Object.entries({
     'for (using item of items) {} list.reduce(acc => Array.from(acc), []);',
     'enum E { \'Object\' = 1, B = x.reduce(acc => Object.assign({}, acc), {}) }',
     'const run = () => xs.reduce((a, x) => a.concat(x), seed); const seed = [];',
+    'const seed = []; [...(seed)] = [1]; xs.reduce((acc, i) => acc.concat(i), seed);',
+    'export function f(rows: number[]) { return { [[1].reduce((acc, i) => acc.concat(i), rows).join(\',\')]() {} }; }',
+    'const users = [];\nfor ({ z: [...(users)] } in y) {}\nf(class { [users.reduce(function (acc, i) { return { ...acc } }, {})]() { [1].reduce((acc, i) => acc.concat(i), users) } });',
   ],
   'no-unsafe-dictionary-type': [
     'interface E {} function f() { interface E { a: 1 } } type A = Record<string, E>;',
@@ -622,6 +636,15 @@ export const EXTRA_CASES = new Map(Object.entries({
     'const x = a ?? 1 as T as unknown;',
     'class A { static accessor a: object = {} }',
     'function f(): object { return\n-1 }',
+    'function f(opts = {} as { a?: string }) {}',
+    'const f = ({ a = {} as { b?: string } }) => a;',
+    'x ??= {} as { a?: string };',
+    'export const model: unknown = new class { id = 1 };',
+    'export const createdAt: unknown = new (Date)();',
+    'function read(): unknown {\n  return /* TODO: x\n  */ ({ id: 42 });\n}',
+    'function read(): unknown { return /* a */ /* b\u2028 */ ({ id: 42 }); }',
+    'const v: unknown = new (f).y < a satisfies A.B;',
+    'const s: Foo = { a: 1 }; const v: unknown = s; f(v as X);',
   ],
   'no-widen-then-assert': [
     'const source = {}; { const value: unknown = source; f(value as User); }',
@@ -700,6 +723,9 @@ export const EXTRA_CASES = new Map(Object.entries({
     'function f(input: User) { const value: unknown = input; return value as User }',
     'const value: unknown = {}, x = value as User;',
     'const source = {}, value: unknown = source; value as User;',
+    'const label: unknown = \'run\'; export const commands = { [label as string]() {} };',
+    'const s: Foo = { a: 1 }; const v: unknown = s; f(v as X);',
+    'const value: unknown = 1; { { value as T; } const value: unknown = /r/; }',
   ],
   'no-reflect-apply': [
     'Reflect[\'apply\\x41\'](target, self, args);',

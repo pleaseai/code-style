@@ -15,7 +15,7 @@ utils:
   # tree-sitter misreads many `for (using a ...)` headers, in ways that depend on
   # what follows, so a file with one is not checked.
   using-loop-file:
-    kind: program
+    any: [{kind: program}, {kind: ERROR}]
     regex: '\bfor(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+)?using(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+[\p{ID_Start}$_\\{\[]'
   using-assignment:
     kind: assignment_expression
@@ -298,58 +298,69 @@ utils:
       - kind: pair_pattern
       - kind: assignment_pattern
       - kind: object_assignment_pattern
-  # A name an assignment writes to.
+  # Where the walk from a name to the assignment around it ends. The object and the
+  # index of a member access are only read.
+  target-end:
+    any:
+      - kind: member_expression
+      - kind: subscript_expression
+      - kind: computed_property_name
+      - kind: arguments
+      - kind: assignment_expression
+      - kind: augmented_assignment_expression
+      - kind: for_in_statement
+      - kind: statement_block
+      - kind: expression_statement
+      - kind: lexical_declaration
+      - kind: variable_declaration
+  # A name an assignment may write to: anywhere in its target. Counting too much
+  # only misses reports.
   written:
     all:
-      - kind: identifier
+      - any:
+          - kind: identifier
+          - kind: shorthand_property_identifier
       - any:
           - inside:
-              kind: assignment_expression
+              any:
+                - kind: assignment_expression
+                - kind: augmented_assignment_expression
+                - kind: for_in_statement
               field: left
               stopBy:
-                not:
-                  matches: target-part
+                matches: target-end
+          # The parser reads some `for (pattern in value)` heads as an error.
           - inside:
-              kind: augmented_assignment_expression
+              kind: binary_expression
               field: left
+              has:
+                field: operator
+                regex: ^in$
+              inside:
+                kind: ERROR
               stopBy:
-                not:
-                  matches: target-part
-          - inside:
-              kind: for_in_statement
-              field: left
-              stopBy:
-                not:
-                  matches: target-part
+                matches: target-end
           - inside:
               kind: update_expression
               field: argument
               stopBy:
                 not:
                   matches: target-part
-          # In JavaScript it can also read `[...(name)] = value` as an array and an error.
+          # Or the error holds the whole target and what follows it.
           - inside:
-              kind: array
-              inside:
-                kind: expression_statement
-                has:
-                  kind: ERROR
+              kind: ERROR
+              has:
+                regex: ^(=|of|in)$
               stopBy:
-                not:
-                  matches: target-part
-          # tree-sitter reads `[(name)] = value` as an index access with an error.
+                matches: target-end
+          # A pattern with parentheses can parse as a value followed by an error that
+          # holds the `=`.
           - inside:
-              kind: parenthesized_expression
-              inside:
-                kind: array
-                inside:
-                  kind: subscript_expression
-                  field: object
-                  has:
-                    kind: ERROR
+              precedes:
+                kind: ERROR
+                regex: ^=
               stopBy:
-                not:
-                  matches: wrapper
+                matches: target-end
       # `[a = name] = value` reads `name`.
       - not:
           inside:
@@ -360,6 +371,10 @@ utils:
             stopBy:
               not:
                 matches: wrapper
+  computed-method-name:
+    kind: computed_property_name
+    inside:
+      kind: method_definition
   # A name every declaration in the file binds to an array, declared before the use
   # or as a parameter of a function around it, and never reassigned.
   array-name:
@@ -391,16 +406,28 @@ utils:
               matches: function
               # A computed method name does not see the parameters of its method.
               stopBy:
-                kind: computed_property_name
-                inside:
-                  kind: method_definition
+                matches: computed-method-name
               has:
                 kind: formal_parameters
                 has:
                   matches: array-parameter
+          # It does see those of a function around the method.
+          - inside:
+              matches: computed-method-name
+              stopBy: end
+              inside:
+                kind: method_definition
+                inside:
+                  matches: function
+                  stopBy:
+                    matches: computed-method-name
+                  has:
+                    kind: formal_parameters
+                    has:
+                      matches: array-parameter
       - not:
           inside:
-            kind: program
+            any: [{kind: program}, {kind: ERROR}]
             stopBy: end
             has:
               stopBy: end
@@ -409,6 +436,7 @@ utils:
                 - any:
                     - kind: identifier
                     - kind: shorthand_property_identifier_pattern
+                    - kind: shorthand_property_identifier
                     - kind: type_identifier
                     - kind: property_identifier
                     - kind: string_fragment
