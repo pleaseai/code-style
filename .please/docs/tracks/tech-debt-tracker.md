@@ -4,11 +4,13 @@
 
 ## Active
 
-| ID     | Source Track                 | Description                                                                                                                                                                        | Priority | Created    |
-| ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------- |
-| TD-001 | opt-in-strict-rules-20261121 | `StrictOptions.importPlugin` is `string \| false` but only ever `'import'` or `false`; make it a boolean                                                                           | Low      | 2026-11-22 |
-| TD-003 | opt-in-strict-rules-20261121 | `packages/cli` keeps both `!== null` and `!== undefined` for runtime-data values after the `eqeqeq` rewrite; narrow each to its real sentinel or validate the data at the boundary | Low      | 2026-11-22 |
-| TD-004 | opt-in-strict-rules-20261121 | strict's `eslint-import-resolver-typescript` finds `tsconfig.json` only from the process cwd, so `paths` aliases of a project linted from elsewhere are not resolved               | Low      | 2026-11-22 |
+| ID     | Source Track                   | Description                                                                                                                                                                              | Priority | Created    |
+| ------ | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------- |
+| TD-001 | opt-in-strict-rules-20261121   | `StrictOptions.importPlugin` is `string \| false` but only ever `'import'` or `false`; make it a boolean                                                                                 | Low      | 2026-11-22 |
+| TD-003 | opt-in-strict-rules-20261121   | `packages/cli` keeps both `!== null` and `!== undefined` for runtime-data values after the `eqeqeq` rewrite; narrow each to its real sentinel or validate the data at the boundary       | Low      | 2026-11-22 |
+| TD-004 | opt-in-strict-rules-20261121   | strict's `eslint-import-resolver-typescript` finds `tsconfig.json` only from the process cwd, so `paths` aliases of a project linted from elsewhere are not resolved                     | Low      | 2026-11-22 |
+| TD-005 | quality-ast-grep-port-20261225 | `quality` rules that look up a name are slow on very large files (`no-widen-then-assert`: more than two minutes for 2,000 candidates); the guide only explains how to exclude such files | Low      | 2026-12-26 |
+| TD-006 | quality-ast-grep-port-20261225 | The TypeScript, TSX, and JavaScript files of a `quality` rule are kept in step by hand; generate them from one source if they drift                                                      | Low      | 2026-12-26 |
 
 ## Resolved
 

@@ -65,7 +65,7 @@ TSX runs the same cases parsed as TSX, except the two that use angle-bracket ass
 - [x] T006 Check the shipped rules on this repository and prepare the package for release (file: packages/ast-grep-config/README.md) (depends on T002, T003, T004, T005) [FR-1, FR-6, FR-7, NFR-1, AC-009]
       Validation: a scan of the files ESLint lints here with `quality` on reports nothing ESLint accepts; the packed archive contains `quality/` and the upstream MIT notice; the English and Korean READMEs explain how to turn the set on, list all 12 decisions, and link each shipped rule's guide with its gaps; `AGENTS.md` describes the new directory.
       Method: `ast-grep scan` with both directories on the repository, `bun pm pack --dry-run`, and `bun run lint && bun run test`
-- [x] T007 Write the result comment for #127 (file: .please/docs/tracks/active/quality-ast-grep-port-20261225/result-127.md) (depends on T006) [FR-8]
+- [x] T007 Write the result comment for #127 (file: .please/docs/tracks/completed/quality-ast-grep-port-20261225/result-127.md) (depends on T006) [FR-8]
       Validation: the draft states the 12 decisions, the matched and missed case counts per rule, and a recommendation on step 2; it is posted to #127 when the PR is finalized, and #127 stays open for steps 2 and 3.
       Method: compare the numbers in the draft with the comparison test output
 
@@ -128,7 +128,8 @@ T001 sets up the directory and the comparison test. T002 to T005 are independent
       Evidence: `bun run lint` → exit 0; `bun run test` → 4 packages, 804 pass, 0 fail; `bun run build` → 3 successful; `bun pm pack --dry-run` → 99 files with `quality/LICENSE`; scan of 167 repository files → 0 reports that ESLint accepts, 1 miss
 - [x] (2026-12-25 18:09 KST) T007 Result comment draft
       Evidence: `result-127.md` written; its counts match `quality/README.md`. Per rule: 109 found and 42 missed of 151
-      Deferred: post the draft to #127 when the PR is finalized
+      Posted to #127 when the PR was finalized
+- [x] (2026-12-26 05:07 KST) Review-stage commits (SHA: `934dc6e`, `c9c8a35`, `ca189be`, `1fce49f`, `cfaac96`, `583f60b`, `5270195`, `400d291`, `8501718`, `94555a3`, `5a74a08`, `856ebca`, `e218bae`, `a0a2869`, `3e987f1`, `86e4de1`, `8a190f1`)
 
 ## Decision Log
 
@@ -162,3 +163,30 @@ T001 sets up the directory and the comparison test. T002 to T005 are independent
   Evidence: 13,261 files with 39,686 ESLint reports: 89 reports at a place ESLint does not report before the second review round, 0 after it; 1,702 are missed after the seventh round. The last two rounds also compared both tools on more than 100,000 generated files and left no such report
 - Observation: the ESLint rule `no-unsafe-dictionary-type` itself overflows the stack on `node_modules/katex/src/Namespace.ts`. It is not caused by this track
   Evidence: `Maximum call stack size exceeded` in `vendor/shared/dictionary-types.js`
+
+## Outcomes & Retrospective
+
+### What Was Shipped
+
+- `packages/ast-grep-config/quality/` holds ast-grep versions of all 12 `quality/*` rules, with a guide for each and the upstream MIT notice. `no-conditional-empty-object-spread` ships without known gaps, and 11 rules ship with documented gaps.
+- The set is opt-in. The published `sgconfig.yml` and the config that `please-style init` writes do not change.
+- `test/quality-parity.test.ts` runs ESLint and ast-grep on the same 289 upstream cases. It fails on a report ESLint does not make, on a miss that is not listed, and on a listed gap that no longer exists.
+- On two sets of real files (13,261 and 25,831), ast-grep reported nothing that ESLint accepts.
+
+### What Went Well
+
+- Running both tools on real files and generated code found parser differences that the upstream cases do not contain, such as `await x as A as B` and `import('m').Type[]`.
+- The gap list is part of the test, so a guide cannot claim a gap that no longer exists.
+- No rule had to stay in ESLint only. The plan expected up to three.
+
+### What Could Improve
+
+- The review took seven rounds, and three review loops stopped at their iteration limit. Many rounds blocked one more shape the parsers read differently. The later design lists the shapes a rule reads and skips the rest; a port to another parser should start there.
+- The first comparison on real files used mostly compiled code from installed packages. A set of TypeScript sources should be part of the plan's `Method:` from the start.
+- The local review engines saw only the last commit's changes after the seventh round, not the whole pull request at its final state.
+
+### Tech Debt Created
+
+- Rules that look up a name are slow on very large files: `no-widen-then-assert` took more than two minutes on a generated file with 2,000 candidates (TD-005).
+- The TypeScript, TSX, and JavaScript files of a rule are kept in step by hand. A test compares the TypeScript and TSX copies, but not the JavaScript one (TD-006).
+- The ESLint versions of some `quality` rules overflow the stack or do not finish on certain type aliases. This was there before the track and is tracked in #129.
