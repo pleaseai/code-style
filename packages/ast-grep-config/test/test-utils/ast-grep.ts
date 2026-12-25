@@ -51,6 +51,6 @@ export function scanMatches(cwd: string, args: string[]): AstGrepMatch[] {
   }
   return res.stdout.trim().split('\n').filter(Boolean).map((line) => {
     const match = JSON.parse(line) as AstGrepMatch
-    return { ...match, file: match.file.split('\\').join('/') }
+    return { ...match, file: match.file.replaceAll('\\', '/') }
   })
 }
