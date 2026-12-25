@@ -5,6 +5,7 @@ import { ESLint } from 'eslint'
 import { parse } from 'smol-toml'
 import { pleaseai } from '../../eslint-config/src/index'
 import builtin from '../builtin-rules.json'
+import { compareIds } from '../src/generate'
 import { RULE_MAP } from '../src/rule-map'
 
 /**
@@ -84,9 +85,10 @@ async function rulesFor(eslint: ESLint, paths: string[]): Promise<Set<string>> {
 function print(title: string, ids: string[]): void {
   console.log(`${String(ids.length).padStart(4)}  ${title}`)
   const byPlugin = groupBy(ids, id => id.includes('/') ? id.split('/')[0]! : 'core')
-  console.log(`      ${[...byPlugin].map(([plugin, rules]) => `${plugin} ${rules.length}`).join(', ')}`)
+  const counts = Array.from(byPlugin, ([plugin, rules]) => `${plugin} ${rules.length}`)
+  console.log(`      ${counts.join(', ')}`)
   if (process.argv.includes('--list')) {
-    console.log(`      ${[...ids].sort().join(' ')}`)
+    console.log(`      ${[...ids].sort(compareIds).join(' ')}`)
   }
 }
 
