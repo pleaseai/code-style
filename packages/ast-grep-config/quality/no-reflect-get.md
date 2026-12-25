@@ -32,6 +32,10 @@ const name = user.name
 2. If the owner has no type for that property, parse the value into a named type
    first.
 
+Keep a call that passes a third argument (`Reflect.get(target, key, receiver)`)
+and suppress the rule there. A getter reads `receiver` as `this`, so dropping it
+changes behavior, typically in a `Proxy` `get` trap.
+
 ## Known gaps
 
 ESLint reports the code below and this rule does not. Every case is checked by a

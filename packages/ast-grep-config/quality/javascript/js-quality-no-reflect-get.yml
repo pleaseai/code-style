@@ -36,6 +36,14 @@ utils:
           - inside:
               kind: variable_declarator
               field: name
+          # `using x = y` parses as an assignment.
+          - inside:
+              kind: assignment_expression
+              field: left
+              has:
+                regex: ^using$
+                not:
+                  kind: identifier
           - inside:
               kind: assignment_pattern
               field: left
@@ -77,9 +85,7 @@ utils:
           - has:
               field: index
               kind: string
-              has:
-                kind: string_fragment
-                regex: ^get$
+              regex: ^['"]get['"]$
       - kind: parenthesized_expression
         has:
           matches: reflect-method

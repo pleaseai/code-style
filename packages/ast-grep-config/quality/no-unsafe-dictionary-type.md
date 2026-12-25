@@ -70,6 +70,13 @@ type Source = Record<string, unknown>; type A = Omit<Source, never>;
 type Unsafe = Record<string, unknown>; type AlsoUnsafe = Unsafe; const x: Unsafe = {};
 ```
 
+Any other declaration of an alias or interface name in the file, in any scope, turns
+the match off for that name.
+
+```txt
+interface E {} function f() { interface E { a: 1 } } type A = Record<string, E>;
+```
+
 A local `Record` anywhere in the file turns the `Record` check off for the file.
 
 ```txt

@@ -29,6 +29,12 @@ ast-grep's TypeScript parser also fails on some valid code, for example
 `import('m').Type[]` as a type. Reports close to such code can be missing. This
 mostly affects generated `.d.ts` files.
 
+Names are compared as source text, so a shadowing declaration spelled with a
+unicode escape (`const R\u0065flect = custom`) is not seen.
+
+ast-grep itself overflows its stack on a union of about 5000 members, which aborts
+the scan.
+
 "Found" is the number of upstream cases ESLint reports that this rule reports too,
 in TypeScript.
 
@@ -68,6 +74,10 @@ whatever order you write them. Only the items of an `all:` list run in the liste
 order. So put the cheap check first in an `all:` list, above all in a helper that
 matches itself. Finding a parent is slow in very long literals, so check the position
 once before the detailed `inside` checks.
+
+Do not let a helper recurse once per union member or chained call: the stack
+overflows and the whole scan aborts. Search the nested nodes with `has` and a
+`stopBy` rule instead, as the union and method chain helpers do.
 
 ## License
 

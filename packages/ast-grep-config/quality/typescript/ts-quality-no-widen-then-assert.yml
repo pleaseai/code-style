@@ -50,11 +50,20 @@ utils:
                 - kind: function_signature
                 - kind: enum_declaration
                 - kind: internal_module
+                - kind: module
                 - kind: interface_declaration
                 - kind: type_alias_declaration
           - inside:
               kind: variable_declarator
               field: name
+          # `using x = y` parses as an assignment.
+          - inside:
+              kind: assignment_expression
+              field: left
+              has:
+                regex: ^using$
+                not:
+                  kind: identifier
           - inside:
               kind: assignment_pattern
               field: left
@@ -87,7 +96,7 @@ utils:
       kind: expression_statement
       stopBy: end
       follows:
-        regex: \bimport\([^()]*\)(\.[\w$]+)+$
+        regex: \bimport\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\.[\w$]+)+$
   top-type:
     any:
       - kind: predefined_type
@@ -162,7 +171,9 @@ utils:
           - matches: source-name
           - inside:
               kind: lexical_declaration
-              stopBy: end
+              # A source outside the function does not count.
+              stopBy:
+                matches: function
               any:
                 - follows:
                     stopBy: end
@@ -225,7 +236,7 @@ utils:
         all:
           - any:
               - has:
-                  nthChild: {position: 1, reverse: true}
+                  nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
                   matches: top-type
               - has:
                   kind: type_arguments
@@ -246,9 +257,86 @@ utils:
       - kind: parenthesized_expression
         has:
           matches: widened-name
-  # Any mention of a broad type in the asserted type turns the rule off.
-  broad-word:
-    regex: \b(unknown|any|object)\b
+  broad-key:
+    any:
+      - kind: predefined_type
+        regex: ^(string|number|symbol)$
+      - kind: type_identifier
+        regex: ^PropertyKey$
+      - kind: parenthesized_type
+        has:
+          matches: broad-key
+      - kind: union_type
+        not:
+          has:
+            stopBy:
+              not:
+                kind: union_type
+            nthChild: n
+            all:
+              - not:
+                  kind: union_type
+              - not:
+                  kind: comment
+              - not:
+                  matches: broad-key
+  # The asserted types that keep the value broad, so ESLint accepts them.
+  broad-target:
+    any:
+      - matches: top-type
+      - kind: predefined_type
+        regex: ^object$
+      - kind: parenthesized_type
+        has:
+          matches: broad-target
+      - matches: broad-record
+  broad-record:
+    any:
+      - kind: parenthesized_type
+        has:
+          matches: broad-record
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^Readonly$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: broad-record
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^Record$
+          - has:
+              field: type_arguments
+              all:
+                - has:
+                    nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                    matches: broad-key
+                - has:
+                    nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+                    matches: top-type
+                - not:
+                    has:
+                      nthChild: {position: 3, ofRule: {not: {kind: comment}}}
+      - kind: object_type
+        all:
+          - has:
+              kind: index_signature
+              all:
+                - has:
+                    field: index_type
+                    matches: broad-key
+                - has:
+                    field: type
+                    has:
+                      matches: top-type
+          - not:
+              has:
+                nthChild: {position: 2, ofRule: {not: {kind: comment}}}
 rule:
   all:
     - matches: assertion
@@ -257,13 +345,14 @@ rule:
     - not:
         any:
           - has:
-              nthChild: {position: 1, reverse: true}
+              nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
               not:
                 matches: widened-name
-              matches: broad-word
+              matches: broad-target
           - has:
               kind: type_arguments
-              matches: broad-word
+              has:
+                matches: broad-target
     # Declared earlier, in a scope around the assertion, in the same function.
     - inside:
         stopBy:

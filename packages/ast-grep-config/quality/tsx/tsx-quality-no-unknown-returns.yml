@@ -45,12 +45,19 @@ utils:
     any:
       - kind: predefined_type
         regex: ^unknown$
-      - all:
-          - any:
-              - kind: parenthesized_type
-              - kind: union_type
-          - has:
-              matches: broad-type
+      - kind: parenthesized_type
+        has:
+          matches: broad-type
+      - kind: union_type
+        has:
+          # Nested members are searched, not recursed into: large unions overflow.
+          stopBy:
+            not:
+              kind: union_type
+          all:
+            - not:
+                kind: union_type
+            - matches: broad-type
       - kind: generic_type
         all:
           - has:
@@ -59,7 +66,7 @@ utils:
           - has:
               field: type_arguments
               has:
-                nthChild: 1
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
                 matches: broad-type
           - not:
               inside:
@@ -84,6 +91,17 @@ utils:
   type-declaration:
     matches: type-name
     pattern: $ALIAS
+  broad-statement:
+    any:
+      - matches: broad-declaration
+      - kind: export_statement
+        has:
+          matches: broad-declaration
+      - any:
+          - kind: switch_case
+          - kind: switch_default
+        has:
+          matches: broad-declaration
   # A name the file declares only as an alias to a broad type, declared in a scope
   # around the use. Any other declaration of the same name turns the match off.
   alias:
@@ -113,17 +131,35 @@ utils:
                 inside:
                   matches: broad-declaration
               stopBy: end
+      # Two declarations of the name in one scope are ambiguous.
+      - not:
+          inside:
+            kind: program
+            stopBy: end
+            has:
+              matches: broad-statement
+              follows:
+                matches: broad-statement
+                stopBy: end
+              stopBy: end
   broad-or-alias:
     any:
       - kind: predefined_type
         regex: ^unknown$
       - matches: alias
-      - all:
-          - any:
-              - kind: parenthesized_type
-              - kind: union_type
-          - has:
-              matches: broad-or-alias
+      - kind: parenthesized_type
+        has:
+          matches: broad-or-alias
+      - kind: union_type
+        has:
+          # Nested members are searched, not recursed into: large unions overflow.
+          stopBy:
+            not:
+              kind: union_type
+          all:
+            - not:
+                kind: union_type
+            - matches: broad-or-alias
       - kind: generic_type
         all:
           - has:
@@ -132,7 +168,7 @@ utils:
           - has:
               field: type_arguments
               has:
-                nthChild: 1
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
                 matches: broad-or-alias
           - not:
               inside:

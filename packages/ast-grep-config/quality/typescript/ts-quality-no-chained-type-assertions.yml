@@ -16,16 +16,20 @@ utils:
     any:
       - kind: as_expression
       - kind: type_assertion
+  const-assertion:
+    any:
+      - kind: as_expression
+        has:
+          regex: ^const$
+      # `<const>value`
+      - has:
+          kind: type_arguments
+          has:
+            regex: ^const$
   non-const-assertion:
     matches: assertion
     not:
-      any:
-        - kind: as_expression
-          has:
-            nthChild: {position: 1, reverse: true}
-            regex: ^const$
-        - regex: \sas\s+const$
-        - regex: ^<\s*const\s*>
+      matches: const-assertion
   # tree-sitter reads the `<B>` of an `import('a').A<B>` type as the start of a new
   # `<B>value` statement.
   misparsed-type:
@@ -33,7 +37,7 @@ utils:
       kind: expression_statement
       stopBy: end
       follows:
-        regex: \bimport\([^()]*\)(\.[\w$]+)+$
+        regex: \bimport\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\.[\w$]+)+$
   # What a chain can pass through on its way to the innermost expression.
   link:
     any:

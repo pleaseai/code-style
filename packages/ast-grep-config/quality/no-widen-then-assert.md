@@ -51,6 +51,12 @@ or `new`, not another assertion.
 const value: unknown = input as User; const parsed = value as User;
 ```
 
+A source declared in an outer block is not followed.
+
+```txt
+const source = {}; { const value: unknown = source; f(value as User); }
+```
+
 Any other declaration of the name in the file, in any scope, also turns the rule
 off for that name. ast-grep does not resolve scopes, and a missed finding is
 better than a report on correct code.

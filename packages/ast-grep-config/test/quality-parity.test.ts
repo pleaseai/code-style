@@ -1,9 +1,11 @@
 import type { AstGrepMatch } from './test-utils/ast-grep'
+import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import parser from '@typescript-eslint/parser'
-import { afterAll, describe, expect, mock, test } from 'bun:test'
+import { afterAll, describe, expect, test } from 'bun:test'
 import { Linter } from 'eslint'
 import { pluginQuality } from '../../eslint-config/src/quality'
 import { createFixture, scanMatches } from './test-utils/ast-grep'
@@ -14,24 +16,14 @@ import { EXTRA_CASES } from './test-utils/quality-cases'
 // guide lists under "Known gaps", and may never report anything else.
 const PACKAGE = fileURLToPath(new URL('../', import.meta.url))
 const QUALITY = join(PACKAGE, 'quality')
-const UPSTREAM = fileURLToPath(new URL('../../eslint-config/test/quality/', import.meta.url))
+const COLLECT = fileURLToPath(new URL('./test-utils/collect-upstream-cases.ts', import.meta.url))
 
-type Case = string | { code: string }
-
-// The upstream test files run on import, so swap their RuleTester for one that
-// only collects the cases.
-const cases = new Map<string, string[]>()
-void mock.module(join(UPSTREAM, 'rule-tester.ts'), () => ({
-  RuleTester: class {
-    run(name: string, _rule: unknown, { valid, invalid }: { valid: Case[], invalid: Case[] }) {
-      cases.set(name.replace('anti-slop/', ''), [...valid, ...invalid].map(c => typeof c === 'string' ? c : c.code))
-    }
-  },
-  rule: (name: string) => pluginQuality.rules?.[name],
-}))
-for (const file of new Bun.Glob('*.test.ts').scanSync(join(UPSTREAM, 'upstream'))) {
-  await import(join(UPSTREAM, 'upstream', file))
+// The upstream test files run on import, so a separate process collects their cases.
+const collected = spawnSync(process.execPath, [COLLECT], { encoding: 'utf-8' })
+if (collected.status !== 0) {
+  throw new Error(`collecting the upstream cases failed: ${collected.error?.message ?? collected.stderr}`)
 }
+const cases = new Map(Object.entries(JSON.parse(collected.stdout) as Record<string, string[]>))
 
 const LANGUAGES = [
   { dir: 'typescript', prefix: 'ts', extension: 'ts', languageOptions: { parser } },
