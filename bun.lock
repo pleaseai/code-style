@@ -42,7 +42,7 @@
     },
     "packages/ast-grep-config": {
       "name": "@pleaseai/ast-grep-config",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "devDependencies": {
         "@ast-grep/cli": "0.45.3",
         "@pleaseai/eslint-config": "workspace:*",
