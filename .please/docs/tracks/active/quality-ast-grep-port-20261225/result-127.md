@@ -28,14 +28,14 @@ I also ran both tools on two sets of real files:
 
 | Files                                              | ESLint reports | Found  | Missed | Reported although ESLint accepts it |
 | -------------------------------------------------- | -------------- | ------ | ------ | ----------------------------------- |
-| 13,261 TypeScript sources from other projects      | 39,686         | 38,001 | 1,685  | 0                                   |
+| 13,261 TypeScript sources from other projects      | 39,686         | 38,009 | 1,677  | 0                                   |
 | 25,831 files from this repository and its packages | 3,835          | 3,755  | 80     | 0                                   |
 
 The zeros are the state after code review. Earlier versions had false positives and crashed on very large union types; the review and these comparisons found them, and they are fixed.
 
 **What is missed.** Almost all misses are values or types that go through another name, such as a type alias with parameters or a second variable. ast-grep looks at the syntax of one file and does not follow names. `no-known-value-widening` is the weakest port: it misses about half of the upstream cases.
 
-**Speed.** Rules that look up a name get slow on very large files. `no-array-filter-map` takes about 30 seconds on a generated file with 2,000 array declarations. The guide explains how to exclude such files.
+**Speed.** Rules that look up a name get slow on very large files. On a generated file with 2,000 candidates, `no-array-filter-map` took about 35 seconds and `no-widen-then-assert`, the slowest, more than two minutes on a busy machine. The guide explains how to exclude such files.
 
 **Not carried over.** The false positive in #88 exists only in the ESLint rule.
 
