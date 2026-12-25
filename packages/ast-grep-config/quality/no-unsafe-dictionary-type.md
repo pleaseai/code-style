@@ -40,9 +40,9 @@ const commands: Record<string, Command> = {}
 The rule reads `Record`, mapped types, and index signatures (of type literals,
 interfaces, and classes), also in parentheses or in `Readonly`, `Partial`,
 `Required`, `NonNullable`, `Pick`, or `Omit`. The value type has to be `unknown`,
-`any`, `object`, `{}`, a union with one of these, an intersection that has `any`
-or only these, one of these in `Readonly`, `Partial`, `Required`, or
-`NonNullable`, or a name the file declares as such an alias or as an empty
+`any`, `object`, `{}`, a union with one of these, an intersection that has a bare
+`any` (not one in a wrapper) or only these, one of these in `Readonly`, `Partial`,
+`Required`, or `NonNullable`, or a name the file declares as such an alias or as an empty
 interface. A type is read only when both parsers group it the same way (see
 [Shared limits](./README.md#shared-limits)). Everything else is missed on purpose.
 
@@ -127,6 +127,12 @@ the one ESLint reports.
 interface E<T> {} type A = Record<string, E<string> | Record<string, any>>;
 type A = Record<string, (Readonly<any> & string) | Record<string, any>>;
 type U = unknown; type V = U; type A = Record<string, Readonly<V> | Record<string, any>>;
+```
+
+A wrapped `any` in an intersection with another type is not read.
+
+```txt
+export type A = Record<string, Readonly<any> & { id: string }>;
 ```
 
 A static index signature with a template key is not read.

@@ -159,7 +159,7 @@ for (const rule of shipped) {
           const actual = astGrepPositions(`${rule}/${index}.${language.extension}`, id)
           // Line endings must not change a result: same findings one line lower.
           const crlf = astGrepPositions(`${rule}/crlf-${index}.${language.extension}`, id)
-          expect(crlf).toEqual(actual.map(p => p.replace(/^\d+/, line => `${Number(line) + 1}`)))
+          expect(crlf).toEqual(actual.map(p => p.replace(/^\d+/, line => `${Number(line) + 1}`)).sort())
           if (difference(actual, expected).length > 0) {
             falsePositives.push(code)
           }

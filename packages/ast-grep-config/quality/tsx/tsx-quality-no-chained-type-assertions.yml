@@ -37,7 +37,7 @@ utils:
       stopBy: end
       follows:
         # `import(..).Name`, with any spacing, comments, or unicode escapes around the dot.
-        regex: \bimport\s*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
+        regex: \bimport[\s\x{FEFF}]*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
   # tree-sitter and TypeScript group operators differently. Only the shapes listed
   # here are read the same way by both, and nothing else is reported.
   # An operand: a name, a literal, a parenthesized expression, or an access or call

@@ -3,8 +3,8 @@ language: tsx
 severity: warning
 message: >-
   [quality/no-array-filter-map] Avoid consecutive array `filter` and `map`
-  passes. Prefer `.values().filter(...).map(...).toArray()` where iterator
-  helpers are supported, or a single `flatMap`.
+  passes. Where iterator helpers are supported, start with `.values()`, keep the
+  two calls in their order, and end with `.toArray()`. Or use a single `flatMap`.
   Fix guide:
   node_modules/@pleaseai/ast-grep-config/quality/no-array-filter-map.md
 note: >-
@@ -16,7 +16,7 @@ utils:
   # what follows, so a file with one is not checked.
   using-loop-file:
     any: [{kind: program}, {kind: ERROR}]
-    regex: '\bfor(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+)?using(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+[\p{ID_Start}$_\\{\[]'
+    regex: '\bfor([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*)?\(([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+)?using([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+[\p{ID_Start}$_\\{\[]'
   using-assignment:
     kind: assignment_expression
     has:

@@ -191,6 +191,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'enum E { \'Reflect\', B = Reflect.get(o, k) }',
     'for //c (using Reflect of items)\u2028Reflect.get(a, b);',
     'for ({ z: [...(y)] } in y) {}\nconst Reflect = custom; Reflect.get(a, b);',
+    'for (using\uFEFF Reflect of [mock]) { Reflect.get(owner, key); }',
   ],
   'no-object-parameters': [
     'type Pair = [a: object, b?: object];',
@@ -461,6 +462,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'const seed = []; [...(seed)] = [1]; xs.reduce((acc, i) => acc.concat(i), seed);',
     'export function f(rows: number[]) { return { [[1].reduce((acc, i) => acc.concat(i), rows).join(\',\')]() {} }; }',
     'const users = [];\nfor ({ z: [...(users)] } in y) {}\nf(class { [users.reduce(function (acc, i) { return { ...acc } }, {})]() { [1].reduce((acc, i) => acc.concat(i), users) } });',
+    'xs.reduce((acc, x) => Object.assign({ a: 1 }, acc, x), {});',
   ],
   'no-unsafe-dictionary-type': [
     'type Q<T> = Record<string, any | keyof import(\'m\').X extends A ? B : C>;',
@@ -575,6 +577,7 @@ export const EXTRA_CASES = new Map(Object.entries({
     'export type Cache = Record<string, { reserved?: (/* forbidden */ never) }>;',
     'type A = T extends U ? Record<string, any> : readonly unknown[];',
     'type A = Readonly<Record<string, any>> | null;',
+    'export type A = Record<string, Readonly<any> & { id: string }>;',
   ],
   'no-known-value-widening': [
     'const value: { a?: string } = {};',
@@ -685,6 +688,9 @@ export const EXTRA_CASES = new Map(Object.entries({
     'const a: Record<string, readonly string[] | null> = { a: null };',
     'const x = 1 as unknown satisfies B as C;',
     'const v: Readonly<Record<string, any> | keyof readonly unknown[]> = { a: 1 };',
+    'function local() { type Record<K, V> = { key: K; value: V } } const value: Record<string, number> = { a: 1 };',
+    'function local() { type PropertyKey = string } const value: Record<PropertyKey, number> = { a: 1 };',
+    'function local() { type Readonly<T> = T } const value: Readonly<Record<string, number>> = { a: 1 };',
   ],
   'no-widen-then-assert': [
     'const source = {}; { const value: unknown = source; f(value as User); }',
@@ -813,5 +819,6 @@ export const EXTRA_CASES = new Map(Object.entries({
     'for (Reflect of items) {} Reflect.apply(target, self, args);',
     'enum E { \'Reflect\' = 1, B = Reflect.apply(o, k, j) }',
     'for //c (using Reflect of items)\u2028Reflect.apply(a, b, c);',
+    'for (using\uFEFF Reflect of [mock]) { Reflect.apply(() => \'label\', {}, []); }',
   ],
 }))

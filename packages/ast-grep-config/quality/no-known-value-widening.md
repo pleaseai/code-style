@@ -105,6 +105,16 @@ const x = a ?? 1 as T as unknown;
 const x = 1 as unknown satisfies B as C;
 ```
 
+A declaration named `Record`, `PropertyKey`, `Readonly`, `Partial`, `Required`,
+or `NonNullable` anywhere in the file, even in an unrelated function, turns off
+the check that uses that built-in name for the whole file.
+
+```txt
+function local() { type Record<K, V> = { key: K; value: V } } const value: Record<string, number> = { a: 1 };
+function local() { type PropertyKey = string } const value: Record<PropertyKey, number> = { a: 1 };
+function local() { type Readonly<T> = T } const value: Readonly<Record<string, number>> = { a: 1 };
+```
+
 An `accessor` field is not checked.
 
 ```txt

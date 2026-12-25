@@ -624,7 +624,7 @@ utils:
   # it, or far from it, as something else without reporting an error.
   keyof-readonly-file:
     any: [{kind: program}, {kind: ERROR}]
-    regex: '\bkeyof(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+    regex: '\bkeyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
   unread:
     any:
       - inside:

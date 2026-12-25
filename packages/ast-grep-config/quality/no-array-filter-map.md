@@ -33,7 +33,7 @@ const emails = [first, second]
 ## How to fix
 
 1. Where iterator helpers are available (Node 22 and later), start with `.values()`
-   and end with `.toArray()`.
+   and end with `.toArray()`. Keep `filter` and `map` in their original order.
 2. Otherwise use one `flatMap` that returns `[]` for items to skip, or one loop.
 3. Keep the callback order, and check callbacks that use the index: it changes when
    the passes are merged.

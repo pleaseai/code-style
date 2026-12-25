@@ -114,7 +114,7 @@ utils:
   # it, or far from it, as something else without reporting an error.
   keyof-readonly-file:
     any: [{kind: program}, {kind: ERROR}]
-    regex: '\bkeyof(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+    regex: '\bkeyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
   readable-type:
     not:
       has:
@@ -261,7 +261,7 @@ utils:
       stopBy: end
       follows:
         # `import(..).Name`, with any spacing, comments, or unicode escapes around the dot.
-        regex: \bimport\s*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
+        regex: \bimport[\s\x{FEFF}]*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
   known-value:
     any:
       - matches: known-value-direct
