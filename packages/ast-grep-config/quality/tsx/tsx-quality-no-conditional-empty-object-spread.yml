@@ -11,15 +11,22 @@ note: >-
   Create the object first, then set the optional property inside an `if`.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-conditional-empty-object-spread.md
 utils:
+  # Searched, not recursed into: a helper that matches itself overflows.
   empty-object:
     any:
-      - kind: object
-        not:
-          has:
-            nthChild: {position: 1, ofRule: {not: {kind: comment}}}
-      - kind: parenthesized_expression
-        has:
-          matches: empty-object
+      - matches: empty-object-direct
+      - all:
+          - kind: parenthesized_expression
+          - has:
+              matches: empty-object-direct
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+  empty-object-direct:
+    kind: object
+    not:
+      has:
+        nthChild: {position: 1, ofRule: {not: {kind: comment}}}
 rule:
   kind: spread_element
   inside:

@@ -52,8 +52,8 @@ const DEPTH = 800
 const LINES = 1000
 const NAMES = 300
 
-function wrap(code: string): string {
-  return `${'('.repeat(DEPTH)}${code}${')'.repeat(DEPTH)}`
+function wrap(code: string, depth = DEPTH): string {
+  return `${'('.repeat(depth)}${code}${')'.repeat(depth)}`
 }
 
 const casts = ' as number'.repeat(DEPTH)
@@ -67,6 +67,8 @@ const deep = {
   'asserted.ts': `const v: unknown = ${wrap('{}')}; ${wrap('v')} as User;`,
   'write.ts': `let u: T[] = x; ${wrap('u')} = y; u.filter(f).map(g);`,
   'dictionaries.ts': lines(LINES, i => `export type R${i} = Record<string, Foo${i}>`),
+  // Deeper than the others: this one aborted only above 800.
+  'spread.ts': `const a = { ...(c ? ${wrap('{}', DEPTH * 3)} : { x }) };`,
   'arrays.ts': lines(NAMES, i => `const a${i} = [x]; a${i}.filter(f).map(g)`),
 }
 
@@ -89,6 +91,7 @@ test('deep wrappers and many names do not crash a rule', () => {
       'casts.ts:known-value-widening': 1,
       'parentheses.ts:known-value-widening': 1,
       'receiver.ts:array-filter-map': 1,
+      'spread.ts:conditional-empty-object-spread': 1,
     })
   }
   finally {

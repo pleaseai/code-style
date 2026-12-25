@@ -1,6 +1,6 @@
 import type { AstGrepMatch } from './test-utils/ast-grep'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -31,6 +31,25 @@ const LANGUAGES = [
   { dir: 'javascript', prefix: 'js', extension: 'js', languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },
 ] as const
 type Language = (typeof LANGUAGES)[number]
+
+const TYPED = ['typescript', 'tsx'] as const
+const ALL = [...TYPED, 'javascript'] as const
+
+// The rules and languages that ship, declared here so that a lost file fails.
+const SHIPPED = new Map<string, readonly Language['dir'][]>(Object.entries({
+  'no-array-filter-map': ALL,
+  'no-chained-type-assertions': TYPED,
+  'no-conditional-empty-object-spread': ALL,
+  'no-known-value-widening': TYPED,
+  'no-object-parameters': TYPED,
+  'no-reduce-accumulator-copy': ALL,
+  'no-reflect-apply': ALL,
+  'no-reflect-get': ALL,
+  'no-unknown-returns': TYPED,
+  'no-unknown-type-aliases': TYPED,
+  'no-unsafe-dictionary-type': TYPED,
+  'no-widen-then-assert': TYPED,
+}))
 
 const linter = new Linter()
 
@@ -67,7 +86,11 @@ function difference(left: string[], right: string[]): string[] {
   })
 }
 
-const shipped = [...cases.keys()].filter(rule => LANGUAGES.some(language => existsSync(ruleFile(rule, language)))).sort()
+const shipped = [...SHIPPED.keys()].sort()
+
+function languagesOf(rule: string): Language[] {
+  return LANGUAGES.filter(({ dir }) => SHIPPED.get(rule)!.includes(dir))
+}
 
 /** The upstream cases of a rule, then the extra ones. */
 function allCases(rule: string): string[] {
@@ -98,11 +121,9 @@ test('every upstream rule and case is collected', () => {
   expect([...cases.values()].flat().length).toBeGreaterThanOrEqual(289)
 })
 
-test('every rule file belongs to an upstream rule', () => {
-  const expected = shipped.flatMap(rule => LANGUAGES.flatMap((language) => {
-    const file = ruleFile(rule, language)
-    return existsSync(file) ? [file] : []
-  }))
+test('the rule files are the shipped rules and languages', () => {
+  expect(shipped.filter(rule => !cases.has(rule))).toEqual([])
+  const expected = shipped.flatMap(rule => languagesOf(rule).map(language => ruleFile(rule, language)))
   const actual = LANGUAGES.flatMap(({ dir }) => readdirSync(join(QUALITY, dir)).map(name => join(QUALITY, dir, name)))
   expect(actual.sort()).toEqual(expected.sort())
 })
@@ -122,7 +143,7 @@ test('the TypeScript and TSX files of a rule differ only in id and language', ()
 
 for (const rule of shipped) {
   describe(rule, () => {
-    for (const language of LANGUAGES.filter(l => existsSync(ruleFile(rule, l)))) {
+    for (const language of languagesOf(rule)) {
       const id = `${language.prefix}-quality-${rule}`
 
       test(`${id} matches ESLint except for the known gaps`, () => {

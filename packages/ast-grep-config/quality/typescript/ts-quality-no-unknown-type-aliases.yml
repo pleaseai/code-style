@@ -19,6 +19,17 @@ utils:
           - kind: type_identifier
           - kind: identifier
       - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
           - inside:
               any:
                 - kind: infer_type
@@ -28,7 +39,6 @@ utils:
                 - kind: class
                 - kind: enum_declaration
                 - kind: internal_module
-                - kind: import_specifier
                 - kind: import_clause
                 - kind: namespace_import
                 - kind: import_alias
@@ -111,6 +121,14 @@ utils:
                   - matches: broad-declaration
                   - matches: ambient-broad-declaration
                   - kind: export_statement
+                    has:
+                      any:
+                        - matches: broad-declaration
+                        - matches: ambient-broad-declaration
+                  # All clauses of a switch share its scope.
+                  - any:
+                      - kind: switch_case
+                      - kind: switch_default
                     has:
                       any:
                         - matches: broad-declaration

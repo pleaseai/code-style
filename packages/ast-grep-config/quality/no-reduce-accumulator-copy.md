@@ -66,3 +66,11 @@ A computed method name in the callback counts as a function of its own.
 ```txt
 items.reduce(acc => ({ [Array.from(acc)]() {} }), []);
 ```
+
+A file with a `for` header that declares with `using` is not checked at all. The
+parser reads many of these headers wrongly, and the loop may bind a name the rule
+looks up.
+
+```txt
+for (using item of items) {} list.reduce(acc => Array.from(acc), []);
+```

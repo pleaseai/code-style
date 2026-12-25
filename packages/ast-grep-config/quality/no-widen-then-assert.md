@@ -57,9 +57,9 @@ A source declared in an outer block is not followed.
 const source = {}; { const value: unknown = source; f(value as User); }
 ```
 
-Any other declaration of the name in the file, in any scope, also turns the rule
-off for that name. ast-grep does not resolve scopes, and a missed finding is
-better than a report on correct code.
+Any other declaration of the name in the file, in any scope, or a write to it,
+also turns the rule off for that name. ast-grep does not resolve scopes, and a
+missed finding is better than a report on correct code.
 
 Only the first declarator of a declaration can be the source of a later one in the
 same statement.
@@ -68,5 +68,10 @@ same statement.
 const erased: unknown = 1, value = erased as number;
 ```
 
-Reassigning a `const` is not checked. Code that does so does not compile, and the
-rule can report it although ESLint does not.
+A file with a `for` header that declares with `using` is not checked at all. The
+parser reads many of these headers wrongly, and the loop may bind a name the rule
+looks up.
+
+```txt
+const value: unknown = {}; for (using item of items) {} value as User;
+```

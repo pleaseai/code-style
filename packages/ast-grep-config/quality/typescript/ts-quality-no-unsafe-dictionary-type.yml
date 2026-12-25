@@ -19,6 +19,17 @@ utils:
           - kind: type_identifier
           - kind: identifier
       - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
           - inside:
               any:
                 - kind: infer_type
@@ -28,7 +39,6 @@ utils:
                 - kind: class
                 - kind: enum_declaration
                 - kind: internal_module
-                - kind: import_specifier
                 - kind: import_clause
                 - kind: namespace_import
                 - kind: import_alias
@@ -205,6 +215,14 @@ utils:
                   - matches: broad-declaration
                   - matches: ambient-broad-declaration
                   - kind: export_statement
+                    has:
+                      any:
+                        - matches: broad-declaration
+                        - matches: ambient-broad-declaration
+                  # All clauses of a switch share its scope.
+                  - any:
+                      - kind: switch_case
+                      - kind: switch_default
                     has:
                       any:
                         - matches: broad-declaration
@@ -414,9 +432,37 @@ utils:
       any:
         - kind: extends_type_clause
         - kind: implements_clause
+  # The name of a type alias, the only declaration that can change its argument.
   type-name-declaration:
-    matches: type-name
+    kind: type_identifier
     pattern: $GENERIC
+    inside:
+      kind: type_alias_declaration
+      field: name
+  # tree-sitter reads `static [k: string]: V` as a field with a computed name.
+  static-index:
+    kind: public_field_definition
+    all:
+      - has:
+          regex: ^static$
+      - has:
+          field: name
+          kind: computed_property_name
+          has:
+            kind: ERROR
+            all:
+              - has:
+                  kind: identifier
+              - has:
+                  regex: ^:$
+      - has:
+          field: type
+          has:
+            matches: unsafe-value
+      - not:
+          has:
+            field: value
+            regex: .
 rule:
   any:
     - matches: unsafe-dictionary
@@ -467,3 +513,9 @@ rule:
         any:
           - kind: interface_body
           - kind: class_body
+      # `[k in string]: V` is not an index signature to ESLint.
+      not:
+        has:
+          kind: mapped_type_clause
+    # A static index signature of a class.
+    - matches: static-index

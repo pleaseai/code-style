@@ -83,6 +83,13 @@ A local `Record` anywhere in the file turns the `Record` check off for the file.
 function local() { type Record<K, V> = { key: K; value: V }; type A = Record<string, unknown>; } function global() { type A = Record<string, unknown>; }
 ```
 
+The argument of a generic type is not reported when a type alias anywhere in the
+file has that name, even if the alias is not the one in use.
+
+```txt
+namespace N { type Box<T> = T } type A = Box<Record<string, unknown>>;
+```
+
 A dictionary inside another one whose value type is named by an alias is not
 reported, because the alias may make the outer dictionary the one ESLint reports.
 

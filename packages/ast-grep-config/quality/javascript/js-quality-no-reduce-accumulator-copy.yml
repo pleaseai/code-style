@@ -13,6 +13,11 @@ note: >-
   return it.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-reduce-accumulator-copy.md
 utils:
+  # tree-sitter misreads many `for (using a ...)` headers, in ways that depend on
+  # what follows, so a file with one is not checked.
+  using-loop-file:
+    kind: program
+    regex: '\bfor(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)?using(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+[\p{ID_Start}$_\\{\[]'
   parentheses:
     kind: parenthesized_expression
   using-assignment:
@@ -36,6 +41,17 @@ utils:
           - kind: identifier
           - kind: shorthand_property_identifier_pattern
       - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
           - inside:
               any:
                 - kind: object_pattern
@@ -43,7 +59,6 @@ utils:
                 - kind: array_pattern
                 - kind: rest_pattern
                 - kind: formal_parameters
-                - kind: import_specifier
                 - kind: import_clause
                 - kind: namespace_import
                 - kind: class_declaration
@@ -440,6 +455,7 @@ utils:
     any:
       - kind: arrow_function
       - kind: function_expression
+      - kind: generator_function
     all:
       - matches: first-argument
       - inside:
@@ -695,3 +711,7 @@ rule:
                   has:
                     nthChild: {position: 2, ofRule: {not: {kind: comment}}}
                     matches: known-array
+    - not:
+        inside:
+          matches: using-loop-file
+          stopBy: end

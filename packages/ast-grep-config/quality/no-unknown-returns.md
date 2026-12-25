@@ -59,3 +59,9 @@ An alias of an alias is not followed.
 ```txt
 type A = unknown; type B = A; function f(): B { return 1 }
 ```
+
+A local `Promise` anywhere in the file turns the `Promise` check off.
+
+```txt
+import { a as Promise } from 'x'; function f(): Promise<unknown> {}
+```

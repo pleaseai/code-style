@@ -66,3 +66,11 @@ A method name written with parentheses is not read.
 ```txt
 [1][("filter")](f).map(g);
 ```
+
+A file with a `for` header that declares with `using` is not checked at all. The
+parser reads many of these headers wrongly, and the loop may bind a name the rule
+looks up.
+
+```txt
+for (using item of items) {} [1].filter(f).map(g);
+```

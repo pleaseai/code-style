@@ -54,3 +54,17 @@ A method name written with parentheses or an escape is not read.
 Reflect[("get")](target, key);
 Reflect["g\x65t"](target, key);
 ```
+
+A loop that assigns to the global `Reflect` counts as a local declaration.
+
+```txt
+for (Reflect of items) {} Reflect.get(owner, key);
+```
+
+A file with a `for` header that declares with `using` is not checked at all. The
+parser reads many of these headers wrongly, and the loop may bind a name the rule
+looks up.
+
+```txt
+for (using item of items) {} Reflect.get(owner, key);
+```

@@ -64,13 +64,11 @@ utils:
           matches: loose-top
       - not:
           matches: loose-binary
-  using-loop-error:
-    kind: ERROR
-    all:
-      - has:
-          regex: ^for$
-      - has:
-          regex: ^using$
+  # tree-sitter misreads many `for (using a ...)` headers, in ways that depend on
+  # what follows, so a file with one is not checked.
+  using-loop-file:
+    kind: program
+    regex: '\bfor(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*)?\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*(await(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)?using(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+[\p{ID_Start}$_\\{\[]'
   using-assignment:
     kind: assignment_expression
     has:
@@ -96,6 +94,17 @@ utils:
           - kind: property_identifier
           - kind: type_identifier
       - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
           - inside:
               any:
                 - kind: object_pattern
@@ -103,7 +112,6 @@ utils:
                 - kind: array_pattern
                 - kind: rest_pattern
                 - kind: formal_parameters
-                - kind: import_specifier
                 - kind: import_clause
                 - kind: namespace_import
                 - kind: class_declaration
@@ -170,13 +178,6 @@ utils:
           - inside:
               kind: enum_assignment
               field: name
-          # tree-sitter cannot parse `for (using a of b)`, so each name in it counts.
-          - inside:
-              matches: using-loop-error
-          - inside:
-              kind: ERROR
-              inside:
-                matches: using-loop-error
   assertion:
     any:
       - kind: as_expression
@@ -242,6 +243,92 @@ utils:
       - has:
           field: value
           matches: known-value
+  # What can surround an expression without changing its value.
+  wrapper:
+    any:
+      - kind: parenthesized_expression
+      - kind: as_expression
+      - kind: satisfies_expression
+      - kind: non_null_expression
+  # What an assignment target can be built from: wrappers and destructuring.
+  target-part:
+    any:
+      - kind: parenthesized_expression
+      - kind: as_expression
+      - kind: satisfies_expression
+      - kind: non_null_expression
+      - kind: array
+      - kind: array_pattern
+      - kind: object_pattern
+      - kind: object
+      - kind: rest_pattern
+      - kind: spread_element
+      - kind: pair
+      - kind: pair_pattern
+      - kind: assignment_pattern
+      - kind: object_assignment_pattern
+  # A name an assignment writes to.
+  written:
+    all:
+      - kind: identifier
+      - any:
+          - inside:
+              kind: assignment_expression
+              field: left
+              stopBy:
+                not:
+                  matches: target-part
+          - inside:
+              kind: augmented_assignment_expression
+              field: left
+              stopBy:
+                not:
+                  matches: target-part
+          - inside:
+              kind: for_in_statement
+              field: left
+              stopBy:
+                not:
+                  matches: target-part
+          - inside:
+              kind: update_expression
+              field: argument
+              stopBy:
+                not:
+                  matches: target-part
+          # In JavaScript it can also read `[...(name)] = value` as an array and an error.
+          - inside:
+              kind: array
+              inside:
+                kind: expression_statement
+                has:
+                  kind: ERROR
+              stopBy:
+                not:
+                  matches: target-part
+          # tree-sitter reads `[(name)] = value` as an index access with an error.
+          - inside:
+              kind: parenthesized_expression
+              inside:
+                kind: array
+                inside:
+                  kind: subscript_expression
+                  field: object
+                  has:
+                    kind: ERROR
+              stopBy:
+                not:
+                  matches: wrapper
+      # `[a = name] = value` reads `name`.
+      - not:
+          inside:
+            any:
+              - kind: assignment_pattern
+              - kind: object_assignment_pattern
+            field: right
+            stopBy:
+              not:
+                matches: wrapper
   source-declaration:
     matches: declaration
     pattern: $SOURCE
@@ -265,10 +352,17 @@ utils:
                 kind: program
                 stopBy: end
                 has:
-                  matches: source-declaration
-                  not:
-                    inside:
-                      matches: source-variable
+                  any:
+                    - matches: source-declaration
+                      not:
+                        inside:
+                          matches: source-variable
+                    # A name that is written to may hold something else.
+                    - all:
+                        - kind: identifier
+                        # The cheap name test first: `written` walks up the tree.
+                        - pattern: $SOURCE
+                        - matches: written
                   stopBy: end
   known-source:
     any:
@@ -309,6 +403,8 @@ utils:
                               - kind: lexical_declaration
   widened-variable:
     kind: variable_declarator
+    # A cheap text test: the declaration has to say `unknown` or `any`.
+    regex: 'unknown|any'
     all:
       - has:
           field: name
@@ -513,10 +609,21 @@ rule:
           kind: program
           stopBy: end
           has:
-            matches: widened-declaration
-            not:
-              inside:
-                matches: widened-variable
+            any:
+              - matches: widened-declaration
+                not:
+                  inside:
+                    matches: widened-variable
+              # A name that is written to may hold something else.
+              - all:
+                  - kind: identifier
+                  # The cheap name test first: `written` walks up the tree.
+                  - pattern: $WIDENED
+                  - matches: written
             stopBy: end
     - not:
         matches: misparsed-type
+    - not:
+        inside:
+          matches: using-loop-file
+          stopBy: end
