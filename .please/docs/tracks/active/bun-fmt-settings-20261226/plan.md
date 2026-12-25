@@ -1,0 +1,97 @@
+# Plan: Formatter settings for the fast lint mode
+
+> Track: bun-fmt-settings-20261226
+> Spec: [spec.md](./spec.md)
+
+## Overview
+
+- **Source**: /please:plan
+- **Track**: bun-fmt-settings-20261226
+- **Issue**: #127
+- **Created**: 2026-12-26
+- **Approach**: Add two files to `@pleaseai/bun-lint-config`: a hand-written `fmt.toml` and a generated `lint-fmt.toml`
+- **Plan Depth**: lightweight
+- **Planned At**: c00485c
+
+## Purpose
+
+After this change, a project can append `fmt.toml` and `lint-fmt.toml` to its `bunfig.toml` and run `bun fmt` and `bun lint --fix` in any order without one undoing the other.
+
+## Context
+
+### Problem
+
+`lint.toml` is generated from `@pleaseai/eslint-config`. It includes eleven rules that check layout or letter case that `bun fmt` decides: ten `react/jsx-*` rules and `unicorn/number-literal-case`. None of them is on by default in Bun, so leaving them out of the file is enough to turn them off.
+
+`bun fmt` and `bun lint` need Bun 1.5.0, which `mise.toml` pins and CI installs. The behavior tests run the Bun that runs the test suite.
+
+### Non-Goals
+
+- Everything under Out of Scope in the spec, including `please-style init` and `doctor`, which know only the `lint.toml` block until step 3 of #127.
+
+Considered and not built:
+
+- A new package for the format settings. The two files are used together and need the same Bun version, and a package adds its own release setup. Reconsider if a project needs the format settings without `bun lint`.
+- Computing the left-out rules from `eslint-config-prettier`. The list is eleven rules, each needs a written reason, and the package would add a dependency for the generator only. Reconsider if the list grows often.
+
+## Architecture Decision
+
+Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is written by hand, because no source in this repository has these values: the ESLint config has no Prettier options, and `@pleaseai/prettier-config` differs on purpose (NFR-3).
+
+`lint-fmt.toml` comes from the same generator run as `lint.toml`, minus a list of rules kept in the source with a reason for each. The generator fails when a listed rule is no longer in `lint.toml`, so the list cannot go stale unnoticed. A complete second file was chosen over a small file that turns the rules off, because `bunfig.toml` has no `extends` and TOML does not allow a table to be defined twice.
+
+## Tasks
+
+- [ ] T001 Ship `fmt.toml` and `lint-fmt.toml` with tests that run both tools (file: packages/bun-lint-config/src/generate.ts) [FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-2, NFR-3, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-007, AC-008]
+      Validation: `bun fmt` and `bun lint` with the two files together in one `bunfig.toml` give the results in AC-001 to AC-008, on samples that include wrapped JSX text, a hexadecimal literal, and an `if` without braces; `lint-fmt.toml` differs from `lint.toml` only by the listed rules, each with a reason; the tests fail when `lint-fmt.toml` is stale or a listed rule is unknown; `lint.toml` has no diff; the packed archive contains both new files.
+      Method: `cd packages/bun-lint-config && bun run test` on Bun 1.5.0, `git diff --exit-code main -- packages/bun-lint-config/lint.toml packages/eslint-config packages/perttier-config`, and `bun pm pack --dry-run`
+      STOP: a rule outside the expected eleven also keeps changing formatted code. Report it with the sample before adding it to the list.
+- [ ] T002 Check the #59 findings on Bun 1.5.0 and update the replacement status (file: docs/research/eslint-replacement.md) (depends on T001) [FR-5, FR-7]
+      Validation: the document says for each finding whether it still holds, with the Bun version and the numbers measured with `fmt.toml`: the five rule families, TOML files next to a Prettier config, Markdown output compared with Prettier, and JSX layout; the gap rows and the log show what this track closes and what stays open.
+      Method: run the commands in the document's reproduction section on copies of the repository outside the working tree
+- [ ] T003 Document manual use in English and Korean (file: packages/bun-lint-config/README.md) (depends on T001, T002) [FR-6]
+      Validation: both READMEs explain how to add the two files, that an existing `lint.toml` block must be removed first, the resulting style with one before and after example, the left-out rules and why, and that `init` and `doctor` do not manage these files yet; for an existing Prettier config they say that Bun skips TOML files without an error, and for an ESLint setup which rules to turn off; `AGENTS.md` describes the new files.
+      Method: follow the README steps in an empty project with the packed archive, then `bun run lint` and `bun run test` at the root
+
+## Key Files
+
+### Create
+
+- `packages/bun-lint-config/fmt.toml`: shared `[fmt]` settings
+- `packages/bun-lint-config/lint-fmt.toml`: generated `[lint]` tables for projects that use `bun fmt`
+
+### Modify
+
+- `packages/bun-lint-config/src/generate.ts`
+- `packages/bun-lint-config/scripts/generate.ts`
+- `packages/bun-lint-config/test/generate.test.ts`
+- `packages/bun-lint-config/package.json`
+- `packages/bun-lint-config/README.md`
+- `packages/bun-lint-config/README.ko.md`
+- `docs/research/eslint-replacement.md`
+- `AGENTS.md`
+
+### Reuse
+
+- `packages/bun-lint-config/src/rule-map.ts`: how rule lists with comments are kept
+
+## Verification
+
+### Automated Tests
+
+- [ ] `cd packages/bun-lint-config && bun run test` passes on Bun 1.5.0 (AC-001 to AC-008)
+- [ ] `bun run lint` and `bun run test` pass at the root
+
+### Observable Outcomes
+
+- In a project with both files in `bunfig.toml`, running `bun lint --fix`, `bun fmt`, and `bun lint --fix` again leaves the files unchanged on the last run
+
+## Progress
+
+## Decision Log
+
+- Decision: Prettier-like style aligned with the ESLint config, a separate lint file, and sorted imports
+  Rationale: the closest `bun fmt` gets to the current style, and no change for existing `lint.toml` users
+  Date/Author: 2026-12-26 / user
+
+## Surprises & Discoveries
