@@ -128,7 +128,7 @@ T001 sets up the directory and the comparison test. T002 to T005 are independent
       Evidence: `bun run lint` → exit 0; `bun run test` → 4 packages, 804 pass, 0 fail; `bun run build` → 3 successful; `bun pm pack --dry-run` → 99 files with `quality/LICENSE`; scan of 167 repository files → 0 reports that ESLint accepts, 1 miss
 - [x] (2026-12-25 18:09 KST) T007 Result comment draft
       Evidence: `result-127.md` written; its counts match `quality/README.md`. Per rule: 109 found and 42 missed of 151
-      Posted to #127 when the PR was finalized
+      Posted: [comment on #127](https://github.com/pleaseai/code-style/issues/127#issuecomment-8075333970), before the PR was merged
 - [x] (2026-12-26 05:07 KST) Review-stage commits (SHA: `934dc6e`, `c9c8a35`, `ca189be`, `1fce49f`, `cfaac96`, `583f60b`, `5270195`, `400d291`, `8501718`, `94555a3`, `5a74a08`, `856ebca`, `e218bae`, `a0a2869`, `3e987f1`, `86e4de1`, `8a190f1`)
 
 ## Decision Log
