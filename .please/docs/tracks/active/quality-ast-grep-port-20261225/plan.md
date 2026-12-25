@@ -158,5 +158,7 @@ T001 sets up the directory and the comparison test. T002 to T005 are independent
   Evidence: 3 false positives in real files, now prevented by the `misparsed-type` helper; missing reports near such code remain and are documented
 - Observation: the first comparison on real files (about 7,000) was too small. The code review found false positives in `postcss`, `vite`, and `domhandler`, and a stack overflow on union types with about 600 members
   Evidence: a comparison on 25,831 files showed 5 false positives and 1 aborted scan before the fixes, and none after; 80 of 3,835 ESLint reports are missed
+- Observation: installed packages are mostly compiled code, so they exercise few TypeScript forms. A second comparison on TypeScript sources of other projects found more differences, mainly `await x as A as B`, which the parser groups differently
+  Evidence: 13,261 files with 39,686 ESLint reports: 89 reports at a place ESLint does not report before the second review round, 0 after it; 1,685 are missed
 - Observation: the ESLint rule `no-unsafe-dictionary-type` itself overflows the stack on `node_modules/katex/src/Namespace.ts`. It is not caused by this track
   Evidence: `Maximum call stack size exceeded` in `vendor/shared/dictionary-types.js`

@@ -9,9 +9,9 @@ A test runs ESLint and ast-grep on the same 289 upstream cases and compares what
 
 | Rule                                 | Decision       | Found | Missed |
 | ------------------------------------ | -------------- | ----- | ------ |
-| `no-chained-type-assertions`         | Ship           | 4     | 0      |
+| `no-chained-type-assertions`         | Ship with gaps | 4     | 0      |
 | `no-conditional-empty-object-spread` | Ship           | 2     | 0      |
-| `no-reflect-apply`                   | Ship           | 2     | 0      |
+| `no-reflect-apply`                   | Ship with gaps | 2     | 0      |
 | `no-reflect-get`                     | Ship with gaps | 2     | 0      |
 | `no-widen-then-assert`               | Ship with gaps | 1     | 0      |
 | `no-array-filter-map`                | Ship with gaps | 12    | 1      |
@@ -22,14 +22,23 @@ A test runs ESLint and ast-grep on the same 289 upstream cases and compares what
 | `no-unsafe-dictionary-type`          | Ship with gaps | 29    | 12     |
 | `no-known-value-widening`            | Ship with gaps | 16    | 19     |
 
-No rule had to stay in ESLint only. `no-reflect-get` and `no-widen-then-assert` match every upstream case, but miss some extra cases written for this comparison.
+No rule had to stay in ESLint only. Four of the rules that ship with gaps match every upstream case, but miss some extra cases written for this comparison.
 
-I also ran both tools on 25,831 real TypeScript and JavaScript files: this repository's sources and `node_modules`, without duplicates. ESLint reported 3,835 places. ast-grep found 3,755 of them, missed 80, and reported nothing that ESLint accepts. An earlier, smaller comparison had hidden five false positives and a crash on very large union types; the code review found them, and both are fixed.
+I also ran both tools on two sets of real files:
+
+| Files                                              | ESLint reports | Found  | Missed | Reported although ESLint accepts it |
+| -------------------------------------------------- | -------------- | ------ | ------ | ----------------------------------- |
+| 13,261 TypeScript sources from other projects      | 39,686         | 38,001 | 1,685  | 0                                   |
+| 25,831 files from this repository and its packages | 3,835          | 3,755  | 80     | 0                                   |
+
+The zeros are the state after code review. Earlier versions had false positives and crashed on very large union types; the review and these comparisons found them, and they are fixed.
 
 **What is missed.** Almost all misses are values or types that go through another name, such as a type alias with parameters or a second variable. ast-grep looks at the syntax of one file and does not follow names. `no-known-value-widening` is the weakest port: it misses about half of the upstream cases.
 
+**Speed.** Rules that look up a name get slow on very large files. `no-array-filter-map` takes about 30 seconds on a generated file with 2,000 array declarations. The guide explains how to exclude such files.
+
 **Not carried over.** The false positive in #88 exists only in the ESLint rule.
 
-**Recommendation: go ahead with step 2 (`bun fmt`).** The rules are good enough for a fast local check, and they add no false positives. ESLint with `quality` turned on should stay in CI for projects that need every report.
+**Recommendation: go ahead with step 2 (`bun fmt`).** The rules are good enough for a fast local check, and neither set of real files has a false positive. ESLint with `quality` turned on should stay in CI for projects that need every report.
 
 This issue stays open for steps 2 and 3.
