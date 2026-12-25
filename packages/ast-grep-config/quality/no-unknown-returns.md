@@ -1,0 +1,55 @@
+# `no-unknown-returns`
+
+|             |                                                                                                                                                                 |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rule files  | [`ts-quality-no-unknown-returns`](./typescript/ts-quality-no-unknown-returns.yml), [`tsx-quality-no-unknown-returns`](./tsx/tsx-quality-no-unknown-returns.yml) |
+| Languages   | TypeScript (`.ts`, `.mts`, `.cts`), TSX (`.tsx`)                                                                                                                |
+| Severity    | `warning`                                                                                                                                                       |
+| ESLint rule | `quality/no-unknown-returns` in [`@pleaseai/eslint-config`](../../eslint-config/README.md)                                                                      |
+| Decision    | Ship with gaps                                                                                                                                                  |
+
+## Why
+
+A function that returns `unknown` passes the parsing work to every caller, and
+each caller tends to solve it with an assertion. The function that reads the value
+knows best what it should be.
+
+## Wrong
+
+```ts
+function loadConfig(): Promise<unknown> {
+  return readJson('config.json')
+}
+```
+
+## Right
+
+```ts
+async function loadConfig(): Promise<Config> {
+  return parseConfig(await readJson('config.json'))
+}
+```
+
+## How to fix
+
+1. Validate the value inside the function with a schema or a type guard.
+2. Declare the parsed type as the return type.
+3. Type guards (`value is User`) are not reported and may take `unknown`.
+
+## Known gaps
+
+ESLint reports the code below and this rule does not. Every case is checked by a
+test.
+
+Aliases with type parameters are not followed.
+
+```txt
+type Identity<T> = T; function load(): Identity<unknown> { return input; }
+type Identity<T> = T; type Wrapped<T> = Promise<Identity<T>>; function load(): Wrapped<unknown> { return promise; }
+```
+
+An `infer` type with the same name as the alias turns the alias check off.
+
+```txt
+type Item = unknown; type Fallback<Input> = Input extends infer Item ? string : () => Item;
+```

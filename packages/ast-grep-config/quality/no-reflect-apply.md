@@ -1,0 +1,41 @@
+# `no-reflect-apply`
+
+|             |                                                                                                                                                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rule files  | [`ts-quality-no-reflect-apply`](./typescript/ts-quality-no-reflect-apply.yml), [`tsx-quality-no-reflect-apply`](./tsx/tsx-quality-no-reflect-apply.yml), [`js-quality-no-reflect-apply`](./javascript/js-quality-no-reflect-apply.yml) |
+| Languages   | TypeScript (`.ts`, `.mts`, `.cts`), TSX (`.tsx`), JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`)                                                                                                                                           |
+| Severity    | `warning`                                                                                                                                                                                                                              |
+| ESLint rule | `quality/no-reflect-apply` in [`@pleaseai/eslint-config`](../../eslint-config/README.md)                                                                                                                                               |
+| Decision    | Ship                                                                                                                                                                                                                                   |
+
+## Why
+
+`Reflect.apply(fn, thisArg, args)` hides an ordinary call. Its loose signature
+accepts any function and any argument list, so the arguments are not checked
+against the parameters.
+
+## Wrong
+
+```ts
+const result = Reflect.apply(send, client, [message])
+```
+
+## Right
+
+```ts
+const result = client.send(message)
+```
+
+## How to fix
+
+1. Call the function directly, or use `fn.call(thisArg, ...args)` when `this`
+   matters.
+2. If the function is chosen at run time, give the choices a shared interface and
+   call its method.
+
+## Known gaps
+
+None in the tested cases.
+
+A file that declares its own `Reflect` is not checked by this rule at all, because
+ast-grep does not resolve scopes.

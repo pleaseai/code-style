@@ -1,0 +1,555 @@
+id: tsx-quality-no-reduce-accumulator-copy
+language: tsx
+severity: warning
+message: >-
+  [quality/no-reduce-accumulator-copy] Do not copy the reducer accumulator on
+  every iteration; growing copies can cause quadratic work. Mutate a fresh,
+  locally owned accumulator and return it, or use an iterator pipeline or
+  `flatMap`.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-reduce-accumulator-copy.md
+note: >-
+  Pass a new object or array as the initial value, change it in the callback, and
+  return it.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-reduce-accumulator-copy.md
+utils:
+  function:
+    any:
+      - kind: arrow_function
+      - kind: function_expression
+      - kind: generator_function
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: method_definition
+  # A name where it is declared (or, for a loop, assigned).
+  declaration:
+    all:
+      - any:
+          - kind: identifier
+          - kind: shorthand_property_identifier_pattern
+          - kind: type_identifier
+      - any:
+          - inside:
+              any:
+                - kind: object_pattern
+                - kind: object_assignment_pattern
+                - kind: array_pattern
+                - kind: rest_pattern
+                - kind: formal_parameters
+                - kind: import_specifier
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: class_declaration
+                - kind: class
+                - kind: function_declaration
+                - kind: generator_function_declaration
+                - kind: function_expression
+                - kind: generator_function
+                - kind: import_alias
+                - kind: import_require_clause
+                - kind: abstract_class_declaration
+                - kind: function_signature
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: interface_declaration
+                - kind: type_alias_declaration
+          - inside:
+              kind: variable_declarator
+              field: name
+          - inside:
+              kind: assignment_pattern
+              field: left
+          - inside:
+              kind: for_in_statement
+              field: left
+          - inside:
+              kind: pair_pattern
+              field: value
+          - inside:
+              kind: arrow_function
+              field: parameter
+          - inside:
+              kind: catch_clause
+              field: parameter
+          - inside:
+              kind: required_parameter
+              field: pattern
+          - inside:
+              kind: optional_parameter
+              field: pattern
+  array-type:
+    any:
+      - kind: array_type
+      - kind: tuple_type
+      - kind: generic_type
+        has:
+          field: name
+          regex: ^(Array|ReadonlyArray)$
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: array-type
+  array-value:
+    any:
+      - any:
+          - kind: array
+          - kind: call_expression
+            has:
+              field: function
+              matches: array-value-method
+      - all:
+          - matches: wrapper
+          - has:
+              matches: array-value
+  array-value-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: array-value
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: array-value
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+      - all:
+          - matches: wrapper
+          - has:
+              matches: array-value-method
+  array-variable:
+    kind: variable_declarator
+    has:
+      field: name
+      kind: identifier
+      pattern: $ARRAY
+    any:
+      - has:
+          field: type
+          has:
+            matches: array-type
+      - all:
+          - not:
+              has:
+                field: type
+                kind: type_annotation
+          - has:
+              field: value
+              matches: array-value
+          - inside:
+              kind: lexical_declaration
+              has:
+                field: kind
+                regex: ^const$
+  array-parameter:
+    any:
+      - kind: required_parameter
+      - kind: optional_parameter
+    all:
+      - has:
+          field: pattern
+          kind: identifier
+          pattern: $ARRAY
+      - has:
+          field: type
+          has:
+            matches: array-type
+  array-name-declaration:
+    matches: declaration
+    pattern: $ARRAY
+  array-name-write:
+    any:
+      - kind: assignment_expression
+        has:
+          field: left
+          pattern: $ARRAY
+      - kind: augmented_assignment_expression
+        has:
+          field: left
+          pattern: $ARRAY
+      - kind: update_expression
+        has:
+          field: argument
+          pattern: $ARRAY
+  # A name every declaration in the file binds to an array, declared before the use
+  # or as a parameter of a function around it, and never reassigned.
+  array-name:
+    all:
+      - kind: identifier
+        pattern: $ARRAY
+      - any:
+          - inside:
+              stopBy: end
+              follows:
+                stopBy: end
+                any:
+                  - kind: lexical_declaration
+                  - kind: variable_declaration
+                  - kind: export_statement
+                has:
+                  matches: array-variable
+                  stopBy:
+                    not:
+                      any:
+                        - kind: export_statement
+                        - kind: lexical_declaration
+                        - kind: variable_declaration
+          - inside:
+              matches: function
+              stopBy: end
+              has:
+                kind: formal_parameters
+                has:
+                  matches: array-parameter
+      - not:
+          inside:
+            kind: program
+            stopBy: end
+            has:
+              any:
+                - matches: array-name-write
+                - matches: array-name-declaration
+                  not:
+                    inside:
+                      any:
+                        - matches: array-variable
+                        - matches: array-parameter
+              stopBy: end
+  known-array:
+    any:
+      - any:
+          - kind: array
+          - matches: array-name
+          - kind: call_expression
+            has:
+              field: function
+              matches: known-array-method
+      - all:
+          - matches: wrapper
+          - has:
+              matches: known-array
+  known-array-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: known-array
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: known-array
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+      - all:
+          - matches: wrapper
+          - has:
+              matches: known-array-method
+  # What can surround an expression without changing its value.
+  wrapper:
+    any:
+      - kind: parenthesized_expression
+      - kind: as_expression
+      - kind: satisfies_expression
+      - kind: non_null_expression
+  any-expression:
+    nthChild: n
+  reduce-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: any-expression
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(reduce|reduceRight)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: any-expression
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(reduce|reduceRight)$
+      - all:
+          - matches: wrapper
+          - has:
+              matches: reduce-method
+  first-argument:
+    any:
+      - nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+        inside:
+          kind: arguments
+      - inside:
+          any:
+            - kind: parenthesized_expression
+            - kind: as_expression
+            - kind: satisfies_expression
+            - kind: non_null_expression
+          matches: first-argument
+  accumulator-parameter:
+    any:
+      - kind: required_parameter
+        has:
+          field: pattern
+          kind: identifier
+          pattern: $ACC
+      - kind: optional_parameter
+        has:
+          field: pattern
+          kind: identifier
+          pattern: $ACC
+  accumulator-declaration:
+    matches: declaration
+    pattern: $ACC
+  # The callback of `reduce(callback, initial)`; binds $ACC to its accumulator and
+  # fails when the body declares the same name again.
+  reducer:
+    any:
+      - kind: arrow_function
+      - kind: function_expression
+    all:
+      - matches: first-argument
+      - inside:
+          kind: arguments
+          stopBy:
+            not:
+              matches: wrapper
+          not:
+            has:
+              nthChild: {position: 3, ofRule: {not: {kind: comment}}}
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              matches: reduce-method
+      - any:
+          - has:
+              field: parameter
+              kind: identifier
+              pattern: $ACC
+          - has:
+              field: parameters
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: accumulator-parameter
+      - not:
+          has:
+            field: body
+            any:
+              - matches: accumulator-declaration
+              - has:
+                  matches: accumulator-declaration
+                  stopBy: end
+  accumulator:
+    any:
+      - kind: identifier
+        pattern: $ACC
+      - all:
+          - matches: wrapper
+          - has:
+              matches: accumulator
+  empty-target:
+    any:
+      - kind: object
+      - all:
+          - matches: wrapper
+          - has:
+              matches: empty-target
+  object-global:
+    any:
+      - kind: identifier
+        regex: ^Object$
+      - all:
+          - matches: wrapper
+          - has:
+              matches: object-global
+  array-global:
+    any:
+      - kind: identifier
+        regex: ^Array$
+      - all:
+          - matches: wrapper
+          - has:
+              matches: array-global
+  local-object:
+    matches: declaration
+    regex: ^Object$
+  local-array:
+    matches: declaration
+    regex: ^Array$
+  assign-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: object-global
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(assign)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: object-global
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(assign)$
+      - all:
+          - matches: wrapper
+          - has:
+              matches: assign-method
+  from-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: array-global
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(from)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: array-global
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(from)$
+      - all:
+          - matches: wrapper
+          - has:
+              matches: from-method
+  copy-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: accumulator
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(concat|slice|toSpliced|toSorted|toReversed|with)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: accumulator
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(concat|slice|toSpliced|toSorted|toReversed|with)$
+      - all:
+          - matches: wrapper
+          - has:
+              matches: copy-method
+rule:
+  kind: call_expression
+  all:
+    # Binds $ACC, so it has to come first.
+    - inside:
+        matches: function
+        stopBy:
+          matches: function
+        all:
+          - matches: reducer
+    - any:
+        # Object.assign({}, acc)
+        - all:
+            - has:
+                field: function
+                matches: assign-method
+            - has:
+                field: arguments
+                all:
+                  - has:
+                      nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                      matches: empty-target
+                  - has:
+                      matches: accumulator
+            - not:
+                inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    matches: local-object
+                    stopBy: end
+        # Array.from(acc)
+        - all:
+            - has:
+                field: function
+                matches: from-method
+            - has:
+                field: arguments
+                has:
+                  nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                  matches: accumulator
+            - not:
+                inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    matches: local-array
+                    stopBy: end
+        # acc.concat(item), when the initial value is an array
+        - all:
+            - has:
+                field: function
+                matches: copy-method
+            - inside:
+                matches: reducer
+                stopBy:
+                  matches: function
+                inside:
+                  kind: arguments
+                  stopBy:
+                    not:
+                      matches: wrapper
+                  has:
+                    nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+                    matches: known-array

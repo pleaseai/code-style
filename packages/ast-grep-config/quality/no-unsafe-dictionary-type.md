@@ -1,0 +1,77 @@
+# `no-unsafe-dictionary-type`
+
+|             |                                                                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rule files  | [`ts-quality-no-unsafe-dictionary-type`](./typescript/ts-quality-no-unsafe-dictionary-type.yml), [`tsx-quality-no-unsafe-dictionary-type`](./tsx/tsx-quality-no-unsafe-dictionary-type.yml) |
+| Languages   | TypeScript (`.ts`, `.mts`, `.cts`), TSX (`.tsx`)                                                                                                                                            |
+| Severity    | `warning`                                                                                                                                                                                   |
+| ESLint rule | `quality/no-unsafe-dictionary-type` in [`@pleaseai/eslint-config`](../../eslint-config/README.md)                                                                                           |
+| Decision    | Ship with gaps                                                                                                                                                                              |
+
+## Why
+
+`Record<string, unknown>` says that a key may exist and nothing about its value.
+Every read needs a check or an assertion, and a misspelled key compiles.
+
+## Wrong
+
+```ts
+const commands: Record<string, any> = {}
+```
+
+## Right
+
+```ts
+interface Command {
+  run: () => void
+}
+
+const commands: Record<string, Command> = {}
+```
+
+## How to fix
+
+1. Name the value type and use it: `Record<string, Command>`.
+2. If the keys are known, list them in an interface instead.
+3. For external data, keep the payload as `unknown` until it is parsed.
+
+## Known gaps
+
+ESLint reports the code below and this rule does not. Every case is checked by a
+test.
+
+Aliases and interfaces with type parameters are not followed. The case with
+`Inner` and `Outer` is the one from
+[#88](https://github.com/pleaseai/code-style/issues/88), which only ESLint reports.
+That report is a mistake in the ESLint rule: the values of `X` are strings.
+
+```txt
+type Index<T> = Record<string, T>; type A = Index<unknown>;
+type Wrapped<T> = Readonly<T>; type A = Record<string, Wrapped<unknown>>;
+type Index<T = unknown> = Record<string, T>; type A = Index;
+type Index<T, U = T> = Record<string, U>; type A = Index<string, unknown>;
+type Index<T, U = T> = Record<string, U>; type A = Index<unknown>;
+type Value<T> = T; type Index<T, U = Value<T>> = Record<string, U>; type A = Index<unknown>;
+type Marker<T> = { readonly __brand?: never }; type Index<T, U = Marker<T>> = Record<string, U>; type A = Index<Item>;
+function outer() { type Identity<T> = T; type A = Record<string, Identity<unknown>>; }
+type Inner<T, U> = Record<string, U>; type Outer<T, U> = Inner<U, T>; export type X = Outer<string, unknown>;
+type Id<T> = T; type A = Id<Record<string, unknown>>;
+type Box<T> = { value: T }; type A = Box<Record<string, unknown>>;
+type List<T> = Record<string, T>; type A = List<Record<string, unknown>>;
+interface Escape<T> {} type A = Record<string, Escape<string>>;
+```
+
+`Pick` and `Omit` of an alias, and an alias of an unsafe alias, are missed. The
+declaration they refer to is reported.
+
+```txt
+type Source = Record<string, unknown>; type A = Pick<Source, string>;
+type Source = Record<string, unknown>; type A = Omit<Source, never>;
+type Unsafe = Record<string, unknown>; type AlsoUnsafe = Unsafe; const x: Unsafe = {};
+```
+
+A local `Record` anywhere in the file turns the `Record` check off for the file.
+
+```txt
+function local() { type Record<K, V> = { key: K; value: V }; type A = Record<string, unknown>; } function global() { type A = Record<string, unknown>; }
+```

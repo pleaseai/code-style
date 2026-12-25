@@ -1,0 +1,444 @@
+id: tsx-quality-no-array-filter-map
+language: tsx
+severity: warning
+message: >-
+  [quality/no-array-filter-map] Avoid consecutive array `filter` and `map`
+  passes. Prefer `.values().filter(...).map(...).toArray()` where iterator
+  helpers are supported, or a single `flatMap`.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-array-filter-map.md
+note: >-
+  Preserve callback ordering, indexes, and filtering semantics when you merge the
+  two passes.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-array-filter-map.md
+utils:
+  function:
+    any:
+      - kind: arrow_function
+      - kind: function_expression
+      - kind: generator_function
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: method_definition
+  # A name where it is declared (or, for a loop, assigned).
+  declaration:
+    all:
+      - any:
+          - kind: identifier
+          - kind: shorthand_property_identifier_pattern
+          - kind: type_identifier
+      - any:
+          - inside:
+              any:
+                - kind: object_pattern
+                - kind: object_assignment_pattern
+                - kind: array_pattern
+                - kind: rest_pattern
+                - kind: formal_parameters
+                - kind: import_specifier
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: class_declaration
+                - kind: class
+                - kind: function_declaration
+                - kind: generator_function_declaration
+                - kind: function_expression
+                - kind: generator_function
+                - kind: import_alias
+                - kind: import_require_clause
+                - kind: abstract_class_declaration
+                - kind: function_signature
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: interface_declaration
+                - kind: type_alias_declaration
+          - inside:
+              kind: variable_declarator
+              field: name
+          - inside:
+              kind: assignment_pattern
+              field: left
+          - inside:
+              kind: for_in_statement
+              field: left
+          - inside:
+              kind: pair_pattern
+              field: value
+          - inside:
+              kind: arrow_function
+              field: parameter
+          - inside:
+              kind: catch_clause
+              field: parameter
+          - inside:
+              kind: required_parameter
+              field: pattern
+          - inside:
+              kind: optional_parameter
+              field: pattern
+  array-type:
+    any:
+      - kind: array_type
+      - kind: tuple_type
+      - kind: generic_type
+        has:
+          field: name
+          regex: ^(Array|ReadonlyArray)$
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: array-type
+  array-value:
+    any:
+      - any:
+          - kind: array
+          - kind: call_expression
+            has:
+              field: function
+              matches: array-value-method
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: array-value
+  array-value-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: array-value
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: array-value
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: array-value-method
+  array-variable:
+    kind: variable_declarator
+    has:
+      field: name
+      kind: identifier
+      pattern: $ARRAY
+    any:
+      - has:
+          field: type
+          has:
+            matches: array-type
+      - all:
+          - not:
+              has:
+                field: type
+                kind: type_annotation
+          - has:
+              field: value
+              matches: array-value
+          - inside:
+              kind: lexical_declaration
+              has:
+                field: kind
+                regex: ^const$
+  array-parameter:
+    any:
+      - kind: required_parameter
+      - kind: optional_parameter
+    all:
+      - has:
+          field: pattern
+          kind: identifier
+          pattern: $ARRAY
+      - has:
+          field: type
+          has:
+            matches: array-type
+  array-name-declaration:
+    matches: declaration
+    pattern: $ARRAY
+  array-name-write:
+    any:
+      - kind: assignment_expression
+        has:
+          field: left
+          pattern: $ARRAY
+      - kind: augmented_assignment_expression
+        has:
+          field: left
+          pattern: $ARRAY
+      - kind: update_expression
+        has:
+          field: argument
+          pattern: $ARRAY
+  # A name every declaration in the file binds to an array, declared before the use
+  # or as a parameter of a function around it, and never reassigned.
+  array-name:
+    all:
+      - kind: identifier
+        pattern: $ARRAY
+      - any:
+          - inside:
+              stopBy: end
+              follows:
+                stopBy: end
+                any:
+                  - kind: lexical_declaration
+                  - kind: variable_declaration
+                  - kind: export_statement
+                has:
+                  matches: array-variable
+                  stopBy:
+                    not:
+                      any:
+                        - kind: export_statement
+                        - kind: lexical_declaration
+                        - kind: variable_declaration
+          - inside:
+              matches: function
+              stopBy: end
+              has:
+                kind: formal_parameters
+                has:
+                  matches: array-parameter
+      - not:
+          inside:
+            kind: program
+            stopBy: end
+            has:
+              any:
+                - matches: array-name-write
+                - matches: array-name-declaration
+                  not:
+                    inside:
+                      any:
+                        - matches: array-variable
+                        - matches: array-parameter
+              stopBy: end
+  known-array:
+    any:
+      - any:
+          - kind: array
+          - matches: array-name
+          - kind: call_expression
+            has:
+              field: function
+              matches: known-array-method
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: known-array
+  known-array-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: known-array
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: known-array
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: known-array-method
+  filter-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: known-array
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(filter)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: known-array
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(filter)$
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: filter-method
+  map-method:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: known-array
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(map)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: known-array
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(map)$
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: map-method
+  filter-call:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          matches: filter-method
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: filter-call
+  map-call:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          matches: map-method
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: map-call
+  map-after-filter:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: filter-call
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(map)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: filter-call
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(map)$
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: map-after-filter
+  filter-after-map:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: object
+                  matches: map-call
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(filter)$
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: object
+                  matches: map-call
+              - has:
+                  field: index
+                  kind: string
+                  has:
+                    kind: string_fragment
+                    regex: ^(filter)$
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+          - has:
+              matches: filter-after-map
+rule:
+  kind: call_expression
+  has:
+    field: function
+    any:
+      - matches: map-after-filter
+      - matches: filter-after-map

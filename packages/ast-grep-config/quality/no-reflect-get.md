@@ -1,0 +1,45 @@
+# `no-reflect-get`
+
+|             |                                                                                                                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rule files  | [`ts-quality-no-reflect-get`](./typescript/ts-quality-no-reflect-get.yml), [`tsx-quality-no-reflect-get`](./tsx/tsx-quality-no-reflect-get.yml), [`js-quality-no-reflect-get`](./javascript/js-quality-no-reflect-get.yml) |
+| Languages   | TypeScript (`.ts`, `.mts`, `.cts`), TSX (`.tsx`), JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`)                                                                                                                               |
+| Severity    | `warning`                                                                                                                                                                                                                  |
+| ESLint rule | `quality/no-reflect-get` in [`@pleaseai/eslint-config`](../../eslint-config/README.md)                                                                                                                                     |
+| Decision    | Ship with gaps                                                                                                                                                                                                             |
+
+## Why
+
+`Reflect.get(owner, key)` returns `any`, so a typo in the key or a changed
+property type is not a compile error, and searching for the property name does not
+find the read.
+
+## Wrong
+
+```ts
+const name = Reflect.get(user, 'name')
+```
+
+## Right
+
+```ts
+const name = user.name
+```
+
+## How to fix
+
+1. Read the property directly: `owner.key` or `owner[key]`.
+2. If the owner has no type for that property, parse the value into a named type
+   first.
+
+## Known gaps
+
+ESLint reports the code below and this rule does not. Every case is checked by a
+test.
+
+A local `Reflect` anywhere in the file turns the rule off for the whole file, so
+a call on the global object in the same file is missed.
+
+```txt
+function f(Reflect) {} Reflect.get(owner, key);
+```

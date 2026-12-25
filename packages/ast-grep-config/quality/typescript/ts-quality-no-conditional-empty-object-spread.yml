@@ -1,0 +1,38 @@
+id: ts-quality-no-conditional-empty-object-spread
+language: typescript
+severity: warning
+message: >-
+  [quality/no-conditional-empty-object-spread] This conditional spread hides
+  property omission behind an empty object. Build the object in separate
+  statements and add the property only when present.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-conditional-empty-object-spread.md
+note: >-
+  Create the object first, then set the optional property inside an `if`.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-conditional-empty-object-spread.md
+utils:
+  empty-object:
+    any:
+      - kind: object
+        not:
+          has:
+            nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+      - kind: parenthesized_expression
+        has:
+          matches: empty-object
+rule:
+  kind: spread_element
+  inside:
+    kind: object
+  has:
+    kind: ternary_expression
+    stopBy:
+      not:
+        kind: parenthesized_expression
+    any:
+      - has:
+          field: consequence
+          matches: empty-object
+      - has:
+          field: alternative
+          matches: empty-object

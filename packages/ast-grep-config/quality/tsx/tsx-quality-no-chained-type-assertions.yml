@@ -1,0 +1,65 @@
+id: tsx-quality-no-chained-type-assertions
+language: tsx
+severity: warning
+message: >-
+  [quality/no-chained-type-assertions] This assertion chain discards type
+  evidence. Keep the original precise type, or parse untrusted input at its
+  boundary before narrowing it.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-chained-type-assertions.md
+note: >-
+  Remove the intermediate assertion (usually `as unknown`), fix the type at its
+  source, or validate the value with a type guard or schema.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-chained-type-assertions.md
+utils:
+  assertion:
+    any:
+      - kind: as_expression
+  non-const-assertion:
+    matches: assertion
+    not:
+      any:
+        - kind: as_expression
+          has:
+            nthChild: {position: 1, reverse: true}
+            regex: ^const$
+        - regex: \sas\s+const$
+        - regex: ^<\s*const\s*>
+  # tree-sitter reads the `<B>` of an `import('a').A<B>` type as the start of a new
+  # `<B>value` statement.
+  misparsed-type:
+    inside:
+      kind: expression_statement
+      stopBy: end
+      follows:
+        regex: \bimport\([^()]*\)(\.[\w$]+)+$
+  # What a chain can pass through on its way to the innermost expression.
+  link:
+    any:
+      - kind: parenthesized_expression
+      - matches: assertion
+rule:
+  all:
+    - matches: assertion
+    # Only the outermost assertion of a chain is reported.
+    - not:
+        inside:
+          matches: assertion
+          stopBy:
+            not:
+              kind: parenthesized_expression
+    - has:
+        matches: assertion
+        stopBy:
+          not:
+            kind: parenthesized_expression
+    # Chains made only of `as const` are fine.
+    - any:
+        - matches: non-const-assertion
+        - has:
+            matches: non-const-assertion
+            stopBy:
+              not:
+                matches: link
+    - not:
+        matches: misparsed-type

@@ -1,0 +1,354 @@
+id: ts-quality-no-known-value-widening
+language: typescript
+severity: warning
+message: >-
+  [quality/no-known-value-widening] This explicit broad or anonymous type
+  discards what is known about the value. Keep inference, validate with
+  `satisfies`, or use a named owner contract.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-known-value-widening.md
+note: >-
+  Remove the annotation or assertion, replace it with `satisfies`, or name the
+  type.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-known-value-widening.md
+utils:
+  function:
+    any:
+      - kind: arrow_function
+      - kind: function_expression
+      - kind: generator_function
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: method_definition
+  # A type name where it is declared.
+  type-name:
+    all:
+      - any:
+          - kind: type_identifier
+          - kind: identifier
+      - any:
+          - inside:
+              any:
+                - kind: infer_type
+                - kind: interface_declaration
+                - kind: class_declaration
+                - kind: abstract_class_declaration
+                - kind: class
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: import_specifier
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: import_alias
+                - kind: import_require_clause
+          - inside:
+              any:
+                - kind: type_parameter
+                - kind: mapped_type_clause
+                - kind: type_alias_declaration
+              field: name
+  assertion:
+    any:
+      - kind: as_expression
+      - kind: type_assertion
+  local-record:
+    matches: type-name
+    regex: ^(Record|PropertyKey)$
+  local-wrapper:
+    matches: type-name
+    regex: ^(Readonly|Partial|Required|NonNullable)$
+  # tree-sitter reads the `<B>` of an `import('a').A<B>` type as the start of a new
+  # `<B>value` statement.
+  misparsed-type:
+    inside:
+      kind: expression_statement
+      stopBy: end
+      follows:
+        regex: \bimport\([^()]*\)(\.[\w$]+)+$
+  known-value:
+    any:
+      - any:
+          - kind: object
+          - kind: array
+          - kind: arrow_function
+          - kind: function_expression
+          - kind: generator_function
+          - kind: class
+          - kind: new_expression
+          - kind: string
+          - kind: template_string
+          - kind: number
+          - kind: regex
+          - kind: 'true'
+          - kind: 'false'
+          - kind: 'null'
+          - kind: unary_expression
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+              - kind: type_assertion
+          - has:
+              matches: known-value
+  empty-object:
+    any:
+      - kind: object
+        not:
+          has:
+            nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+      - all:
+          - any:
+              - kind: parenthesized_expression
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: non_null_expression
+              - kind: type_assertion
+          - has:
+              matches: empty-object
+  broad-key:
+    any:
+      - kind: predefined_type
+        regex: ^(string|number|symbol)$
+      - kind: type_identifier
+        regex: ^PropertyKey$
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: union_type
+          - has:
+              matches: broad-key
+  dictionary:
+    any:
+      - kind: object_type
+        has:
+          kind: index_signature
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Record)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 1
+                matches: broad-key
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-record
+                  stopBy: end
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 1
+                matches: dictionary
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: dictionary
+  broad-type:
+    any:
+      - kind: predefined_type
+        regex: ^(unknown|object)$
+      - kind: object_type
+        all:
+          - has:
+              nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+          - not:
+              has:
+                kind: index_signature
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 1
+                matches: broad-type
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: broad-type
+  widened-to-broad-type:
+    any:
+      - inside:
+          kind: variable_declarator
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - has:
+                field: name
+                kind: identifier
+            - has:
+                field: type
+                has:
+                  matches: broad-type
+      - inside:
+          kind: public_field_definition
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          has:
+            field: type
+            has:
+              matches: broad-type
+      - inside:
+          kind: arrow_function
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          has:
+            field: return_type
+            has:
+              matches: broad-type
+      - inside:
+          kind: return_statement
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          inside:
+            matches: function
+            stopBy:
+              matches: function
+            has:
+              field: return_type
+              has:
+                matches: broad-type
+      - inside:
+          matches: assertion
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          any:
+            - has:
+                nthChild: {position: 1, reverse: true}
+                matches: broad-type
+            - has:
+                kind: type_arguments
+                has:
+                  matches: broad-type
+          not:
+            inside:
+              matches: assertion
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+  widened-to-dictionary:
+    any:
+      - inside:
+          kind: variable_declarator
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - has:
+                field: name
+                kind: identifier
+            - has:
+                field: type
+                has:
+                  matches: dictionary
+      - inside:
+          kind: public_field_definition
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          has:
+            field: type
+            has:
+              matches: dictionary
+      - inside:
+          kind: arrow_function
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          has:
+            field: return_type
+            has:
+              matches: dictionary
+      - inside:
+          kind: return_statement
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          inside:
+            matches: function
+            stopBy:
+              matches: function
+            has:
+              field: return_type
+              has:
+                matches: dictionary
+      - inside:
+          matches: assertion
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          any:
+            - has:
+                nthChild: {position: 1, reverse: true}
+                matches: dictionary
+            - has:
+                kind: type_arguments
+                has:
+                  matches: dictionary
+          not:
+            inside:
+              matches: assertion
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+rule:
+  all:
+    - matches: known-value
+    - not:
+        kind: parenthesized_expression
+    # One cheap position check first: a large literal has thousands of nested values.
+    - inside:
+        any:
+          - kind: variable_declarator
+          - kind: public_field_definition
+          - kind: arrow_function
+          - kind: return_statement
+          - matches: assertion
+        stopBy:
+          not:
+            kind: parenthesized_expression
+    - any:
+        - matches: widened-to-broad-type
+        # `{}` is how a dictionary that is filled later starts.
+        - matches: widened-to-dictionary
+          not:
+            matches: empty-object
+    - not:
+        matches: misparsed-type

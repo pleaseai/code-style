@@ -1,0 +1,62 @@
+# `no-array-filter-map`
+
+|             |                                                                                                                                                                                                                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rule files  | [`ts-quality-no-array-filter-map`](./typescript/ts-quality-no-array-filter-map.yml), [`tsx-quality-no-array-filter-map`](./tsx/tsx-quality-no-array-filter-map.yml), [`js-quality-no-array-filter-map`](./javascript/js-quality-no-array-filter-map.yml) |
+| Languages   | TypeScript (`.ts`, `.mts`, `.cts`), TSX (`.tsx`), JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`)                                                                                                                                                             |
+| Severity    | `warning`                                                                                                                                                                                                                                                |
+| ESLint rule | `quality/no-array-filter-map` in [`@pleaseai/eslint-config`](../../eslint-config/README.md)                                                                                                                                                              |
+| Decision    | Ship with gaps                                                                                                                                                                                                                                           |
+
+## Why
+
+`items.filter(...).map(...)` walks the list twice and builds an array that is
+thrown away. In a hot path or on a long list that costs time and memory for no
+gain in clarity.
+
+## Wrong
+
+```ts
+const emails = [first, second].filter(isActive).map(user => user.email)
+```
+
+## Right
+
+```ts
+const emails = [first, second]
+  .values()
+  .filter(isActive)
+  .map(user => user.email)
+  .toArray()
+```
+
+## How to fix
+
+1. Where iterator helpers are available (Node 22 and later), start with `.values()`
+   and end with `.toArray()`.
+2. Otherwise use one `flatMap` that returns `[]` for items to skip, or one loop.
+3. Keep the callback order, and check callbacks that use the index: it changes when
+   the passes are merged.
+
+## Known gaps
+
+ESLint reports the code below and this rule does not. Every case is checked by a
+test.
+
+A second variable that refers to the same array is not followed.
+
+```txt
+const users = []; const alias = users; alias.filter(active).map(email);
+```
+
+The array and its use have to be in different statements.
+
+```txt
+const users = [], emails = users.filter(active).map(email);
+```
+
+The receiver has to be visibly an array: an array literal, a `const` that holds
+one, or a variable or parameter with an array type.
+Any other declaration of the name in the file, in any scope, also turns the rule
+off for that name. ast-grep does not resolve scopes, and a missed finding is
+better than a report on correct code.

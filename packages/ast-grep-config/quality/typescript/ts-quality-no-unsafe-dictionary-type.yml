@@ -1,0 +1,314 @@
+id: ts-quality-no-unsafe-dictionary-type
+language: typescript
+severity: warning
+message: >-
+  [quality/no-unsafe-dictionary-type] This dictionary's value type (`unknown`,
+  `any`, `object`, or `{}`) gives callers no concrete value contract. Use an
+  owner or schema-derived value type; parse external payloads before insertion.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-unsafe-dictionary-type.md
+note: >-
+  Name the value type (`Record<string, Command>`), or keep the payload as `unknown`
+  until it is parsed.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-unsafe-dictionary-type.md
+utils:
+  # A type name where it is declared.
+  type-name:
+    all:
+      - any:
+          - kind: type_identifier
+          - kind: identifier
+      - any:
+          - inside:
+              any:
+                - kind: infer_type
+                - kind: interface_declaration
+                - kind: class_declaration
+                - kind: abstract_class_declaration
+                - kind: class
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: import_specifier
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: import_alias
+                - kind: import_require_clause
+          - inside:
+              any:
+                - kind: type_parameter
+                - kind: mapped_type_clause
+                - kind: type_alias_declaration
+              field: name
+  local-record:
+    matches: type-name
+    regex: ^Record$
+  local-wrapper:
+    matches: type-name
+    regex: ^(Readonly|Partial|Required|NonNullable|Pick|Omit)$
+  never-member:
+    kind: property_signature
+    all:
+      - has:
+          regex: ^\?$
+      - has:
+          field: type
+          has:
+            regex: ^never$
+  any-type:
+    any:
+      - kind: predefined_type
+        regex: ^any$
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: intersection_type
+          - has:
+              matches: any-type
+  unsafe-type:
+    any:
+      - kind: predefined_type
+        regex: ^(unknown|any|object)$
+      - kind: object_type
+        not:
+          has:
+            nthChild: n
+            not:
+              any:
+                - kind: comment
+                - matches: never-member
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+              - kind: union_type
+          - has:
+              matches: unsafe-type
+      - kind: intersection_type
+        any:
+          - has:
+              matches: any-type
+          - all:
+              - has:
+                  nthChild: 1
+                  matches: unsafe-type
+              - has:
+                  nthChild: 2
+                  matches: unsafe-type
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 1
+                matches: unsafe-type
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+  broad-declaration:
+    any:
+      - kind: type_alias_declaration
+        all:
+          - has:
+              field: name
+              pattern: $ALIAS
+          - has:
+              field: value
+              matches: unsafe-type
+          - not:
+              has:
+                kind: type_parameters
+      - kind: interface_declaration
+        all:
+          - has:
+              field: name
+              pattern: $ALIAS
+          - not:
+              has:
+                any:
+                  - kind: extends_type_clause
+                  - kind: type_parameters
+          - has:
+              field: body
+              not:
+                has:
+                  nthChild: n
+                  not:
+                    any:
+                      - kind: comment
+                      - matches: never-member
+  type-declaration:
+    matches: type-name
+    pattern: $ALIAS
+  # A name the file declares only as an alias to a broad type, declared in a scope
+  # around the use. Any other declaration of the same name turns the match off.
+  alias:
+    all:
+      - kind: type_identifier
+        pattern: $ALIAS
+      - inside:
+          stopBy: end
+          all:
+            - any:
+                - kind: program
+                - kind: statement_block
+                - kind: switch_body
+            - has:
+                any:
+                  - matches: broad-declaration
+                  - kind: export_statement
+                    has:
+                      matches: broad-declaration
+      - not:
+          inside:
+            kind: program
+            stopBy: end
+            has:
+              matches: type-declaration
+              not:
+                inside:
+                  matches: broad-declaration
+              stopBy: end
+  unsafe-value:
+    any:
+      - kind: predefined_type
+        regex: ^(unknown|any|object)$
+      - kind: object_type
+        not:
+          has:
+            nthChild: n
+            not:
+              any:
+                - kind: comment
+                - matches: never-member
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+              - kind: union_type
+          - has:
+              matches: unsafe-value
+      - kind: intersection_type
+        any:
+          - has:
+              matches: any-type
+          - all:
+              - has:
+                  nthChild: 1
+                  matches: unsafe-value
+              - has:
+                  nthChild: 2
+                  matches: unsafe-value
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 1
+                matches: unsafe-value
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+      - matches: alias
+  unsafe-index:
+    kind: index_signature
+    has:
+      field: type
+      has:
+        matches: unsafe-value
+  unsafe-dictionary:
+    any:
+      - kind: object_type
+        has:
+          matches: unsafe-index
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Record)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 2
+                matches: unsafe-value
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-record
+                  stopBy: end
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable|Pick|Omit)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 1
+                matches: unsafe-dictionary
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: unsafe-dictionary
+  type-name-declaration:
+    matches: type-name
+    pattern: $GENERIC
+rule:
+  any:
+    - matches: unsafe-dictionary
+      not:
+        any:
+          - kind: parenthesized_type
+          - kind: readonly_type
+          # Only the outermost dictionary is reported.
+          - inside:
+              matches: unsafe-dictionary
+              stopBy: end
+          # `T extends Record<string, unknown>` only constrains a caller's type.
+          - inside:
+              kind: constraint
+              stopBy: end
+          # ESLint reports `Alias<Record<string, unknown>>` at the alias or not at
+          # all, depending on what the alias does with its argument.
+          - inside:
+              kind: generic_type
+              stopBy: end
+              has:
+                field: name
+                pattern: $GENERIC
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: type-name-declaration
+                  stopBy: end
+    # Index signatures of interfaces and classes.
+    - matches: unsafe-index
+      inside:
+        any:
+          - kind: interface_body
+          - kind: class_body

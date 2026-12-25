@@ -1,0 +1,175 @@
+id: tsx-quality-no-unknown-returns
+language: tsx
+severity: warning
+message: >-
+  [quality/no-unknown-returns] This function exposes `unknown` to its caller.
+  Parse the value at its boundary and return a named domain type.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-unknown-returns.md
+note: >-
+  Validate the value inside the function (type guard, schema) and declare the
+  parsed type as the return type.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-unknown-returns.md
+utils:
+  # A type name where it is declared.
+  type-name:
+    all:
+      - any:
+          - kind: type_identifier
+          - kind: identifier
+      - any:
+          - inside:
+              any:
+                - kind: infer_type
+                - kind: interface_declaration
+                - kind: class_declaration
+                - kind: abstract_class_declaration
+                - kind: class
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: import_specifier
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: import_alias
+                - kind: import_require_clause
+          - inside:
+              any:
+                - kind: type_parameter
+                - kind: mapped_type_clause
+                - kind: type_alias_declaration
+              field: name
+  local-promise:
+    matches: type-name
+    regex: ^(Promise|PromiseLike)$
+  broad-type:
+    any:
+      - kind: predefined_type
+        regex: ^unknown$
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: union_type
+          - has:
+              matches: broad-type
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Promise|PromiseLike)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 1
+                matches: broad-type
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-promise
+                  stopBy: end
+  broad-declaration:
+    any:
+      - kind: type_alias_declaration
+        all:
+          - has:
+              field: name
+              pattern: $ALIAS
+          - has:
+              field: value
+              matches: broad-type
+          - not:
+              has:
+                kind: type_parameters
+  type-declaration:
+    matches: type-name
+    pattern: $ALIAS
+  # A name the file declares only as an alias to a broad type, declared in a scope
+  # around the use. Any other declaration of the same name turns the match off.
+  alias:
+    all:
+      - kind: type_identifier
+        pattern: $ALIAS
+      - inside:
+          stopBy: end
+          all:
+            - any:
+                - kind: program
+                - kind: statement_block
+                - kind: switch_body
+            - has:
+                any:
+                  - matches: broad-declaration
+                  - kind: export_statement
+                    has:
+                      matches: broad-declaration
+      - not:
+          inside:
+            kind: program
+            stopBy: end
+            has:
+              matches: type-declaration
+              not:
+                inside:
+                  matches: broad-declaration
+              stopBy: end
+  broad-or-alias:
+    any:
+      - kind: predefined_type
+        regex: ^unknown$
+      - matches: alias
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: union_type
+          - has:
+              matches: broad-or-alias
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Promise|PromiseLike)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: 1
+                matches: broad-or-alias
+          - not:
+              inside:
+                kind: program
+                stopBy: end
+                has:
+                  matches: local-promise
+                  stopBy: end
+rule:
+  # `all` runs in order: the cheap position checks come before the type itself.
+  all:
+    - not:
+        kind: parenthesized_type
+    - any:
+        - inside:
+            kind: type_annotation
+            stopBy:
+              not:
+                kind: parenthesized_type
+            inside:
+              any:
+                - kind: function_declaration
+                - kind: generator_function_declaration
+                - kind: function_expression
+                - kind: generator_function
+                - kind: arrow_function
+                - kind: method_definition
+                - kind: method_signature
+                - kind: abstract_method_signature
+                - kind: function_signature
+                - kind: call_signature
+                - kind: construct_signature
+        - inside:
+            any:
+              - kind: function_type
+              - kind: constructor_type
+            stopBy:
+              not:
+                kind: parenthesized_type
+    - matches: broad-or-alias
