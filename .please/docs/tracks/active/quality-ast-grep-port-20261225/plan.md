@@ -46,26 +46,26 @@ TSX runs the same cases parsed as TSX, except the two that use angle-bracket ass
 
 ## Tasks
 
-- [ ] T001 Ship the opt-in set with `no-chained-type-assertions` and `no-conditional-empty-object-spread`, checked by the comparison test (file: packages/ast-grep-config/test/quality-parity.test.ts)
+- [ ] T001 Ship the opt-in set with `no-chained-type-assertions` and `no-conditional-empty-object-spread`, checked by the comparison test (file: packages/ast-grep-config/test/quality-parity.test.ts) [FR-2, FR-3, FR-4, FR-5, NFR-2, NFR-3, AC-001, AC-002, AC-003, AC-005]
       Validation: every upstream case of both rules matches ESLint in each language it applies to; an unlisted difference and an outdated gap entry each fail the test; a project that uses only `rules/` or the published `sgconfig.yml` gets no `quality` finding, and one that also lists `quality/` gets them, including from files with CRLF line endings.
       Method: `cd packages/ast-grep-config && bun run test`
-- [ ] T002 Port `no-reflect-get` and `no-reflect-apply` (file: packages/ast-grep-config/quality/typescript/ts-quality-no-reflect-get.yml) (depends on T001)
+- [ ] T002 Port `no-reflect-get` and `no-reflect-apply` (file: packages/ast-grep-config/quality/typescript/ts-quality-no-reflect-get.yml) (depends on T001) [FR-5, NFR-1, AC-006, AC-007]
       Validation: upstream valid cases with a local `Reflect` report nothing; `Reflect.get(owner, key)` is reported in a `.js` file; remaining differences are listed as gaps.
       Method: `cd packages/ast-grep-config && bun run test`
-- [ ] T003 Port `no-object-parameters`, `no-unknown-returns`, and `no-unknown-type-aliases` (file: packages/ast-grep-config/quality/typescript/ts-quality-no-unknown-returns.yml) (depends on T001)
+- [ ] T003 Port `no-object-parameters`, `no-unknown-returns`, and `no-unknown-type-aliases` (file: packages/ast-grep-config/quality/typescript/ts-quality-no-unknown-returns.yml) (depends on T001) [FR-1, NFR-1, AC-004]
       Validation: no upstream valid case is reported, and a direct `object` parameter, `unknown` return, and `unknown` alias are; each rule has a decision, and missed alias cases are listed as gaps.
       Method: `cd packages/ast-grep-config && bun run test`
-- [ ] T004 Port `no-array-filter-map` and `no-reduce-accumulator-copy` (file: packages/ast-grep-config/quality/typescript/ts-quality-no-array-filter-map.yml) (depends on T001)
+- [ ] T004 Port `no-array-filter-map` and `no-reduce-accumulator-copy` (file: packages/ast-grep-config/quality/typescript/ts-quality-no-array-filter-map.yml) (depends on T001) [FR-1, NFR-1, AC-004]
       Validation: no upstream valid case is reported, including iterator pipelines, custom receivers, and shadowed names; each rule has a decision and its gaps are listed.
       Method: `cd packages/ast-grep-config && bun run test`
       STOP: the only version without false positives misses the plain array literal or the plain `Object.assign({}, acc)` case. Record the rule as ESLint only instead of shipping it.
-- [ ] T005 Decide `no-unsafe-dictionary-type`, `no-known-value-widening`, and `no-widen-then-assert` (file: packages/ast-grep-config/quality/README.md) (depends on T001)
+- [ ] T005 Decide `no-unsafe-dictionary-type`, `no-known-value-widening`, and `no-widen-then-assert` (file: packages/ast-grep-config/quality/README.md) (depends on T001) [FR-1, AC-004, AC-008]
       Validation: each rule either ships under the same bar or is recorded as ESLint only with the upstream case that rules it out; a shipped dictionary rule does not report the #88 example.
       Method: `cd packages/ast-grep-config && bun run test`
-- [ ] T006 Check the shipped rules on this repository and prepare the package for release (file: packages/ast-grep-config/README.md) (depends on T002, T003, T004, T005)
+- [ ] T006 Check the shipped rules on this repository and prepare the package for release (file: packages/ast-grep-config/README.md) (depends on T002, T003, T004, T005) [FR-1, FR-6, FR-7, NFR-1, AC-009]
       Validation: a scan of the files ESLint lints here with `quality` on reports nothing ESLint accepts; the packed archive contains `quality/` and the upstream MIT notice; the English and Korean READMEs explain how to turn the set on, list all 12 decisions, and link each shipped rule's guide with its gaps; `AGENTS.md` describes the new directory.
       Method: `ast-grep scan` with both directories on the repository, `bun pm pack --dry-run`, and `bun run lint && bun run test`
-- [ ] T007 Write the result comment for #127 (file: .please/docs/tracks/active/quality-ast-grep-port-20261225/result-127.md) (depends on T006)
+- [ ] T007 Write the result comment for #127 (file: .please/docs/tracks/active/quality-ast-grep-port-20261225/result-127.md) (depends on T006) [FR-8]
       Validation: the draft states the 12 decisions, the matched and missed case counts per rule, and a recommendation on step 2; it is posted to #127 when the PR is finalized, and #127 stays open for steps 2 and 3.
       Method: compare the numbers in the draft with the comparison test output
 
