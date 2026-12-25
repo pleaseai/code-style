@@ -1,0 +1,789 @@
+id: ts-quality-no-array-filter-map
+language: typescript
+severity: warning
+message: >-
+  [quality/no-array-filter-map] Avoid consecutive array `filter` and `map`
+  passes. Where iterator helpers are supported, start with `.values()`, keep the
+  two calls in their order, and end with `.toArray()`. Or use a single `flatMap`.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-array-filter-map.md
+note: >-
+  Preserve callback ordering, indexes, and filtering semantics when you merge the
+  two passes.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-array-filter-map.md
+utils:
+  # tree-sitter misreads many `for (using a ...)` headers, in ways that depend on
+  # what follows, so a file with one is not checked.
+  using-loop-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bfor([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*)?\(([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+)?using([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+[\p{ID_Start}$_\\{\[]'
+  using-assignment:
+    kind: assignment_expression
+    has:
+      regex: ^using$
+      not:
+        kind: identifier
+  # What can surround an expression without changing its value.
+  wrapper:
+    any:
+      - kind: parenthesized_expression
+      - kind: as_expression
+      - kind: satisfies_expression
+      - kind: non_null_expression
+      - kind: type_assertion
+  function:
+    any:
+      - kind: arrow_function
+      - kind: function_expression
+      - kind: generator_function
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: method_definition
+  # A name where it is declared (or, for a loop, assigned).
+  declaration:
+    all:
+      - any:
+          - kind: identifier
+          - kind: shorthand_property_identifier_pattern
+          - kind: property_identifier
+          - kind: type_identifier
+          # A quoted enum member.
+          - kind: string_fragment
+      - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+          - inside:
+              any:
+                - kind: object_pattern
+                - kind: object_assignment_pattern
+                - kind: array_pattern
+                - kind: rest_pattern
+                - kind: formal_parameters
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: class_declaration
+                - kind: class
+                - kind: function_declaration
+                - kind: generator_function_declaration
+                - kind: function_expression
+                - kind: generator_function
+                - kind: import_alias
+                - kind: import_require_clause
+                - kind: abstract_class_declaration
+                - kind: function_signature
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: module
+                - kind: interface_declaration
+                - kind: type_alias_declaration
+          - inside:
+              kind: variable_declarator
+              field: name
+          # `using x = y` parses as an assignment.
+          - inside:
+              kind: assignment_expression
+              field: left
+              has:
+                regex: ^using$
+                not:
+                  kind: identifier
+          - inside:
+              kind: assignment_pattern
+              field: left
+          - inside:
+              kind: for_in_statement
+              field: left
+          - inside:
+              kind: pair_pattern
+              field: value
+          - inside:
+              kind: arrow_function
+              field: parameter
+          - inside:
+              kind: catch_clause
+              field: parameter
+          - inside:
+              kind: required_parameter
+              field: pattern
+          - inside:
+              kind: optional_parameter
+              field: pattern
+          - inside:
+              kind: type_parameter
+              field: name
+          # `using a = b, c = d` declares `c` too.
+          - inside:
+              kind: assignment_expression
+              field: left
+              inside:
+                kind: sequence_expression
+                has:
+                  any:
+                    - matches: using-assignment
+                    - kind: await_expression
+                      has:
+                        matches: using-assignment
+          - inside:
+              kind: enum_body
+          - inside:
+              kind: enum_assignment
+              field: name
+          - inside:
+              kind: string
+              inside:
+                kind: enum_body
+          - inside:
+              kind: string
+              inside:
+                kind: enum_assignment
+                field: name
+  # The parser does not know `keyof readonly T[]`. It can read what stands around
+  # it, or far from it, as something else without reporting an error.
+  keyof-readonly-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bkeyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+  # The parser reads `() => import('m').A[]` as an error that holds the function
+  # type, then `[]` on its own.
+  spilled-suffix:
+    follows:
+      stopBy: end
+      kind: ERROR
+      has:
+        any: [{kind: function_type}, {kind: constructor_type}]
+  array-type:
+    any:
+      # `A | import('m').B[]` parses as an array of the whole union. TypeScript
+      # needs parentheses around these, so without them the parse is wrong.
+      - kind: array_type
+        not:
+          any:
+            - matches: spilled-suffix
+            # `asserts x is A[]` leaves an error beside the element.
+            - has:
+                kind: ERROR
+            - has:
+                stopBy:
+                  not:
+                    any: [{kind: array_type}, {kind: lookup_type}]
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                any:
+                  - kind: union_type
+                  - kind: intersection_type
+                  - kind: conditional_type
+                  - kind: function_type
+                  - kind: constructor_type
+                  - kind: readonly_type
+                  - kind: infer_type
+                  - kind: index_type_query
+                  - kind: type_predicate
+                  - kind: asserts
+                  - kind: predefined_type
+                    regex: ^unique\b
+      - kind: tuple_type
+        not:
+          any:
+            - matches: spilled-suffix
+            # The `['k']` of `import('m').A['k']` stands alone after an error.
+            - follows:
+                stopBy: end
+                kind: ERROR
+              not:
+                regex: ^\[\s*\]$
+      - kind: generic_type
+        has:
+          field: name
+          regex: ^(Array|ReadonlyArray)$
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: array-type
+  array-value:
+    any:
+      - matches: array-value-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: array-value-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  # The `[]` of a type that the parser cannot read stands next to an error.
+  array-literal:
+    kind: array
+    not:
+      any:
+        - follows: {kind: ERROR, stopBy: end}
+        - precedes: {kind: ERROR, stopBy: end}
+  array-value-direct:
+    any:
+      - any:
+          - matches: array-literal
+      - all:
+          - matches: array-value-link
+          - kind: call_expression
+          # A tagged template is not a call.
+          - has:
+              field: arguments
+              kind: arguments
+          # Walks down the chain in one search: recursion overflows on long chains.
+          - has:
+              matches: array-value-base
+              stopBy:
+                not:
+                  matches: array-value-link
+  array-value-base:
+    any:
+      - matches: array-literal
+  array-value-method-name:
+    any:
+      - matches: array-value-method-name-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: array-value-method-name-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  array-value-method-name-direct:
+    any:
+      - kind: member_expression
+        has:
+          field: property
+          kind: property_identifier
+          regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+      - kind: subscript_expression
+        has:
+          field: index
+          kind: string
+          regex: ^['"](map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)['"]$
+  # A step of a method chain: the array is one level further down.
+  array-value-link:
+    any:
+      - kind: call_expression
+        all:
+          - has:
+              field: arguments
+              kind: arguments
+          - has:
+              field: function
+              matches: array-value-method-name
+      # A method is not read from another method.
+      - all:
+          - matches: array-value-method-name
+          - not:
+              any:
+                - kind: parenthesized_expression
+                - kind: as_expression
+                - kind: satisfies_expression
+                - kind: non_null_expression
+                - kind: type_assertion
+          - not:
+              has:
+                field: object
+                matches: array-value-method-name
+      - any:
+          - kind: parenthesized_expression
+          - kind: as_expression
+          - kind: satisfies_expression
+          - kind: non_null_expression
+          - kind: type_assertion
+  array-variable:
+    kind: variable_declarator
+    has:
+      field: name
+      kind: identifier
+      pattern: $ARRAY
+    any:
+      - has:
+          field: type
+          has:
+            matches: array-type
+      - all:
+          - not:
+              has:
+                field: type
+                kind: type_annotation
+          - has:
+              field: value
+              matches: array-value
+          - inside:
+              kind: lexical_declaration
+              has:
+                field: kind
+                regex: ^const$
+  array-parameter:
+    any:
+      - kind: required_parameter
+      - kind: optional_parameter
+    all:
+      - has:
+          field: pattern
+          kind: identifier
+          pattern: $ARRAY
+      - has:
+          field: type
+          has:
+            matches: array-type
+  # What an assignment target can be built from: wrappers and destructuring.
+  target-part:
+    any:
+      - kind: parenthesized_expression
+      - kind: as_expression
+      - kind: satisfies_expression
+      - kind: non_null_expression
+      - kind: type_assertion
+      - kind: array
+      - kind: array_pattern
+      - kind: object_pattern
+      - kind: object
+      - kind: rest_pattern
+      - kind: spread_element
+      - kind: pair
+      - kind: pair_pattern
+      - kind: assignment_pattern
+      - kind: object_assignment_pattern
+  # Where the walk from a name to the assignment around it ends. The object and the
+  # index of a member access are only read.
+  target-end:
+    any:
+      - kind: member_expression
+      - kind: subscript_expression
+      - kind: computed_property_name
+      - kind: arguments
+      - kind: assignment_expression
+      - kind: augmented_assignment_expression
+      - kind: for_in_statement
+      - kind: statement_block
+      - kind: expression_statement
+      - kind: lexical_declaration
+      - kind: variable_declaration
+  # A name an assignment may write to: anywhere in its target. Counting too much
+  # only misses reports.
+  written:
+    all:
+      - any:
+          - kind: identifier
+          - kind: shorthand_property_identifier
+      - any:
+          - inside:
+              any:
+                - kind: assignment_expression
+                - kind: augmented_assignment_expression
+                - kind: for_in_statement
+              field: left
+              stopBy:
+                matches: target-end
+          # The parser reads some `for (pattern in value)` heads as an error.
+          - inside:
+              kind: binary_expression
+              field: left
+              has:
+                field: operator
+                regex: ^in$
+              inside:
+                kind: ERROR
+              stopBy:
+                matches: target-end
+          - inside:
+              kind: update_expression
+              field: argument
+              stopBy:
+                not:
+                  matches: target-part
+          # Or the error holds the whole target and what follows it.
+          - inside:
+              kind: ERROR
+              has:
+                regex: ^(=|of|in)$
+              stopBy:
+                matches: target-end
+          # A pattern with parentheses can parse as a value followed by an error that
+          # holds the `=`.
+          - inside:
+              precedes:
+                kind: ERROR
+                regex: ^=
+              stopBy:
+                matches: target-end
+      # `[a = name] = value` reads `name`.
+      - not:
+          inside:
+            any:
+              - kind: assignment_pattern
+              - kind: object_assignment_pattern
+            field: right
+            stopBy:
+              not:
+                matches: wrapper
+  computed-method-name:
+    kind: computed_property_name
+    inside:
+      kind: method_definition
+  # A name every declaration in the file binds to an array, declared before the use
+  # or as a parameter of a function around it, and never reassigned.
+  array-name:
+    all:
+      - kind: identifier
+        pattern: $ARRAY
+      - any:
+          - inside:
+              stopBy: end
+              follows:
+                stopBy: end
+                any:
+                  - kind: lexical_declaration
+                  - kind: variable_declaration
+                  - kind: export_statement
+                  - kind: ambient_declaration
+                  - kind: switch_case
+                  - kind: switch_default
+                has:
+                  matches: array-variable
+                  stopBy:
+                    not:
+                      any:
+                        - kind: export_statement
+                        - kind: lexical_declaration
+                        - kind: variable_declaration
+                        - kind: ambient_declaration
+          - inside:
+              matches: function
+              # A computed method name does not see the parameters of its method.
+              stopBy:
+                matches: computed-method-name
+              has:
+                kind: formal_parameters
+                has:
+                  matches: array-parameter
+          # It does see those of a function around the method.
+          - inside:
+              matches: computed-method-name
+              stopBy: end
+              inside:
+                kind: method_definition
+                inside:
+                  matches: function
+                  stopBy:
+                    matches: computed-method-name
+                  has:
+                    kind: formal_parameters
+                    has:
+                      matches: array-parameter
+      - not:
+          inside:
+            any: [{kind: program}, {kind: ERROR}]
+            stopBy: end
+            has:
+              stopBy: end
+              pattern: $ARRAY
+              all:
+                - any:
+                    - kind: identifier
+                    - kind: shorthand_property_identifier_pattern
+                    - kind: shorthand_property_identifier
+                    - kind: type_identifier
+                    - kind: property_identifier
+                    - kind: string_fragment
+                - any:
+                    - matches: written
+                    - matches: declaration
+                      not:
+                        inside:
+                          any:
+                            - matches: array-variable
+                            - matches: array-parameter
+  known-array:
+    any:
+      - matches: known-array-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: known-array-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  known-array-direct:
+    any:
+      - any:
+          - matches: array-literal
+          - matches: array-name
+      - all:
+          - matches: known-array-link
+          - kind: call_expression
+          # A tagged template is not a call.
+          - has:
+              field: arguments
+              kind: arguments
+          # Walks down the chain in one search: recursion overflows on long chains.
+          - has:
+              matches: known-array-base
+              stopBy:
+                not:
+                  matches: known-array-link
+  known-array-base:
+    any:
+      - matches: array-literal
+      - matches: array-name
+  known-array-method-name:
+    any:
+      - matches: known-array-method-name-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: known-array-method-name-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  known-array-method-name-direct:
+    any:
+      - kind: member_expression
+        has:
+          field: property
+          kind: property_identifier
+          regex: ^(map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)$
+      - kind: subscript_expression
+        has:
+          field: index
+          kind: string
+          regex: ^['"](map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)['"]$
+  # A step of a method chain: the array is one level further down.
+  known-array-link:
+    any:
+      - kind: call_expression
+        all:
+          - has:
+              field: arguments
+              kind: arguments
+          - has:
+              field: function
+              matches: known-array-method-name
+      # A method is not read from another method.
+      - all:
+          - matches: known-array-method-name
+          - not:
+              any:
+                - kind: parenthesized_expression
+                - kind: as_expression
+                - kind: satisfies_expression
+                - kind: non_null_expression
+                - kind: type_assertion
+          - not:
+              has:
+                field: object
+                matches: known-array-method-name
+      - any:
+          - kind: parenthesized_expression
+          - kind: as_expression
+          - kind: satisfies_expression
+          - kind: non_null_expression
+          - kind: type_assertion
+  filter-method:
+    any:
+      - matches: filter-method-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: filter-method-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  filter-method-direct:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(filter)$
+              - has:
+                  field: object
+                  matches: known-array
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: index
+                  kind: string
+                  regex: ^['"]filter['"]$
+              - has:
+                  field: object
+                  matches: known-array
+  map-method:
+    any:
+      - matches: map-method-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: map-method-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  map-method-direct:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(map)$
+              - has:
+                  field: object
+                  matches: known-array
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: index
+                  kind: string
+                  regex: ^['"]map['"]$
+              - has:
+                  field: object
+                  matches: known-array
+  filter-call:
+    any:
+      - matches: filter-call-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: filter-call-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  filter-call-direct:
+    any:
+      - kind: call_expression
+        all:
+          - has:
+              field: arguments
+              kind: arguments
+          - has:
+              field: function
+              matches: filter-method
+  map-call:
+    any:
+      - matches: map-call-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: map-call-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  map-call-direct:
+    any:
+      - kind: call_expression
+        all:
+          - has:
+              field: arguments
+              kind: arguments
+          - has:
+              field: function
+              matches: map-method
+  map-after-filter:
+    any:
+      - matches: map-after-filter-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: map-after-filter-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  map-after-filter-direct:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(map)$
+              - has:
+                  field: object
+                  matches: filter-call
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: index
+                  kind: string
+                  regex: ^['"]map['"]$
+              - has:
+                  field: object
+                  matches: filter-call
+  filter-after-map:
+    any:
+      - matches: filter-after-map-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: filter-after-map-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  filter-after-map-direct:
+    any:
+      - any:
+          - kind: member_expression
+            all:
+              - has:
+                  field: property
+                  kind: property_identifier
+                  regex: ^(filter)$
+              - has:
+                  field: object
+                  matches: map-call
+          - kind: subscript_expression
+            all:
+              - has:
+                  field: index
+                  kind: string
+                  regex: ^['"]filter['"]$
+              - has:
+                  field: object
+                  matches: map-call
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: arguments
+        kind: arguments
+    - has:
+        field: function
+        any:
+          - matches: map-after-filter
+          - matches: filter-after-map
+    # `f<A | import('m').B<C>[]>([]).filter(a)` parses as comparisons.
+    - not:
+        regex: ^\(
+        inside:
+          kind: binary_expression
+          field: right
+          has:
+            field: operator
+            regex: ^>$
+          stopBy:
+            not:
+              any:
+                - kind: member_expression
+                - kind: subscript_expression
+                - kind: call_expression
+                - kind: non_null_expression
+    - not:
+        inside:
+          matches: using-loop-file
+          stopBy: end
+    - not:
+        inside:
+          matches: keyof-readonly-file
+          stopBy: end

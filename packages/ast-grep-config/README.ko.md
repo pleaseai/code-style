@@ -92,6 +92,43 @@ Nitro `server/api/`, Storybook story 등)은 각 규칙의 `ignores` 목록으�
 `extract/`에는 `please-style check`이 실행하는 추출 규칙이 있습니다.
 `ruleDirs`에 들어 있지 않으므로 `ast-grep scan` 출력에는 나타나지 않습니다.
 
+## 품질 규칙 (선택)
+
+`quality/`에는 [`@pleaseai/eslint-config`](../eslint-config/README.md)의
+`quality/*` 규칙 12개를 ast-grep으로 옮긴 규칙이 있습니다. ESLint를 쓰지 않는
+프로젝트를 위한 것입니다. `input as unknown as User`나 `Record<string, any>`처럼
+정보가 거의 없는 타입과, 낭비가 있는 배열·객체 패턴 몇 가지를 보고합니다.
+기본으로는 꺼져 있습니다. 켜려면 `sgconfig.yml`에 디렉터리를 추가합니다.
+
+```yaml
+# sgconfig.yml
+ruleDirs:
+  - node_modules/@pleaseai/ast-grep-config/rules
+  - node_modules/@pleaseai/ast-grep-config/quality
+```
+
+| 규칙                                                                                    | 언어                        | 판단            |
+| --------------------------------------------------------------------------------------- | --------------------------- | --------------- |
+| [`no-array-filter-map`](./quality/no-array-filter-map.md)                               | TypeScript, TSX, JavaScript | 제공(빈틈 있음) |
+| [`no-chained-type-assertions`](./quality/no-chained-type-assertions.md)                 | TypeScript, TSX             | 제공(빈틈 있음) |
+| [`no-conditional-empty-object-spread`](./quality/no-conditional-empty-object-spread.md) | TypeScript, TSX, JavaScript | 제공            |
+| [`no-known-value-widening`](./quality/no-known-value-widening.md)                       | TypeScript, TSX             | 제공(빈틈 있음) |
+| [`no-object-parameters`](./quality/no-object-parameters.md)                             | TypeScript, TSX             | 제공(빈틈 있음) |
+| [`no-reduce-accumulator-copy`](./quality/no-reduce-accumulator-copy.md)                 | TypeScript, TSX, JavaScript | 제공(빈틈 있음) |
+| [`no-reflect-apply`](./quality/no-reflect-apply.md)                                     | TypeScript, TSX, JavaScript | 제공(빈틈 있음) |
+| [`no-reflect-get`](./quality/no-reflect-get.md)                                         | TypeScript, TSX, JavaScript | 제공(빈틈 있음) |
+| [`no-unknown-returns`](./quality/no-unknown-returns.md)                                 | TypeScript, TSX             | 제공(빈틈 있음) |
+| [`no-unknown-type-aliases`](./quality/no-unknown-type-aliases.md)                       | TypeScript, TSX             | 제공(빈틈 있음) |
+| [`no-unsafe-dictionary-type`](./quality/no-unsafe-dictionary-type.md)                   | TypeScript, TSX             | 제공(빈틈 있음) |
+| [`no-widen-then-assert`](./quality/no-widen-then-assert.md)                             | TypeScript, TSX             | 제공(빈틈 있음) |
+
+"제공(빈틈 있음)" 규칙은 ESLint가 보고하는 코드 중 일부를 놓칩니다. 놓치는
+경우는 각 규칙 가이드(영문)의 "Known gaps"에 적어 두었습니다. 테스트한 모든
+경우에서, ESLint 규칙이 허용하는 코드는 보고하지 않습니다. 이미 ESLint에서
+`quality`를 켜 두었다면 이 디렉터리는 필요 없습니다. 규칙별 판단의 근거가 된
+수치는 [`quality/README.md`](./quality/README.md)(영문)에 있습니다.
+
 ## 라이선스
 
-MIT
+MIT. `quality/`의 규칙은 MIT 라이선스 코드를 옮긴 것입니다.
+[`quality/LICENSE`](./quality/LICENSE)를 참고하세요.

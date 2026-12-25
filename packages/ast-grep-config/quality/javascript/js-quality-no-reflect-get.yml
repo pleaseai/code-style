@@ -1,0 +1,172 @@
+id: js-quality-no-reflect-get
+language: javascript
+severity: warning
+message: >-
+  [quality/no-reflect-get] Replace `Reflect.get` with typed property access. Parse
+  dynamic input into a named domain type before reading it.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-reflect-get.md
+note: >-
+  Read the property directly (`owner.name`, `owner[key]`) with a typed owner.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-reflect-get.md
+utils:
+  # tree-sitter misreads many `for (using a ...)` headers, in ways that depend on
+  # what follows, so a file with one is not checked.
+  using-loop-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bfor([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*)?\(([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])*(await([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+)?using([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n\r\x{2028}\x{2029}]*[\n\r\x{2028}\x{2029}])+[\p{ID_Start}$_\\{\[]'
+  using-assignment:
+    kind: assignment_expression
+    has:
+      regex: ^using$
+      not:
+        kind: identifier
+  parentheses:
+    kind: parenthesized_expression
+  # A name where it is declared (or, for a loop, assigned).
+  declaration:
+    all:
+      - any:
+          - kind: identifier
+          - kind: shorthand_property_identifier_pattern
+      - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+          - inside:
+              any:
+                - kind: object_pattern
+                - kind: object_assignment_pattern
+                - kind: array_pattern
+                - kind: rest_pattern
+                - kind: formal_parameters
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: class_declaration
+                - kind: class
+                - kind: function_declaration
+                - kind: generator_function_declaration
+                - kind: function_expression
+                - kind: generator_function
+          - inside:
+              kind: variable_declarator
+              field: name
+          # `using x = y` parses as an assignment.
+          - inside:
+              kind: assignment_expression
+              field: left
+              has:
+                regex: ^using$
+                not:
+                  kind: identifier
+          - inside:
+              kind: assignment_pattern
+              field: left
+          - inside:
+              kind: for_in_statement
+              field: left
+          - inside:
+              kind: pair_pattern
+              field: value
+          - inside:
+              kind: arrow_function
+              field: parameter
+          - inside:
+              kind: catch_clause
+              field: parameter
+          # `using a = b, c = d` declares `c` too.
+          - inside:
+              kind: assignment_expression
+              field: left
+              inside:
+                kind: sequence_expression
+                has:
+                  any:
+                    - matches: using-assignment
+                    - kind: await_expression
+                      has:
+                        matches: using-assignment
+  reflect:
+    any:
+      - matches: reflect-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: reflect-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  reflect-direct:
+    any:
+      - kind: identifier
+        regex: ^Reflect$
+  reflect-method:
+    any:
+      - matches: reflect-method-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: reflect-method-direct
+              stopBy:
+                not:
+                  matches: parentheses
+              # `(a?.b)()` is not the call `a?.b()` to ESLint.
+              not:
+                has:
+                  kind: optional_chain
+  reflect-method-direct:
+    any:
+      - kind: member_expression
+        all:
+          - has:
+              field: object
+              matches: reflect
+          - has:
+              field: property
+              kind: property_identifier
+              regex: ^get$
+      - kind: subscript_expression
+        all:
+          - has:
+              field: object
+              matches: reflect
+          - has:
+              field: index
+              kind: string
+              regex: ^['"]get['"]$
+  local-reflect:
+    matches: declaration
+    regex: ^Reflect$
+rule:
+  kind: call_expression
+  # `all` runs in order; checking the call first keeps the file-wide search rare.
+  all:
+    - has:
+        field: arguments
+        kind: arguments
+    - has:
+        field: function
+        matches: reflect-method
+    # Any declaration named `Reflect` in the file turns the rule off for that file:
+    # ast-grep does not resolve scopes, so the call could be on the local binding.
+    - not:
+        inside:
+          any: [{kind: program}, {kind: ERROR}]
+          stopBy: end
+          # Skips the search when a dot follows every `Reflect` in the file.
+          regex: '\bReflect\b\s*([^.\s]|$)'
+          has:
+            matches: local-reflect
+            stopBy: end
+    - not:
+        inside:
+          matches: using-loop-file
+          stopBy: end

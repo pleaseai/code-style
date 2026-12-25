@@ -84,7 +84,7 @@ and the README path, so an agent can fix the violation from the message alone.
 
 Files whose shape a framework dictates (config files, Nuxt 4 `app/pages/` and
 `app/layouts/`, Nitro `server/api/`, Storybook stories, and so on) are excluded
-through each rule's `ignores` list. Nuxt 3 root layouts (`pages/` without
+through each rule's `ignores` list. Nuxt 3 root directories (`pages/` without
 `app/`) are not; the
 [`ts-no-default-export` README](./rules/typescript/ts-no-default-export.md#nuxt-3-layouts-no-app-directory)
 shows how to scope the rule for them.
@@ -92,6 +92,44 @@ shows how to scope the rule for them.
 `extract/` holds the extraction rules `please-style check` runs. It is not in
 `ruleDirs`, so its matches never appear in `ast-grep scan` output.
 
+## Quality rules (opt-in)
+
+`quality/` holds ast-grep versions of the 12 `quality/*` rules from
+[`@pleaseai/eslint-config`](../eslint-config/README.md), for projects that do not
+run ESLint. They report types that carry little information, such as
+`input as unknown as User` or `Record<string, any>`, and a few wasteful array and
+object patterns. They are off by default. To turn them on, add the directory to
+your `sgconfig.yml`:
+
+```yaml
+# sgconfig.yml
+ruleDirs:
+  - node_modules/@pleaseai/ast-grep-config/rules
+  - node_modules/@pleaseai/ast-grep-config/quality
+```
+
+| Rule                                                                                    | Languages                   | Decision       |
+| --------------------------------------------------------------------------------------- | --------------------------- | -------------- |
+| [`no-array-filter-map`](./quality/no-array-filter-map.md)                               | TypeScript, TSX, JavaScript | Ship with gaps |
+| [`no-chained-type-assertions`](./quality/no-chained-type-assertions.md)                 | TypeScript, TSX             | Ship with gaps |
+| [`no-conditional-empty-object-spread`](./quality/no-conditional-empty-object-spread.md) | TypeScript, TSX, JavaScript | Ship           |
+| [`no-known-value-widening`](./quality/no-known-value-widening.md)                       | TypeScript, TSX             | Ship with gaps |
+| [`no-object-parameters`](./quality/no-object-parameters.md)                             | TypeScript, TSX             | Ship with gaps |
+| [`no-reduce-accumulator-copy`](./quality/no-reduce-accumulator-copy.md)                 | TypeScript, TSX, JavaScript | Ship with gaps |
+| [`no-reflect-apply`](./quality/no-reflect-apply.md)                                     | TypeScript, TSX, JavaScript | Ship with gaps |
+| [`no-reflect-get`](./quality/no-reflect-get.md)                                         | TypeScript, TSX, JavaScript | Ship with gaps |
+| [`no-unknown-returns`](./quality/no-unknown-returns.md)                                 | TypeScript, TSX             | Ship with gaps |
+| [`no-unknown-type-aliases`](./quality/no-unknown-type-aliases.md)                       | TypeScript, TSX             | Ship with gaps |
+| [`no-unsafe-dictionary-type`](./quality/no-unsafe-dictionary-type.md)                   | TypeScript, TSX             | Ship with gaps |
+| [`no-widen-then-assert`](./quality/no-widen-then-assert.md)                             | TypeScript, TSX             | Ship with gaps |
+
+A rule marked "Ship with gaps" misses some code that ESLint reports. The guide of
+each rule lists those cases under "Known gaps". The rules do not report code that
+the ESLint versions accept in any tested case. If you already run ESLint with
+`quality` turned on, you do not need this directory. See
+[`quality/README.md`](./quality/README.md) for the numbers behind each decision.
+
 ## License
 
-MIT
+MIT. The rules in `quality/` are ported from MIT-licensed code; see
+[`quality/LICENSE`](./quality/LICENSE).

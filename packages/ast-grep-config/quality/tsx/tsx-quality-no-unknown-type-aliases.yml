@@ -1,0 +1,272 @@
+id: tsx-quality-no-unknown-type-aliases
+language: tsx
+severity: warning
+message: >-
+  [quality/no-unknown-type-aliases] This type alias hides `unknown`. Keep
+  `unknown` explicit at the parsing boundary; otherwise use the parsed owner
+  type.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-unknown-type-aliases.md
+note: >-
+  Write `unknown` where the unparsed value enters, and give the alias the type the
+  value has after parsing.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-unknown-type-aliases.md
+utils:
+  # A union or intersection is read only when both parsers put the same members in
+  # it: every member is one of these. `keyof`, `readonly`, constructor, function,
+  # and conditional types without parentheses can be grouped differently.
+  loose-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: union_type
+            - kind: intersection_type
+            # `a | readonly T[] | b` parses as `a | readonly (T[] | b)`.
+            - kind: readonly_type
+      not:
+        any:
+          - regex: '^([|&]|readonly)$'
+          - kind: union_type
+          - kind: intersection_type
+          - kind: predefined_type
+          - kind: type_identifier
+          - kind: nested_type_identifier
+          - kind: literal_type
+          - kind: template_literal_type
+          - kind: generic_type
+          - kind: object_type
+          - any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+            # A conditional type cannot stand here without parentheses, but
+            # `A extends B ? C : import('a').D[]` parses as an array of the whole.
+            not:
+              has:
+                kind: conditional_type
+                stopBy:
+                  not:
+                    any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+          - kind: tuple_type
+          - kind: parenthesized_type
+          - kind: type_query
+          - kind: this_type
+          - kind: comment
+          - kind: readonly_type
+          # `import('a').B`
+          - kind: member_expression
+            has:
+              field: object
+              kind: call_expression
+  # A type name where it is declared.
+  type-name:
+    all:
+      - any:
+          - kind: type_identifier
+          - kind: identifier
+      - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+          - inside:
+              any:
+                - kind: infer_type
+                - kind: interface_declaration
+                - kind: class_declaration
+                - kind: abstract_class_declaration
+                - kind: class
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: import_alias
+                - kind: import_require_clause
+          - inside:
+              any:
+                - kind: type_parameter
+                - kind: mapped_type_clause
+                - kind: type_alias_declaration
+              field: name
+  broad-type:
+    any:
+      - kind: predefined_type
+        regex: ^unknown$
+      - kind: parenthesized_type
+        has:
+          matches: broad-type
+      - kind: union_type
+        not:
+          matches: loose-group
+        has:
+          # Nested members are searched, not recursed into: large unions overflow.
+          stopBy:
+            not:
+              kind: union_type
+          all:
+            - not:
+                kind: union_type
+            - matches: broad-type
+  broad-declaration:
+    any:
+      - kind: type_alias_declaration
+        all:
+          - has:
+              field: name
+              pattern: $ALIAS
+          - has:
+              field: value
+              matches: broad-type
+          - not:
+              has:
+                kind: type_parameters
+  ambient-broad-declaration:
+    kind: ambient_declaration
+    has:
+      matches: broad-declaration
+  type-declaration:
+    matches: type-name
+    pattern: $ALIAS
+  broad-statement:
+    # A cheap text test: most statements cannot declare the type.
+    regex: unknown
+    any:
+      - matches: broad-declaration
+      - matches: ambient-broad-declaration
+      - kind: export_statement
+        has:
+          any:
+            - matches: broad-declaration
+            - matches: ambient-broad-declaration
+      - any:
+          - kind: switch_case
+          - kind: switch_default
+        has:
+          matches: broad-declaration
+  # A name the file declares only as an alias to a broad type, declared in a scope
+  # around the use. Any other declaration of the same name turns the match off.
+  alias:
+    all:
+      - kind: type_identifier
+        pattern: $ALIAS
+      - inside:
+          stopBy: end
+          all:
+            - any:
+                - kind: program
+                - kind: statement_block
+                - kind: switch_body
+            - has:
+                regex: unknown
+                any:
+                  - matches: broad-declaration
+                  - matches: ambient-broad-declaration
+                  - kind: export_statement
+                    has:
+                      any:
+                        - matches: broad-declaration
+                        - matches: ambient-broad-declaration
+                  # All clauses of a switch share its scope.
+                  - any:
+                      - kind: switch_case
+                      - kind: switch_default
+                    has:
+                      any:
+                        - matches: broad-declaration
+                        - matches: ambient-broad-declaration
+      - not:
+          inside:
+            any: [{kind: program}, {kind: ERROR}]
+            stopBy: end
+            has:
+              matches: type-declaration
+              not:
+                inside:
+                  matches: broad-declaration
+              stopBy: end
+      # Two declarations of the name in one scope are ambiguous.
+      - not:
+          inside:
+            any: [{kind: program}, {kind: ERROR}]
+            stopBy: end
+            has:
+              matches: broad-statement
+              follows:
+                matches: broad-statement
+                stopBy: end
+              stopBy: end
+  broad-or-alias:
+    any:
+      - kind: predefined_type
+        regex: ^unknown$
+      - matches: alias
+      - kind: parenthesized_type
+        has:
+          matches: broad-or-alias
+      - kind: union_type
+        not:
+          matches: loose-group
+        has:
+          # Nested members are searched, not recursed into: large unions overflow.
+          stopBy:
+            not:
+              kind: union_type
+          all:
+            - not:
+                kind: union_type
+            - matches: broad-or-alias
+  # What a syntax error can spoil: a statement or a class member.
+  statement-like:
+    inside:
+      any:
+        - kind: program
+        - kind: ERROR
+        - kind: statement_block
+        - kind: class_body
+        - kind: switch_case
+        - kind: switch_default
+  # The nearest statement around a type holds a syntax error, or is inside one. The
+  # whole file can be an `ERROR` too, which alone says nothing about a statement.
+  # The parser does not know `keyof readonly T[]`. It can read what stands around
+  # it, or far from it, as something else without reporting an error.
+  keyof-readonly-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bkeyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+  unread:
+    any:
+      - inside:
+          matches: keyof-readonly-file
+          stopBy: end
+      - inside:
+          stopBy:
+            matches: statement-like
+          matches: statement-like
+          has:
+            kind: ERROR
+            stopBy: end
+      - inside:
+          stopBy: end
+          kind: ERROR
+          inside:
+            regex: ^
+
+rule:
+  all:
+    - kind: type_identifier
+    - inside:
+        kind: type_alias_declaration
+        field: name
+        has:
+          field: value
+          matches: broad-or-alias
+    # A statement with a syntax error may hold other types than the parser read.
+    - not:
+        matches: unread

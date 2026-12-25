@@ -1,49 +1,15 @@
-import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
-import process from 'node:process'
+import { writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, test } from 'bun:test'
+import { createFixture, scanMatches } from '../test-utils/ast-grep'
 
 // Rule tests (`ast-grep test`) cover the patterns; this covers what they
 // cannot: the `files`/`ignores` globs and both ways a consumer wires the rules.
 const PACKAGE = fileURLToPath(new URL('../../', import.meta.url))
 
-// The native binary from the @ast-grep/cli devDependency, skipping the JS shim
-// (bun blocks its postinstall by default, and the shim then warns per call).
-// Mirrors `astGrepBinary` in packages/cli/src/check/ast-grep.ts.
-const require = createRequire(import.meta.url)
-const CLI_DIR = dirname(require.resolve('@ast-grep/cli/package.json'))
-
-function astGrepBinary(): string {
-  try {
-    const { resolveBinaryPath } = require(join(CLI_DIR, 'postinstall.js')) as { resolveBinaryPath: () => string | null }
-    const native = resolveBinaryPath()
-    if (native !== null && existsSync(native)) {
-      return native
-    }
-  }
-  catch {
-    // Fall through to the shim.
-  }
-  return join(CLI_DIR, process.platform === 'win32' ? 'ast-grep.exe' : 'ast-grep')
-}
-
-const AST_GREP = astGrepBinary()
-
 let cleanup = (): void => {}
 afterEach(() => cleanup())
-
-function createFixture(files: Record<string, string>) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ast-grep-config-test-')))
-  for (const [path, contents] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true })
-    writeFileSync(join(root, path), contents)
-  }
-  return { root, cleanup: () => rmSync(root, { recursive: true, force: true }) }
-}
 
 const PROJECT = {
   'src/user-service.ts': 'export default class UserService {}',
@@ -98,15 +64,9 @@ const EXPECTED = [
 ]
 
 function scan(cwd: string, args: string[]): string[] {
-  const res = spawnSync(AST_GREP, ['scan', ...args, '--json=stream', '.'], { cwd, encoding: 'utf-8' })
-  if ((res.error !== null && res.error !== undefined) || res.status !== 0) {
-    throw new Error(`ast-grep scan failed (${AST_GREP}): ${res.error?.message ?? res.stderr}`)
-  }
-  expect(res.status).toBe(0)
-  return res.stdout.trim().split('\n').filter(Boolean).map((line) => {
-    const m = JSON.parse(line) as { file: string, ruleId: string, severity: string, range: { start: { line: number } } }
+  return scanMatches(cwd, args).map((m) => {
     expect(m.severity).toBe('warning')
-    return `${m.file.split('\\').join('/')}:${m.range.start.line + 1} ${m.ruleId}`
+    return `${m.file}:${m.range.start.line + 1} ${m.ruleId}`
   }).sort()
 }
 
@@ -134,5 +94,36 @@ describe('consumer wiring of the layer-2 rules', () => {
     const rest = scan(fixture.root, [...config, '--off=ts-no-default-export'])
     const scoped = scan(fixture.root, [...config, '--filter', '^ts-no-default-export$', '--globs', '!pages/**'])
     expect([...rest, ...scoped].sort()).toEqual(EXPECTED.filter(e => e !== 'pages/about.ts:1 ts-no-default-export'))
+  })
+})
+
+describe('opt-in wiring of the quality rules', () => {
+  const QUALITY_PROJECT = {
+    'src/user.ts': 'const value = input as unknown as User',
+    'src/options.tsx': 'const options = { ...(condition ? { value } : {}) }',
+    'src/legacy.js': 'Reflect.get(owner, key)',
+    'src/local.js': 'const Reflect = createReflect()\nReflect.get(owner, key)',
+    'src/windows.ts': 'const first = 1\r\nconst value = input as unknown as User\r\n',
+  }
+
+  test('the package sgconfig.yml and a config that lists only rules/ report no quality finding', () => {
+    const fixture = createFixture(QUALITY_PROJECT)
+    cleanup = fixture.cleanup
+    expect(scan(fixture.root, ['-c', `${PACKAGE}sgconfig.yml`])).toEqual([])
+    writeFileSync(join(fixture.root, 'sgconfig.yml'), `ruleDirs:\n  - ${relative(fixture.root, `${PACKAGE}rules`)}\n`)
+    expect(scan(fixture.root, [])).toEqual([])
+  })
+
+  test('a config that also lists quality/ reports them in TypeScript, TSX, and JavaScript', () => {
+    const fixture = createFixture(QUALITY_PROJECT)
+    cleanup = fixture.cleanup
+    const dirs = ['rules', 'quality'].map(dir => `  - ${relative(fixture.root, `${PACKAGE}${dir}`)}\n`).join('')
+    writeFileSync(join(fixture.root, 'sgconfig.yml'), `ruleDirs:\n${dirs}`)
+    expect(scan(fixture.root, [])).toEqual([
+      'src/legacy.js:1 js-quality-no-reflect-get',
+      'src/options.tsx:1 tsx-quality-no-conditional-empty-object-spread',
+      'src/user.ts:1 ts-quality-no-chained-type-assertions',
+      'src/windows.ts:2 ts-quality-no-chained-type-assertions',
+    ])
   })
 })

@@ -1,0 +1,752 @@
+id: ts-quality-no-unsafe-dictionary-type
+language: typescript
+severity: warning
+message: >-
+  [quality/no-unsafe-dictionary-type] This dictionary's value type (`unknown`,
+  `any`, `object`, or `{}`) gives callers no concrete value contract. Use an
+  owner or schema-derived value type; parse external payloads before insertion.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-unsafe-dictionary-type.md
+note: >-
+  Name the value type (`Record<string, Command>`), or keep the payload as `unknown`
+  until it is parsed.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-unsafe-dictionary-type.md
+utils:
+  # A union or intersection is read only when both parsers put the same members in
+  # it: every member is one of these. `keyof`, `readonly`, constructor, function,
+  # and conditional types without parentheses can be grouped differently.
+  loose-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: union_type
+            - kind: intersection_type
+            # `a | readonly T[] | b` parses as `a | readonly (T[] | b)`.
+            - kind: readonly_type
+      not:
+        any:
+          - regex: '^([|&]|readonly)$'
+          - kind: union_type
+          - kind: intersection_type
+          - kind: predefined_type
+          - kind: type_identifier
+          - kind: nested_type_identifier
+          - kind: literal_type
+          - kind: template_literal_type
+          - kind: generic_type
+          - kind: object_type
+          - any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+            # A conditional type cannot stand here without parentheses, but
+            # `A extends B ? C : import('a').D[]` parses as an array of the whole.
+            not:
+              has:
+                kind: conditional_type
+                stopBy:
+                  not:
+                    any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+          - kind: tuple_type
+          - kind: parenthesized_type
+          - kind: type_query
+          - kind: this_type
+          - kind: comment
+          - kind: readonly_type
+          # `import('a').B`
+          - kind: member_expression
+            has:
+              field: object
+              kind: call_expression
+  # Where the parser may see other types than TypeScript does.
+  misread-type:
+    any:
+      - kind: ERROR
+      - matches: loose-group
+      # `readonly` is only valid on arrays and tuples, so here it took too much.
+      # A union or intersection under it is checked as one.
+      - kind: readonly_type
+        not:
+          has:
+            any:
+              - kind: array_type
+              - kind: tuple_type
+              - kind: union_type
+              - kind: intersection_type
+  # A type name where it is declared.
+  type-name:
+    all:
+      - any:
+          - kind: type_identifier
+          - kind: identifier
+      - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+          - inside:
+              any:
+                - kind: infer_type
+                - kind: interface_declaration
+                - kind: class_declaration
+                - kind: abstract_class_declaration
+                - kind: class
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: import_alias
+                - kind: import_require_clause
+          - inside:
+              any:
+                - kind: type_parameter
+                - kind: mapped_type_clause
+                - kind: type_alias_declaration
+              field: name
+  local-record:
+    matches: type-name
+    regex: ^Record$
+  local-wrapper:
+    matches: type-name
+    regex: ^(Readonly|Partial|Required|NonNullable|Pick|Omit)$
+  never-member:
+    kind: property_signature
+    all:
+      - has:
+          regex: ^\?$
+      - has:
+          field: type
+          has:
+            stopBy:
+              not:
+                kind: parenthesized_type
+            kind: predefined_type
+            regex: ^never$
+  any-type:
+    any:
+      - kind: predefined_type
+        regex: ^any$
+      - kind: parenthesized_type
+        has:
+          matches: any-type
+      - kind: intersection_type
+        not:
+          matches: loose-group
+        has:
+          # Nested members are searched, not recursed into: large unions overflow.
+          stopBy:
+            not:
+              kind: intersection_type
+          all:
+            - not:
+                kind: intersection_type
+            - matches: any-type
+  unsafe-type:
+    any:
+      - kind: predefined_type
+        regex: ^(unknown|any|object)$
+      - kind: object_type
+        not:
+          has:
+            nthChild: n
+            not:
+              any:
+                - kind: comment
+                - matches: never-member
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: unsafe-type
+      - kind: union_type
+        not:
+          matches: loose-group
+        has:
+          # Nested members are searched, not recursed into: large unions overflow.
+          stopBy:
+            not:
+              kind: union_type
+          all:
+            - not:
+                kind: union_type
+            - matches: unsafe-type
+      - matches: any-type
+      - all:
+          - kind: intersection_type
+          - not:
+              matches: loose-group
+          - not:
+              has:
+                stopBy:
+                  not:
+                    kind: intersection_type
+                nthChild: n
+                all:
+                  - not:
+                      kind: intersection_type
+                  - not:
+                      kind: comment
+                  - not:
+                      matches: unsafe-type
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: unsafe-type
+          - not:
+              inside:
+                any: [{kind: program}, {kind: ERROR}]
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+  broad-declaration:
+    any:
+      - kind: type_alias_declaration
+        all:
+          - has:
+              field: name
+              pattern: $ALIAS
+          - has:
+              field: value
+              matches: unsafe-type
+          - not:
+              has:
+                kind: type_parameters
+      - kind: interface_declaration
+        all:
+          - has:
+              field: name
+              pattern: $ALIAS
+          - not:
+              has:
+                any:
+                  - kind: extends_type_clause
+                  - kind: type_parameters
+          - has:
+              field: body
+              not:
+                has:
+                  nthChild: n
+                  not:
+                    any:
+                      - kind: comment
+                      - matches: never-member
+  ambient-broad-declaration:
+    kind: ambient_declaration
+    has:
+      matches: broad-declaration
+  type-declaration:
+    matches: type-name
+    pattern: $ALIAS
+  broad-statement:
+    # A cheap text test: most statements cannot declare the type.
+    regex: 'unknown|any|object|\{'
+    any:
+      - matches: broad-declaration
+      - matches: ambient-broad-declaration
+      - kind: export_statement
+        has:
+          any:
+            - matches: broad-declaration
+            - matches: ambient-broad-declaration
+      - any:
+          - kind: switch_case
+          - kind: switch_default
+        has:
+          matches: broad-declaration
+  # A name the file declares only as an alias to a broad type, declared in a scope
+  # around the use. Any other declaration of the same name turns the match off.
+  alias:
+    all:
+      - kind: type_identifier
+        pattern: $ALIAS
+      - inside:
+          stopBy: end
+          all:
+            - any:
+                - kind: program
+                - kind: statement_block
+                - kind: switch_body
+            - has:
+                regex: 'unknown|any|object|\{'
+                any:
+                  - matches: broad-declaration
+                  - matches: ambient-broad-declaration
+                  - kind: export_statement
+                    has:
+                      any:
+                        - matches: broad-declaration
+                        - matches: ambient-broad-declaration
+                  # All clauses of a switch share its scope.
+                  - any:
+                      - kind: switch_case
+                      - kind: switch_default
+                    has:
+                      any:
+                        - matches: broad-declaration
+                        - matches: ambient-broad-declaration
+      - not:
+          inside:
+            any: [{kind: program}, {kind: ERROR}]
+            stopBy: end
+            has:
+              matches: type-declaration
+              not:
+                inside:
+                  matches: broad-declaration
+              stopBy: end
+      # Two declarations of the name in one scope are ambiguous.
+      - not:
+          inside:
+            any: [{kind: program}, {kind: ERROR}]
+            stopBy: end
+            has:
+              matches: broad-statement
+              follows:
+                matches: broad-statement
+                stopBy: end
+              stopBy: end
+  unsafe-value:
+    any:
+      - kind: predefined_type
+        regex: ^(unknown|any|object)$
+      - kind: object_type
+        not:
+          has:
+            nthChild: n
+            not:
+              any:
+                - kind: comment
+                - matches: never-member
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: unsafe-value
+      - kind: union_type
+        not:
+          matches: loose-group
+        has:
+          # Nested members are searched, not recursed into: large unions overflow.
+          stopBy:
+            not:
+              kind: union_type
+          all:
+            - not:
+                kind: union_type
+            - matches: unsafe-value
+      - matches: any-type
+      - all:
+          - kind: intersection_type
+          - not:
+              matches: loose-group
+          - not:
+              has:
+                stopBy:
+                  not:
+                    kind: intersection_type
+                nthChild: n
+                all:
+                  - not:
+                      kind: intersection_type
+                  - not:
+                      kind: comment
+                  - not:
+                      matches: unsafe-value
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: unsafe-value
+          - not:
+              inside:
+                any: [{kind: program}, {kind: ERROR}]
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+      - matches: alias
+  unsafe-index:
+    kind: index_signature
+    has:
+      field: type
+      has:
+        matches: unsafe-value
+  unsafe-dictionary:
+    any:
+      - kind: object_type
+        has:
+          matches: unsafe-index
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Record)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+                matches: unsafe-value
+          - not:
+              inside:
+                any: [{kind: program}, {kind: ERROR}]
+                stopBy: end
+                has:
+                  matches: local-record
+                  stopBy: end
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable|Pick|Omit)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: unsafe-dictionary
+          - not:
+              inside:
+                any: [{kind: program}, {kind: ERROR}]
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: unsafe-dictionary
+  # A type name that the file declares as an alias or an interface.
+  local-alias-name:
+    kind: type_identifier
+    pattern: $NAMED
+    inside:
+      any: [{kind: program}, {kind: ERROR}]
+      stopBy: end
+      has:
+        any:
+          - kind: type_alias_declaration
+          - kind: interface_declaration
+        has:
+          field: name
+          pattern: $NAMED
+        stopBy: end
+  named-alias:
+    any:
+      - matches: local-alias-name
+      - kind: generic_type
+        has:
+          field: name
+          matches: local-alias-name
+  # A value that may be unsafe: an alias, a wrapper, or a mixed group, alone or
+  # as a member of a union or intersection.
+  maybe-alias:
+    any:
+      - matches: named-alias
+      - matches: misread-type
+      - all:
+          - matches: wrapper-type
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: maybe-alias
+      - all:
+          - matches: type-group
+          - has:
+              matches: named-alias
+              stopBy:
+                not:
+                  matches: type-group
+  # A dictionary value can also be unsafe through a mixed group.
+  maybe-value:
+    any:
+      - matches: maybe-alias
+      - matches: mixed-group
+      - all:
+          - matches: type-group
+          - has:
+              matches: mixed-group
+              stopBy:
+                not:
+                  matches: type-group
+  maybe-unsafe-dictionary:
+    any:
+      - kind: object_type
+        has:
+          kind: index_signature
+          has:
+            field: type
+            has:
+              matches: maybe-value
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^Record$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+                matches: maybe-value
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable|Pick|Omit)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: maybe-alias
+  # A union or intersection with a member that is more than a plain type or a
+  # dictionary: the outer dictionary may be unsafe through it.
+  mixed-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+    has:
+      stopBy:
+        not:
+          matches: type-group
+      nthChild: n
+      not:
+        any:
+          - kind: comment
+          - kind: literal_type
+          - kind: predefined_type
+            regex: ^(string|number|boolean|symbol|bigint|never|object)$
+          - kind: array_type
+          - kind: tuple_type
+          - kind: function_type
+          - matches: type-group
+          # A wrapper directly around a `Record` hides no alias.
+          - all:
+              - matches: wrapper-type
+              - has:
+                  field: type_arguments
+                  has:
+                    nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                    kind: generic_type
+                    has:
+                      field: name
+                      regex: ^Record$
+          - kind: generic_type
+            has:
+              field: name
+              regex: ^Record$
+          - kind: object_type
+            has:
+              kind: index_signature
+  type-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+      - kind: parenthesized_type
+      - kind: readonly_type
+  wrapper-type:
+    kind: generic_type
+    has:
+      field: name
+      regex: ^(Readonly|Partial|Required|NonNullable|Pick|Omit)$
+  # A heritage clause names a base type: ESLint does not check it, only its arguments.
+  heritage-type:
+    inside:
+      any:
+        - kind: extends_type_clause
+        - kind: implements_clause
+  # The name of a type alias, the only declaration that can change its argument.
+  type-name-declaration:
+    kind: type_identifier
+    pattern: $GENERIC
+    inside:
+      kind: type_alias_declaration
+      field: name
+  # tree-sitter reads `static [k: string]: V` as a field with a computed name.
+  static-index:
+    kind: public_field_definition
+    all:
+      - has:
+          regex: ^static$
+      # A line break ends `readonly`, which then names a property.
+      - not:
+          regex: '^static([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+readonly([^\S\n\r\x{2028}\x{2029}]|\x{FEFF}|/\*([^*\n\r\x{2028}\x{2029}]|\*+[^*/\n\r\x{2028}\x{2029}])*\*+/)*(//|[\n\r\x{2028}\x{2029}]|/\*([^*\n\r\x{2028}\x{2029}]|\*+[^*/\n\r\x{2028}\x{2029}])*\**[\n\r\x{2028}\x{2029}])'
+      - has:
+          field: name
+          kind: computed_property_name
+          has:
+            kind: ERROR
+            all:
+              - has:
+                  kind: identifier
+              - has:
+                  regex: ^:$
+      - has:
+          field: type
+          has:
+            matches: unsafe-value
+      - not:
+          has:
+            field: value
+            regex: .
+  # What a syntax error can spoil: a statement or a class member.
+  statement-like:
+    inside:
+      any:
+        - kind: program
+        - kind: ERROR
+        - kind: statement_block
+        - kind: class_body
+        - kind: switch_case
+        - kind: switch_default
+  # The nearest statement around a type holds a syntax error, or is inside one. The
+  # whole file can be an `ERROR` too, which alone says nothing about a statement.
+  # The parser does not know `keyof readonly T[]`. It can read what stands around
+  # it, or far from it, as something else without reporting an error.
+  keyof-readonly-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bkeyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+  unread:
+    any:
+      - inside:
+          matches: keyof-readonly-file
+          stopBy: end
+      - inside:
+          stopBy:
+            matches: statement-like
+          matches: statement-like
+          has:
+            kind: ERROR
+            stopBy: end
+      - inside:
+          stopBy: end
+          kind: ERROR
+          inside:
+            regex: ^
+
+rule:
+  any:
+    - all:
+        - any:
+            - matches: unsafe-dictionary
+              not:
+                any:
+                  - kind: parenthesized_type
+                  - kind: readonly_type
+                  - matches: heritage-type
+                  # `readonly` is only valid on arrays and tuples.
+                  - inside:
+                      kind: readonly_type
+                      stopBy:
+                        not:
+                          any:
+                            - kind: union_type
+                            - kind: intersection_type
+                            - kind: parenthesized_type
+                            - kind: conditional_type
+                  # Only the outermost dictionary is reported.
+                  - inside:
+                      matches: unsafe-dictionary
+                      not:
+                        any:
+                          # Parentheses and `readonly` only wrap the dictionary inside them.
+                          - kind: parenthesized_type
+                          - kind: readonly_type
+                          - matches: heritage-type
+                      stopBy: end
+                  # The outer dictionary may be unsafe through an alias, which is not followed.
+                  - inside:
+                      matches: maybe-unsafe-dictionary
+                      stopBy: end
+                  # With a wrapper name declared in the file, the outer type is unclear.
+                  - all:
+                      - inside:
+                          matches: wrapper-type
+                          stopBy: end
+                      - inside:
+                          any: [{kind: program}, {kind: ERROR}]
+                          stopBy: end
+                          has:
+                            matches: local-wrapper
+                            stopBy: end
+                  # `infer U extends ...` is a constraint too.
+                  - inside:
+                      kind: infer_type
+                      stopBy: end
+                  # `T extends Record<string, unknown>` only constrains a caller's type.
+                  - inside:
+                      kind: constraint
+                      stopBy: end
+                  # ESLint reports `Alias<Record<string, unknown>>` at the alias or not at
+                  # all, depending on what the alias does with its argument.
+                  - inside:
+                      kind: generic_type
+                      stopBy: end
+                      has:
+                        field: name
+                        pattern: $GENERIC
+                      inside:
+                        any: [{kind: program}, {kind: ERROR}]
+                        stopBy: end
+                        has:
+                          matches: type-name-declaration
+                          stopBy: end
+            # Index signatures of interfaces and classes.
+            - matches: unsafe-index
+              inside:
+                any:
+                  - kind: interface_body
+                  - kind: class_body
+              # `[k in string]: V` is not an index signature to ESLint.
+              not:
+                any:
+                  - has:
+                      kind: mapped_type_clause
+                  # A line break ends `readonly`, which then names a property.
+                  - regex: '^readonly([^\S\n\r\x{2028}\x{2029}]|\x{FEFF}|/\*([^*\n\r\x{2028}\x{2029}]|\*+[^*/\n\r\x{2028}\x{2029}])*\*+/)*(//|[\n\r\x{2028}\x{2029}]|/\*([^*\n\r\x{2028}\x{2029}]|\*+[^*/\n\r\x{2028}\x{2029}])*\**[\n\r\x{2028}\x{2029}])'
+                  # A comment can split a modifier from its index signature.
+                  - follows:
+                      kind: public_field_definition
+                      regex: ^(static|readonly)$
+                      stopBy:
+                        not:
+                          kind: comment
+        # A syntax error means the parser may have read the types wrongly.
+        - not:
+            has:
+              matches: misread-type
+              stopBy: end
+        - not:
+            inside:
+              matches: misread-type
+              # A file that is an `ERROR` as a whole is checked below.
+              not:
+                kind: ERROR
+              stopBy: end
+        - not:
+            matches: unread
+    # A static index signature of a class. It is read from a syntax error, so
+    # the guards above do not apply.
+    - matches: static-index

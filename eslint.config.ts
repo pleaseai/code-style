@@ -25,4 +25,11 @@ export default pleaseai({
     'packages/eslint-config/test/fixtures/self-import*',
     'packages/eslint-config/test/fixtures/self-import*/**',
   ],
+}, {
+  // The rule guides show the code their rule reports.
+  files: ['packages/ast-grep-config/quality/*.md/**'],
+  rules: {
+    'slop/no-chained-type-assertions': 'off',
+    'slop/no-trivial-type-aliases': 'off',
+  },
 })

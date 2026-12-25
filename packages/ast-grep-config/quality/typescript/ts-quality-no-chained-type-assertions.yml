@@ -1,0 +1,417 @@
+id: ts-quality-no-chained-type-assertions
+language: typescript
+severity: warning
+message: >-
+  [quality/no-chained-type-assertions] This assertion chain discards type
+  evidence. Keep the original precise type, or parse untrusted input at its
+  boundary before narrowing it.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-chained-type-assertions.md
+note: >-
+  Remove the intermediate assertion (usually `as unknown`), fix the type at its
+  source, or validate the value with a type guard or schema.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-chained-type-assertions.md
+utils:
+  assertion:
+    any:
+      - kind: as_expression
+      - kind: type_assertion
+  const-assertion:
+    any:
+      - kind: as_expression
+        has:
+          regex: ^const$
+      # `<const>value`
+      - has:
+          kind: type_arguments
+          has:
+            regex: ^const$
+  non-const-assertion:
+    matches: assertion
+    not:
+      matches: const-assertion
+  # tree-sitter reads the `<B>` of an `import('a').A<B>` type as the start of a new
+  # `<B>value` statement.
+  misparsed-type:
+    inside:
+      kind: expression_statement
+      stopBy: end
+      follows:
+        # `import(..).Name`, with any spacing, comments, or unicode escapes around the dot.
+        regex: \bimport[\s\x{FEFF}]*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
+  # tree-sitter and TypeScript group operators differently. Only the shapes listed
+  # here are read the same way by both, and nothing else is reported.
+  # An operand: a name, a literal, a parenthesized expression, or an access or call
+  # on one of these.
+  operand:
+    any:
+      - kind: parenthesized_expression
+      # Brackets delimit the elements, whatever operators they hold.
+      - kind: array
+      - any:
+          - kind: identifier
+          - kind: this
+          - kind: undefined
+          - kind: 'null'
+          - kind: 'true'
+          - kind: 'false'
+          - kind: number
+          - kind: string
+          - kind: template_string
+          - kind: regex
+          - kind: object
+          - kind: class
+          - kind: function_expression
+          - kind: unary_expression
+          - kind: member_expression
+          - kind: subscript_expression
+          - kind: call_expression
+          - kind: non_null_expression
+          - kind: new_expression
+            has:
+              field: constructor
+              any:
+                - kind: identifier
+                - kind: member_expression
+                - kind: subscript_expression
+                  has:
+                    field: object
+                    any: [{kind: identifier}, {kind: member_expression}]
+                - kind: parenthesized_expression
+        # An operator below an access or `!` means the parser grouped it wrongly.
+        not:
+          has:
+            stopBy:
+              not:
+                any:
+                  - kind: member_expression
+                  - kind: subscript_expression
+                  - kind: call_expression
+                  - kind: new_expression
+                  - kind: non_null_expression
+                  - kind: unary_expression
+            not:
+              inside:
+                kind: subscript_expression
+                field: index
+            any:
+              - kind: arrow_function
+              - kind: as_expression
+              - kind: satisfies_expression
+              - kind: binary_expression
+              - kind: ternary_expression
+              - kind: await_expression
+              - kind: type_assertion
+  # An assertion, or `await x as T`, which parses as `await (x as T)`.
+  real-assertion:
+    any:
+      - matches: assertion
+      - kind: await_expression
+        has:
+          kind: as_expression
+  # `as A.B.C` parses as a member of `x as A.B`: a member of an assertion without
+  # parentheses is always a longer type name.
+  long-type-name:
+    kind: member_expression
+    has:
+      kind: as_expression
+      stopBy:
+        not:
+          kind: member_expression
+  # What a chain passes through on its way to its operand.
+  link:
+    any:
+      - matches: real-assertion
+      - matches: long-type-name
+      - kind: parenthesized_expression
+        has:
+          matches: real-assertion
+          stopBy:
+            not:
+              kind: parenthesized_expression
+  operand-slot:
+    any:
+      - nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+        inside:
+          kind: as_expression
+      - {nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}, inside: {kind: type_assertion}}
+      - inside:
+          any:
+            - kind: parenthesized_expression
+            - kind: await_expression
+  plain-chain:
+    has:
+      stopBy:
+        not:
+          matches: link
+      all:
+        - matches: operand-slot
+        - matches: operand
+        - not:
+            matches: link
+  non-const-chain:
+    any:
+      - matches: non-const-assertion
+      - has:
+          matches: non-const-assertion
+          stopBy:
+            not:
+              matches: link
+  # `??` and the like bind less tightly than `as`, but tree-sitter reads
+  # `a ?? x as T` as `(a ?? x) as T`.
+  loose-binary:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: ^(\?\?|\|\||&&|===?|!==?)$
+  # Where the outermost assertion of a chain may stand.
+  placed:
+    inside:
+      # A longer type name, and `x as T satisfies U`, which stands where the
+      # `satisfies` does.
+      stopBy:
+        not:
+          any:
+            - kind: member_expression
+            - kind: satisfies_expression
+      any:
+        - kind: switch_case
+        - kind: for_statement
+        - kind: enum_assignment
+        - kind: sequence_expression
+        - kind: required_parameter
+        - kind: optional_parameter
+        - kind: assignment_pattern
+        - kind: object_assignment_pattern
+        - kind: augmented_assignment_expression
+        - kind: computed_property_name
+        - kind: variable_declarator
+        - kind: public_field_definition
+        - kind: assignment_expression
+        - kind: return_statement
+        - kind: throw_statement
+        - kind: yield_expression
+        - kind: expression_statement
+          not:
+            regex: ^\{
+        - kind: export_statement
+        - kind: arguments
+        - kind: array
+        - kind: pair
+        - kind: spread_element
+        - kind: template_substitution
+        # `{value}` in JSX.
+        - has:
+            regex: ^\{$
+        - kind: arrow_function
+        - kind: ternary_expression
+        - kind: parenthesized_expression
+        - kind: subscript_expression
+          not:
+            has:
+              field: object
+              any:
+                - matches: assertion
+                - kind: await_expression
+        - kind: for_in_statement
+        - matches: loose-binary
+          not:
+            has:
+              field: right
+              any:
+                - matches: assertion
+                - kind: await_expression
+  # The operators that bind less tightly than `as`, on the way up to it.
+  under-assertion:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: ^(\?\?|\|\||&&|===?|!==?|&|\||\^)$
+      - any:
+          - inside:
+              kind: as_expression
+          - inside:
+              field: right
+              matches: under-assertion
+  # `a ?? (x) as T` asserts the parentheses, so what is inside them is in a chain.
+  asserted-right:
+    any:
+      - kind: parenthesized_expression
+        inside:
+          field: right
+          matches: under-assertion
+      # tree-sitter reads `<T>(x) < y` as `<T>((x) < y)`.
+      - {kind: parenthesized_expression, inside: {kind: binary_expression, field: left, inside: {kind: type_assertion}}}
+rule:
+  all:
+    - any:
+        # `x as A as B`
+        - all:
+            - matches: assertion
+            - matches: placed
+            - has:
+                matches: real-assertion
+                stopBy:
+                  not:
+                    any:
+                      - kind: parenthesized_expression
+                      - matches: long-type-name
+            - matches: non-const-chain
+            - matches: plain-chain
+        # `await x as A as B` is reported at `await`.
+        - all:
+            - kind: await_expression
+            - matches: placed
+            - has:
+                all:
+                  - kind: as_expression
+                  - has:
+                      kind: as_expression
+                  # What `await` takes is not part of the chain.
+                  - any:
+                      - matches: non-const-assertion
+                      - has:
+                          matches: non-const-assertion
+                          stopBy:
+                            not:
+                              kind: as_expression
+                  - matches: plain-chain
+                stopBy:
+                  not:
+                    any:
+                      - kind: satisfies_expression
+                      # A type name with more than two parts, as in `placed`.
+                      - kind: member_expression
+        # `a ?? x as A as B` is reported at `x`.
+        - all:
+            - matches: operand
+            - inside:
+                field: right
+                matches: loose-binary
+                inside:
+                  kind: as_expression
+            - any:
+                # `x` is itself an assertion.
+                - all:
+                    - any:
+                        - kind: type_assertion
+                        - kind: parenthesized_expression
+                          matches: link
+                          has:
+                            all:
+                              - matches: assertion
+                              - matches: plain-chain
+                            stopBy:
+                              not:
+                                kind: parenthesized_expression
+                    - inside:
+                        matches: loose-binary
+                        inside:
+                          kind: as_expression
+                          matches: placed
+                          stopBy:
+                            not:
+                              kind: as_expression
+                    - any:
+                        - matches: non-const-chain
+                        - inside:
+                            matches: loose-binary
+                            inside:
+                              matches: non-const-assertion
+                              stopBy:
+                                not:
+                                  kind: as_expression
+                # Two assertions follow `x`.
+                - all:
+                    - not:
+                        matches: link
+                    - inside:
+                        matches: loose-binary
+                        inside:
+                          kind: as_expression
+                          inside:
+                            kind: as_expression
+                    - inside:
+                        matches: loose-binary
+                        inside:
+                          kind: as_expression
+                          matches: placed
+                          stopBy:
+                            not:
+                              kind: as_expression
+                    - inside:
+                        matches: loose-binary
+                        inside:
+                          matches: non-const-assertion
+                          stopBy:
+                            not:
+                              kind: as_expression
+    # Only the outermost assertion of a chain is reported.
+    - not:
+        inside:
+          matches: real-assertion
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - matches: long-type-name
+    - not:
+        inside:
+          matches: asserted-right
+          stopBy:
+            not:
+              kind: parenthesized_expression
+    # A syntax error means the parser may have read the code wrongly.
+    - not:
+        has:
+          kind: ERROR
+          stopBy: end
+    - not:
+        inside:
+          # An ancestor in the same statement with a syntax error as a child.
+          stopBy:
+            any:
+              - kind: expression_statement
+              - kind: lexical_declaration
+              - kind: statement_block
+          has:
+            kind: ERROR
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: expression_statement
+              regex: ^\{
+            # The parser ends a statement at a comment between `new` and its class.
+            - kind: expression_statement
+              follows:
+                regex: \bnew\s*(//[^\n]*)?$
+                # A comment that ends in `new` is not the statement before.
+                not:
+                  kind: comment
+                stopBy:
+                  not:
+                    kind: comment
+            - kind: new_expression
+              has:
+                field: constructor
+                any:
+                  - kind: non_null_expression
+                  - kind: ternary_expression
+                  # `new new A() as B as C && d!.e` parses as `new (new A() as ...).e`.
+                  - any: [{kind: member_expression}, {kind: subscript_expression}]
+                    has:
+                      stopBy:
+                        not:
+                          any:
+                            - kind: member_expression
+                            - kind: subscript_expression
+                            - kind: non_null_expression
+                      any:
+                        - kind: as_expression
+                        - kind: satisfies_expression
+                        - kind: binary_expression
+                        - kind: ternary_expression
+    - not:
+        matches: misparsed-type

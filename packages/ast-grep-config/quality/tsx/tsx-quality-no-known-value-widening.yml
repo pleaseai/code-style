@@ -1,0 +1,693 @@
+id: tsx-quality-no-known-value-widening
+language: tsx
+severity: warning
+message: >-
+  [quality/no-known-value-widening] This explicit broad or anonymous type
+  discards what is known about the value. Keep inference, validate with
+  `satisfies`, or use a named owner contract.
+  Fix guide:
+  node_modules/@pleaseai/ast-grep-config/quality/no-known-value-widening.md
+note: >-
+  Remove the annotation or assertion, replace it with `satisfies`, or name the
+  type.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-known-value-widening.md
+utils:
+  # `??` and the like bind less tightly than `as`, but tree-sitter reads
+  # `a ?? x as T` as `(a ?? x) as T`.
+  loose-binary:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: ^(\?\?|\|\||&&|===?|!==?)$
+  # The operand `as` really applies to.
+  loose-operand:
+    inside:
+      field: right
+      matches: loose-binary
+      inside:
+        kind: as_expression
+  # `a ?? (x) as T` asserts the parentheses, so what is inside them is asserted too.
+  under-assertion:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: ^(\?\?|\|\||&&|===?|!==?|&|\||\^)$
+      - any:
+          - inside:
+              kind: as_expression
+          - inside:
+              field: right
+              matches: under-assertion
+  asserted-right:
+    any:
+      - kind: parenthesized_expression
+        inside:
+          field: right
+          matches: under-assertion
+      # tree-sitter reads `<T>(x) < y` as `<T>((x) < y)`.
+  # A union or intersection is read only when both parsers put the same members in
+  # it: every member is one of these. `keyof`, `readonly`, constructor, function,
+  # and conditional types without parentheses can be grouped differently.
+  loose-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: union_type
+            - kind: intersection_type
+            # `a | readonly T[] | b` parses as `a | readonly (T[] | b)`.
+            - kind: readonly_type
+      not:
+        any:
+          - regex: '^([|&]|readonly)$'
+          - kind: union_type
+          - kind: intersection_type
+          - kind: predefined_type
+          - kind: type_identifier
+          - kind: nested_type_identifier
+          - kind: literal_type
+          - kind: template_literal_type
+          - kind: generic_type
+          - kind: object_type
+          - any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+            # A conditional type cannot stand here without parentheses, but
+            # `A extends B ? C : import('a').D[]` parses as an array of the whole.
+            not:
+              has:
+                kind: conditional_type
+                stopBy:
+                  not:
+                    any: [{kind: array_type}, {kind: lookup_type}, {kind: index_type_query}]
+          - kind: tuple_type
+          - kind: parenthesized_type
+          - kind: type_query
+          - kind: this_type
+          - kind: comment
+          - kind: readonly_type
+          # `import('a').B`
+          - kind: member_expression
+            has:
+              field: object
+              kind: call_expression
+  # Where the parser may see other types than TypeScript does.
+  misread-type:
+    any:
+      - kind: ERROR
+      - matches: loose-group
+      # `readonly` is only valid on arrays and tuples, so here it took too much.
+      # A union or intersection under it is checked as one.
+      - kind: readonly_type
+        not:
+          has:
+            any:
+              - kind: array_type
+              - kind: tuple_type
+              - kind: union_type
+              - kind: intersection_type
+  # A type that cannot be read is not judged.
+  # The parser does not know `keyof readonly T[]`. It can read what stands around
+  # it, or far from it, as something else without reporting an error.
+  keyof-readonly-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bkeyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+  readable-type:
+    not:
+      has:
+        matches: misread-type
+        stopBy: end
+  # tree-sitter and TypeScript group operators differently. An outer assertion is
+  # read only where both agree on what surrounds it.
+  placed:
+    inside:
+      # `x as T satisfies U` stands where the `satisfies` does.
+      stopBy:
+        not:
+          kind: satisfies_expression
+      any:
+        - kind: switch_case
+        - kind: for_statement
+        - kind: enum_assignment
+        - kind: sequence_expression
+        - kind: variable_declarator
+        - kind: public_field_definition
+        - kind: assignment_expression
+        - kind: augmented_assignment_expression
+        - kind: required_parameter
+        - kind: optional_parameter
+        - kind: assignment_pattern
+        - kind: object_assignment_pattern
+        - kind: computed_property_name
+        - kind: return_statement
+        - kind: throw_statement
+        - kind: yield_expression
+        - kind: expression_statement
+          not:
+            regex: ^\{
+        - kind: export_statement
+        - kind: arguments
+        - kind: array
+        - kind: pair
+        - kind: spread_element
+        - kind: template_substitution
+        # `{value}` in JSX.
+        - has:
+            regex: ^\{$
+        - kind: arrow_function
+        - kind: ternary_expression
+        - kind: parenthesized_expression
+        - kind: subscript_expression
+          not:
+            has:
+              field: object
+              any:
+                - kind: as_expression
+                - kind: await_expression
+        - kind: for_in_statement
+        - matches: loose-binary
+          not:
+            has:
+              field: right
+              any:
+                - kind: as_expression
+                - kind: await_expression
+  # What the parser builds from code TypeScript reads in another way: `as T!` is a
+  # type, and `<T>() => x` is a generic function.
+  misread:
+    any:
+      - kind: non_null_expression
+        has:
+          any:
+            - kind: as_expression
+            - kind: satisfies_expression
+  # What can surround an expression without changing its value.
+  wrapper:
+    any:
+      - kind: parenthesized_expression
+      - kind: as_expression
+      - kind: satisfies_expression
+      - kind: non_null_expression
+  function:
+    any:
+      - kind: arrow_function
+      - kind: function_expression
+      - kind: generator_function
+      - kind: function_declaration
+      - kind: generator_function_declaration
+      - kind: method_definition
+  # A type name where it is declared.
+  type-name:
+    all:
+      - any:
+          - kind: type_identifier
+          - kind: identifier
+      - any:
+          # Only the local name of `a as b` is declared.
+          - inside:
+              kind: import_specifier
+              field: alias
+          - inside:
+              kind: import_specifier
+              field: name
+              not:
+                has:
+                  field: alias
+                  kind: identifier
+          - inside:
+              any:
+                - kind: infer_type
+                - kind: interface_declaration
+                - kind: class_declaration
+                - kind: abstract_class_declaration
+                - kind: class
+                - kind: enum_declaration
+                - kind: internal_module
+                - kind: import_clause
+                - kind: namespace_import
+                - kind: import_alias
+                - kind: import_require_clause
+          - inside:
+              any:
+                - kind: type_parameter
+                - kind: mapped_type_clause
+                - kind: type_alias_declaration
+              field: name
+  assertion:
+    any:
+      - kind: as_expression
+  local-record:
+    matches: type-name
+    regex: ^(Record|PropertyKey)$
+  local-wrapper:
+    matches: type-name
+    regex: ^(Readonly|Partial|Required|NonNullable)$
+  # tree-sitter reads the `<B>` of an `import('a').A<B>` type as the start of a new
+  # `<B>value` statement.
+  misparsed-type:
+    inside:
+      kind: expression_statement
+      stopBy: end
+      follows:
+        # `import(..).Name`, with any spacing, comments, or unicode escapes around the dot.
+        regex: \bimport[\s\x{FEFF}]*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
+  known-value:
+    any:
+      - matches: known-value-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: known-value-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  known-value-direct:
+    any:
+      - any:
+          - kind: object
+          - kind: array
+          - kind: arrow_function
+          - kind: function_expression
+          - kind: generator_function
+          - kind: class
+          - kind: new_expression
+            has:
+              field: constructor
+              any:
+                - kind: identifier
+                - kind: member_expression
+                - kind: subscript_expression
+                  has:
+                    field: object
+                    any: [{kind: identifier}, {kind: member_expression}]
+                - kind: class
+                - kind: parenthesized_expression
+            # A comparison can parse as broken type arguments, or as an error.
+            not:
+              has:
+                kind: ERROR
+                stopBy: end
+          - kind: string
+          - kind: template_string
+          - kind: number
+          - kind: regex
+          - kind: 'true'
+          - kind: 'false'
+          - kind: 'null'
+          - kind: unary_expression
+  empty-object:
+    any:
+      - matches: empty-object-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: empty-object-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  empty-object-direct:
+    any:
+      - kind: object
+        not:
+          has:
+            nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+  broad-key:
+    any:
+      - kind: predefined_type
+        regex: ^(string|number|symbol)$
+      - kind: type_identifier
+        regex: ^PropertyKey$
+      - kind: parenthesized_type
+        has:
+          matches: broad-key
+      - kind: union_type
+        has:
+          # Nested members are searched, not recursed into: large unions overflow.
+          stopBy:
+            not:
+              kind: union_type
+          all:
+            - not:
+                kind: union_type
+            - matches: broad-key
+  dictionary:
+    any:
+      - kind: object_type
+        has:
+          kind: index_signature
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Record)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: broad-key
+          - not:
+              inside:
+                any: [{kind: program}, {kind: ERROR}]
+                stopBy: end
+                has:
+                  matches: local-record
+                  stopBy: end
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: dictionary
+          - not:
+              inside:
+                any: [{kind: program}, {kind: ERROR}]
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: dictionary
+  broad-type:
+    any:
+      - kind: predefined_type
+        regex: ^(unknown|object)$
+      - kind: object_type
+        all:
+          - has:
+              nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+          - not:
+              has:
+                kind: index_signature
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: broad-type
+          - not:
+              inside:
+                any: [{kind: program}, {kind: ERROR}]
+                stopBy: end
+                has:
+                  matches: local-wrapper
+                  stopBy: end
+      - all:
+          - any:
+              - kind: parenthesized_type
+              - kind: readonly_type
+          - has:
+              matches: broad-type
+  # A line break ends a `return`, which the parser does not see, also when a
+  # comment holds the break.
+  broken-return:
+    regex: '^return([^\S\n\r\x{2028}\x{2029}]|\x{FEFF}|/\*([^*\n\r\x{2028}\x{2029}]|\*+[^*/\n\r\x{2028}\x{2029}])*\*+/)*(//|[\n\r\x{2028}\x{2029}]|/\*([^*\n\r\x{2028}\x{2029}]|\*+[^*/\n\r\x{2028}\x{2029}])*\**[\n\r\x{2028}\x{2029}])'
+  widened-to-broad-type:
+    any:
+      - inside:
+          kind: variable_declarator
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - has:
+                field: name
+                kind: identifier
+            - has:
+                field: type
+                matches: readable-type
+                has:
+                  matches: broad-type
+      - inside:
+          kind: public_field_definition
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          has:
+            field: type
+            matches: readable-type
+            has:
+              matches: broad-type
+      - inside:
+          kind: arrow_function
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          has:
+            field: return_type
+            matches: readable-type
+            has:
+              matches: broad-type
+      - inside:
+          kind: return_statement
+          not:
+            matches: broken-return
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          inside:
+            matches: function
+            stopBy:
+              matches: function
+            has:
+              field: return_type
+              matches: readable-type
+              has:
+                matches: broad-type
+      - inside:
+          matches: assertion
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - matches: placed
+          any:
+            - has:
+                nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
+                matches: readable-type
+                all: [{matches: broad-type}]
+            - has:
+                kind: type_arguments
+                matches: readable-type
+                has:
+                  matches: broad-type
+          not:
+            inside:
+              any:
+                - matches: assertion
+                - matches: asserted-right
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+      # `a ?? x as T` asserts only `x`.
+      - any:
+          - matches: loose-operand
+          - inside:
+              kind: parenthesized_expression
+              matches: loose-operand
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+        inside:
+          kind: as_expression
+          stopBy:
+            not:
+              any:
+                - matches: loose-binary
+                - kind: parenthesized_expression
+          matches: placed
+          has:
+            nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
+            matches: readable-type
+            all: [{matches: broad-type}]
+
+  widened-to-dictionary:
+    any:
+      - inside:
+          kind: variable_declarator
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - has:
+                field: name
+                kind: identifier
+            - has:
+                field: type
+                matches: readable-type
+                has:
+                  matches: dictionary
+      - inside:
+          kind: public_field_definition
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          has:
+            field: type
+            matches: readable-type
+            has:
+              matches: dictionary
+      - inside:
+          kind: arrow_function
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          has:
+            field: return_type
+            matches: readable-type
+            has:
+              matches: dictionary
+      - inside:
+          kind: return_statement
+          not:
+            matches: broken-return
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          inside:
+            matches: function
+            stopBy:
+              matches: function
+            has:
+              field: return_type
+              matches: readable-type
+              has:
+                matches: dictionary
+      - inside:
+          matches: assertion
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - matches: placed
+          any:
+            - has:
+                nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
+                matches: readable-type
+                all: [{matches: dictionary}]
+            - has:
+                kind: type_arguments
+                matches: readable-type
+                has:
+                  matches: dictionary
+          not:
+            inside:
+              any:
+                - matches: assertion
+                - matches: asserted-right
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+      # `a ?? x as T` asserts only `x`.
+      - any:
+          - matches: loose-operand
+          - inside:
+              kind: parenthesized_expression
+              matches: loose-operand
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+        inside:
+          kind: as_expression
+          stopBy:
+            not:
+              any:
+                - matches: loose-binary
+                - kind: parenthesized_expression
+          matches: placed
+          has:
+            nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
+            matches: readable-type
+            all: [{matches: dictionary}]
+
+rule:
+  all:
+    - matches: known-value
+    - not:
+        kind: parenthesized_expression
+    # `=> { a: 1 }` is a block with a label, which the parser reads as an object.
+    - not: {kind: object, inside: {kind: arrow_function, field: body}}
+    # A quoted or numeric field name is not the value.
+    - not:
+        inside:
+          kind: public_field_definition
+          field: name
+    # One cheap position check first: a large literal has thousands of nested values.
+    - any:
+        - inside:
+            any:
+              - kind: variable_declarator
+              - kind: public_field_definition
+              - kind: arrow_function
+              - kind: return_statement
+              - matches: assertion
+            stopBy:
+              not:
+                kind: parenthesized_expression
+        - matches: loose-operand
+        - inside:
+            kind: parenthesized_expression
+            matches: loose-operand
+            stopBy:
+              not:
+                kind: parenthesized_expression
+    # Next to a misread node, TypeScript sees another expression.
+    - not:
+        any:
+          - matches: misread
+          - has:
+              matches: misread
+              stopBy:
+                not:
+                  matches: wrapper
+    - any:
+        - matches: widened-to-broad-type
+        # `{}` is how a dictionary that is filled later starts.
+        - matches: widened-to-dictionary
+          not:
+            matches: empty-object
+    # A syntax error next to the value means the parser may have read it wrongly.
+    - not:
+        any:
+          - has:
+              kind: ERROR
+          # An ancestor in the same statement with a syntax error as a child.
+          - inside:
+              stopBy:
+                any:
+                  - kind: expression_statement
+                  - kind: lexical_declaration
+                  - kind: statement_block
+              has:
+                kind: ERROR
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: expression_statement
+              regex: ^\{
+            - kind: new_expression
+              has:
+                field: constructor
+                any:
+                  - kind: non_null_expression
+                  - kind: ternary_expression
+    - not:
+        inside:
+          matches: keyof-readonly-file
+          stopBy: end
+    - not:
+        matches: misparsed-type
