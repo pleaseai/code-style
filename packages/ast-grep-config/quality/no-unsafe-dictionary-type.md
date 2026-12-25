@@ -82,3 +82,12 @@ A local `Record` anywhere in the file turns the `Record` check off for the file.
 ```txt
 function local() { type Record<K, V> = { key: K; value: V }; type A = Record<string, unknown>; } function global() { type A = Record<string, unknown>; }
 ```
+
+A dictionary inside another one whose value type is named by an alias is not
+reported, because the alias may make the outer dictionary the one ESLint reports.
+
+```txt
+type U = unknown; type V = U; type A = { [k: string]: V; a: Record<string, unknown> };
+type Id<T> = T; type A = { [k: string]: Id<unknown>; a: Record<string, unknown> };
+type A = Record<string, any>; type B = Pick<A, keyof Record<string, any>>;
+```

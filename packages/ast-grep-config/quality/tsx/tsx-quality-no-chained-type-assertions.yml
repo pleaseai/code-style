@@ -12,6 +12,34 @@ note: >-
   source, or validate the value with a type guard or schema.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-chained-type-assertions.md
 utils:
+  # The last rule needs a list of kinds to search.
+  expression:
+    any:
+      - kind: array
+      - kind: arrow_function
+      - kind: as_expression
+      - kind: binary_expression
+      - kind: call_expression
+      - kind: class
+      - kind: 'false'
+      - kind: function_expression
+      - kind: identifier
+      - kind: member_expression
+      - kind: new_expression
+      - kind: non_null_expression
+      - kind: 'null'
+      - kind: number
+      - kind: object
+      - kind: parenthesized_expression
+      - kind: regex
+      - kind: satisfies_expression
+      - kind: string
+      - kind: subscript_expression
+      - kind: template_string
+      - kind: this
+      - kind: 'true'
+      - kind: unary_expression
+      - kind: undefined
   assertion:
     any:
       - kind: as_expression
@@ -36,34 +64,204 @@ utils:
       kind: expression_statement
       stopBy: end
       follows:
-        regex: \bimport\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\.[\w$]+)+$
+        # `import(..).Name`, with any spacing, comments, or unicode escapes around the dot.
+        regex: \bimport\s*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
+  # tree-sitter reads `await x as T` as `await (x as T)`, though it means
+  # `(await x) as T`; the right side of `**` is the same.
+  taken-operand:
+    any:
+      - inside:
+          kind: await_expression
+          stopBy:
+            not:
+              any:
+                - kind: as_expression
+                - kind: satisfies_expression
+                # `await x as A.B` parses as a member of `await (x as A)`.
+                - kind: member_expression
+                - kind: subscript_expression
+      - inside:
+          kind: binary_expression
+          field: right
+          has:
+            field: operator
+            regex: ^\*\*$
+          stopBy:
+            not:
+              any:
+                - kind: as_expression
+                - kind: satisfies_expression
+                # `await x as A.B` parses as a member of `await (x as A)`.
+                - kind: member_expression
+                - kind: subscript_expression
+  # `a ?? x as T` parses as `(a ?? x) as T`, though only `x` is asserted.
+  loose-binary:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: ^(\?\?|\|\||&&|===?|!==?|&|\||\^)$
+  # The binary expression tree-sitter gave to `as`, and the ones to its right.
+  loose-top:
+    all:
+      - matches: loose-binary
+      - any:
+          - inside:
+              kind: as_expression
+          - inside:
+              field: right
+              matches: loose-top
+  # The operand `as` really applies to.
+  loose-operand:
+    all:
+      - inside:
+          field: right
+          matches: loose-top
+      - not:
+          matches: loose-binary
+  loose-assertion:
+    kind: as_expression
+    has:
+      matches: loose-binary
+      stopBy:
+        not:
+          kind: as_expression
+  # An assertion with the operand that tree-sitter gives it.
+  real-assertion:
+    any:
+      - all:
+          - kind: as_expression
+          - not:
+              matches: loose-assertion
+          - not:
+              matches: taken-operand
+      # `await x as T`
+      - kind: await_expression
+        has:
+          kind: as_expression
+          stopBy:
+            not:
+              kind: await_expression
   # What a chain can pass through on its way to the innermost expression.
   link:
     any:
       - kind: parenthesized_expression
       - matches: assertion
+      - kind: await_expression
+  in-assertion:
+    inside:
+      matches: real-assertion
+      stopBy:
+        not:
+          kind: parenthesized_expression
 rule:
   all:
-    - matches: assertion
+    - any:
+        # `x as A as B`
+        - all:
+            - matches: assertion
+            - matches: real-assertion
+            - has:
+                matches: real-assertion
+                stopBy:
+                  not:
+                    kind: parenthesized_expression
+            # Chains made only of `as const` are fine.
+            - any:
+                - matches: non-const-assertion
+                - has:
+                    matches: non-const-assertion
+                    stopBy:
+                      not:
+                        matches: link
+        # `await x as A as B` is reported at `await`.
+        - all:
+            - kind: await_expression
+            - has:
+                all:
+                  - kind: as_expression
+                  - has:
+                      kind: as_expression
+                  - not:
+                      matches: loose-assertion
+                  - any:
+                      - matches: non-const-assertion
+                      - has:
+                          matches: non-const-assertion
+                          stopBy:
+                            not:
+                              matches: link
+                stopBy:
+                  not:
+                    any:
+                      - kind: await_expression
+                      - kind: satisfies_expression
+                      - kind: member_expression
+                      - kind: subscript_expression
+            # Further out, the chain starts somewhere else: report nothing.
+            - not:
+                inside:
+                  any:
+                    - kind: await_expression
+                    - kind: unary_expression
+            - not:
+                inside:
+                  kind: binary_expression
+                  field: right
+                  not:
+                    matches: loose-binary
+        # `a ?? x as A as B` is reported at `x`.
+        - all:
+            - matches: expression
+            - matches: loose-operand
+            - inside:
+                kind: as_expression
+                stopBy:
+                  not:
+                    matches: loose-binary
+            - any:
+                # `x` is itself an assertion.
+                - all:
+                    - any:
+                        - matches: real-assertion
+                        - kind: parenthesized_expression
+                          has:
+                            matches: real-assertion
+                            stopBy:
+                              not:
+                                kind: parenthesized_expression
+                    - any:
+                        - matches: non-const-assertion
+                        - kind: parenthesized_expression
+                          has:
+                            matches: non-const-assertion
+                            stopBy:
+                              not:
+                                matches: link
+                        - inside:
+                            matches: non-const-assertion
+                            stopBy:
+                              not:
+                                matches: loose-binary
+                # Two assertions follow `x`.
+                - inside:
+                    kind: as_expression
+                    stopBy:
+                      not:
+                        matches: loose-binary
+                    inside:
+                      kind: as_expression
+                    any:
+                      - matches: non-const-assertion
+                      - inside:
+                          matches: non-const-assertion
     # Only the outermost assertion of a chain is reported.
     - not:
-        inside:
-          matches: assertion
-          stopBy:
-            not:
-              kind: parenthesized_expression
-    - has:
-        matches: assertion
-        stopBy:
-          not:
-            kind: parenthesized_expression
-    # Chains made only of `as const` are fine.
-    - any:
-        - matches: non-const-assertion
-        - has:
-            matches: non-const-assertion
-            stopBy:
-              not:
-                matches: link
+        matches: in-assertion
+    # A statement lost inside means the parser joined unrelated code.
+    - not:
+        has:
+          kind: ERROR
+          regex: ^(const|let|return)\b
+          stopBy: end
     - not:
         matches: misparsed-type

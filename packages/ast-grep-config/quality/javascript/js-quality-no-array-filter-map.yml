@@ -12,6 +12,14 @@ note: >-
   two passes.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-array-filter-map.md
 utils:
+  using-assignment:
+    kind: assignment_expression
+    has:
+      regex: ^using$
+      not:
+        kind: identifier
+  parentheses:
+    kind: parenthesized_expression
   # A name where it is declared (or, for a loop, assigned).
   declaration:
     all:
@@ -61,28 +69,59 @@ utils:
           - inside:
               kind: catch_clause
               field: parameter
+          # `using a = b, c = d` declares `c` too.
+          - inside:
+              kind: assignment_expression
+              field: left
+              inside:
+                kind: sequence_expression
+                has:
+                  any:
+                    - matches: using-assignment
+                    - kind: await_expression
+                      has:
+                        matches: using-assignment
   array-value:
+    any:
+      - matches: array-value-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: array-value-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  array-value-direct:
     any:
       - any:
           - kind: array
       - all:
           - matches: array-value-link
           - kind: call_expression
+          # A tagged template is not a call.
+          - has:
+              field: arguments
+              kind: arguments
           # Walks down the chain in one search: recursion overflows on long chains.
           - has:
               matches: array-value-base
               stopBy:
                 not:
                   matches: array-value-link
-      - all:
-          - any:
-              - kind: parenthesized_expression
-          - has:
-              matches: array-value
   array-value-base:
     any:
       - kind: array
   array-value-method-name:
+    any:
+      - matches: array-value-method-name-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: array-value-method-name-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  array-value-method-name-direct:
     any:
       - kind: member_expression
         has:
@@ -94,18 +133,17 @@ utils:
           field: index
           kind: string
           regex: ^['"](map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)['"]$
-      - all:
-          - any:
-              - kind: parenthesized_expression
-          - has:
-              matches: array-value-method-name
   # A step of a method chain: the array is one level further down.
   array-value-link:
     any:
       - kind: call_expression
-        has:
-          field: function
-          matches: array-value-method-name
+        all:
+          - has:
+              field: arguments
+              kind: arguments
+          - has:
+              field: function
+              matches: array-value-method-name
       # A method is not read from another method.
       - all:
           - matches: array-value-method-name
@@ -133,60 +171,82 @@ utils:
           has:
             field: kind
             regex: ^const$
-  array-name-declaration:
-    matches: declaration
-    pattern: $ARRAY
-  # What an assignment can write through: wrappers and destructuring patterns.
-  array-name-target:
+  # What an assignment target can be built from: wrappers and destructuring.
+  target-part:
     any:
-      - kind: identifier
-        pattern: $ARRAY
-      - all:
-          - any:
-              - kind: parenthesized_expression
-              - kind: array
-              - kind: array_pattern
-              - kind: object_pattern
-              - kind: object
-              - kind: rest_pattern
-          - has:
-              matches: array-name-target
-      - any:
-          - kind: pair
-          - kind: pair_pattern
-        has:
-          field: value
-          matches: array-name-target
-      - any:
-          - kind: assignment_pattern
-          - kind: object_assignment_pattern
-        has:
-          field: left
-          matches: array-name-target
-  array-name-write:
-    any:
-      - any:
-          - kind: assignment_expression
-          - kind: augmented_assignment_expression
-          - kind: for_in_statement
-        has:
-          field: left
-          matches: array-name-target
-      - kind: update_expression
-        has:
-          field: argument
-          matches: array-name-target
-      # tree-sitter reads `[(name)] = value` as an index access with an error.
+      - kind: parenthesized_expression
       - kind: array
-        all:
-          - has:
-              kind: parenthesized_expression
-              matches: array-name-target
+      - kind: array_pattern
+      - kind: object_pattern
+      - kind: object
+      - kind: rest_pattern
+      - kind: spread_element
+      - kind: pair
+      - kind: pair_pattern
+      - kind: assignment_pattern
+      - kind: object_assignment_pattern
+  # A name an assignment writes to.
+  written:
+    all:
+      - kind: identifier
+      - any:
           - inside:
-              kind: subscript_expression
-              field: object
-              has:
-                kind: ERROR
+              kind: assignment_expression
+              field: left
+              stopBy:
+                not:
+                  matches: target-part
+          - inside:
+              kind: augmented_assignment_expression
+              field: left
+              stopBy:
+                not:
+                  matches: target-part
+          - inside:
+              kind: for_in_statement
+              field: left
+              stopBy:
+                not:
+                  matches: target-part
+          - inside:
+              kind: update_expression
+              field: argument
+              stopBy:
+                not:
+                  matches: target-part
+          # In JavaScript it can also read `[...(name)] = value` as an array and an error.
+          - inside:
+              kind: array
+              inside:
+                kind: expression_statement
+                has:
+                  kind: ERROR
+              stopBy:
+                not:
+                  matches: target-part
+          # tree-sitter reads `[(name)] = value` as an index access with an error.
+          - inside:
+              kind: parenthesized_expression
+              inside:
+                kind: array
+                inside:
+                  kind: subscript_expression
+                  field: object
+                  has:
+                    kind: ERROR
+              stopBy:
+                not:
+                  matches: parentheses
+      # `[a = name] = value` reads `name`.
+      - not:
+          inside:
+            any:
+              - kind: assignment_pattern
+              - kind: object_assignment_pattern
+            field: right
+            stopBy:
+              not:
+                matches: parentheses
   # A name every declaration in the file binds to an array, declared before the use
   # or as a parameter of a function around it, and never reassigned.
   array-name:
@@ -217,15 +277,29 @@ utils:
             kind: program
             stopBy: end
             has:
-              any:
-                - matches: array-name-write
-                - matches: array-name-declaration
-                  not:
-                    inside:
-                      any:
-                        - matches: array-variable
               stopBy: end
+              pattern: $ARRAY
+              all:
+                - any:
+                    - kind: identifier
+                    - kind: shorthand_property_identifier_pattern
+                - any:
+                    - matches: written
+                    - matches: declaration
+                      not:
+                        inside:
+                          matches: array-variable
   known-array:
+    any:
+      - matches: known-array-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: known-array-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  known-array-direct:
     any:
       - any:
           - kind: array
@@ -233,22 +307,31 @@ utils:
       - all:
           - matches: known-array-link
           - kind: call_expression
+          # A tagged template is not a call.
+          - has:
+              field: arguments
+              kind: arguments
           # Walks down the chain in one search: recursion overflows on long chains.
           - has:
               matches: known-array-base
               stopBy:
                 not:
                   matches: known-array-link
-      - all:
-          - any:
-              - kind: parenthesized_expression
-          - has:
-              matches: known-array
   known-array-base:
     any:
       - kind: array
       - matches: array-name
   known-array-method-name:
+    any:
+      - matches: known-array-method-name-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: known-array-method-name-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  known-array-method-name-direct:
     any:
       - kind: member_expression
         has:
@@ -260,18 +343,17 @@ utils:
           field: index
           kind: string
           regex: ^['"](map|filter|flatMap|slice|concat|toSorted|toReversed|toSpliced)['"]$
-      - all:
-          - any:
-              - kind: parenthesized_expression
-          - has:
-              matches: known-array-method-name
   # A step of a method chain: the array is one level further down.
   known-array-link:
     any:
       - kind: call_expression
-        has:
-          field: function
-          matches: known-array-method-name
+        all:
+          - has:
+              field: arguments
+              kind: arguments
+          - has:
+              field: function
+              matches: known-array-method-name
       # A method is not read from another method.
       - all:
           - matches: known-array-method-name
@@ -286,6 +368,16 @@ utils:
           - kind: parenthesized_expression
   filter-method:
     any:
+      - matches: filter-method-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: filter-method-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  filter-method-direct:
+    any:
       - any:
           - kind: member_expression
             all:
@@ -305,13 +397,18 @@ utils:
               - has:
                   field: object
                   matches: known-array
-      - all:
-          - any:
-              - kind: parenthesized_expression
-          - has:
-              matches: filter-method
   map-method:
     any:
+      - matches: map-method-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: map-method-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  map-method-direct:
+    any:
       - any:
           - kind: member_expression
             all:
@@ -331,34 +428,57 @@ utils:
               - has:
                   field: object
                   matches: known-array
-      - all:
-          - any:
-              - kind: parenthesized_expression
-          - has:
-              matches: map-method
   filter-call:
     any:
-      - kind: call_expression
-        has:
-          field: function
-          matches: filter-method
+      - matches: filter-call-direct
       - all:
-          - any:
-              - kind: parenthesized_expression
+          - matches: parentheses
           - has:
-              matches: filter-call
-  map-call:
+              matches: filter-call-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  filter-call-direct:
     any:
       - kind: call_expression
-        has:
-          field: function
-          matches: map-method
-      - all:
-          - any:
-              - kind: parenthesized_expression
+        all:
           - has:
-              matches: map-call
+              field: arguments
+              kind: arguments
+          - has:
+              field: function
+              matches: filter-method
+  map-call:
+    any:
+      - matches: map-call-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: map-call-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  map-call-direct:
+    any:
+      - kind: call_expression
+        all:
+          - has:
+              field: arguments
+              kind: arguments
+          - has:
+              field: function
+              matches: map-method
   map-after-filter:
+    any:
+      - matches: map-after-filter-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: map-after-filter-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  map-after-filter-direct:
     any:
       - any:
           - kind: member_expression
@@ -379,12 +499,17 @@ utils:
               - has:
                   field: object
                   matches: filter-call
-      - all:
-          - any:
-              - kind: parenthesized_expression
-          - has:
-              matches: map-after-filter
   filter-after-map:
+    any:
+      - matches: filter-after-map-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: filter-after-map-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  filter-after-map-direct:
     any:
       - any:
           - kind: member_expression
@@ -405,15 +530,14 @@ utils:
               - has:
                   field: object
                   matches: map-call
-      - all:
-          - any:
-              - kind: parenthesized_expression
-          - has:
-              matches: filter-after-map
 rule:
   kind: call_expression
-  has:
-    field: function
-    any:
-      - matches: map-after-filter
-      - matches: filter-after-map
+  all:
+    - has:
+        field: arguments
+        kind: arguments
+    - has:
+        field: function
+        any:
+          - matches: map-after-filter
+          - matches: filter-after-map

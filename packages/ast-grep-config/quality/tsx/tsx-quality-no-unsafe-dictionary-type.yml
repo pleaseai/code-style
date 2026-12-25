@@ -163,15 +163,24 @@ utils:
                     any:
                       - kind: comment
                       - matches: never-member
+  ambient-broad-declaration:
+    kind: ambient_declaration
+    has:
+      matches: broad-declaration
   type-declaration:
     matches: type-name
     pattern: $ALIAS
   broad-statement:
+    # A cheap text test: most statements cannot declare the type.
+    regex: 'unknown|any|object|\{'
     any:
       - matches: broad-declaration
+      - matches: ambient-broad-declaration
       - kind: export_statement
         has:
-          matches: broad-declaration
+          any:
+            - matches: broad-declaration
+            - matches: ambient-broad-declaration
       - any:
           - kind: switch_case
           - kind: switch_default
@@ -191,11 +200,15 @@ utils:
                 - kind: statement_block
                 - kind: switch_body
             - has:
+                regex: 'unknown|any|object|\{'
                 any:
                   - matches: broad-declaration
+                  - matches: ambient-broad-declaration
                   - kind: export_statement
                     has:
-                      matches: broad-declaration
+                      any:
+                        - matches: broad-declaration
+                        - matches: ambient-broad-declaration
       - not:
           inside:
             kind: program
@@ -329,6 +342,72 @@ utils:
               - kind: readonly_type
           - has:
               matches: unsafe-dictionary
+  # A type name that the file declares as an alias.
+  local-alias-name:
+    kind: type_identifier
+    pattern: $NAMED
+    inside:
+      kind: program
+      stopBy: end
+      has:
+        kind: type_alias_declaration
+        has:
+          field: name
+          pattern: $NAMED
+        stopBy: end
+  named-alias:
+    any:
+      - matches: local-alias-name
+      - kind: generic_type
+        has:
+          field: name
+          matches: local-alias-name
+  # The alias itself, or one member of a union or intersection.
+  maybe-alias:
+    any:
+      - matches: named-alias
+      - all:
+          - matches: type-group
+          - has:
+              matches: named-alias
+              stopBy:
+                not:
+                  matches: type-group
+  type-group:
+    any:
+      - kind: union_type
+      - kind: intersection_type
+      - kind: parenthesized_type
+      - kind: readonly_type
+  maybe-unsafe-dictionary:
+    any:
+      - kind: object_type
+        has:
+          kind: index_signature
+          has:
+            field: type
+            has:
+              matches: maybe-alias
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^Record$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+                matches: maybe-alias
+      - kind: generic_type
+        all:
+          - has:
+              field: name
+              regex: ^(Readonly|Partial|Required|NonNullable|Pick|Omit)$
+          - has:
+              field: type_arguments
+              has:
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                matches: maybe-alias
   # A heritage clause names a base type: ESLint does not check it, only its arguments.
   heritage-type:
     inside:
@@ -350,7 +429,15 @@ rule:
           - inside:
               matches: unsafe-dictionary
               not:
-                matches: heritage-type
+                any:
+                  # Parentheses and `readonly` only wrap the dictionary inside them.
+                  - kind: parenthesized_type
+                  - kind: readonly_type
+                  - matches: heritage-type
+              stopBy: end
+          # The outer dictionary may be unsafe through an alias, which is not followed.
+          - inside:
+              matches: maybe-unsafe-dictionary
               stopBy: end
           # `infer U extends ...` is a constraint too.
           - inside:

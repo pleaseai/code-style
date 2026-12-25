@@ -77,7 +77,7 @@ function allCases(rule: string): string[] {
 const files = shipped.flatMap(rule => LANGUAGES.flatMap(({ extension }) =>
   allCases(rule).flatMap((code, index) => [
     [`${rule}/${index}.${extension}`, code] as const,
-    [`${rule}/crlf-${index}.${extension}`, `\r\n${code}\r\n`] as const,
+    [`${rule}/crlf-${index}.${extension}`, `\r\n${code.replaceAll(/\r?\n/g, '\r\n')}\r\n`] as const,
   ])))
 const fixture = createFixture(Object.fromEntries([['sgconfig.yml', `ruleDirs:\n  - ${QUALITY}\n`], ...files]))
 afterAll(fixture.cleanup)

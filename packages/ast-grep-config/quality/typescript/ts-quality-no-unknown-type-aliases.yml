@@ -69,15 +69,24 @@ utils:
           - not:
               has:
                 kind: type_parameters
+  ambient-broad-declaration:
+    kind: ambient_declaration
+    has:
+      matches: broad-declaration
   type-declaration:
     matches: type-name
     pattern: $ALIAS
   broad-statement:
+    # A cheap text test: most statements cannot declare the type.
+    regex: unknown
     any:
       - matches: broad-declaration
+      - matches: ambient-broad-declaration
       - kind: export_statement
         has:
-          matches: broad-declaration
+          any:
+            - matches: broad-declaration
+            - matches: ambient-broad-declaration
       - any:
           - kind: switch_case
           - kind: switch_default
@@ -97,11 +106,15 @@ utils:
                 - kind: statement_block
                 - kind: switch_body
             - has:
+                regex: unknown
                 any:
                   - matches: broad-declaration
+                  - matches: ambient-broad-declaration
                   - kind: export_statement
                     has:
-                      matches: broad-declaration
+                      any:
+                        - matches: broad-declaration
+                        - matches: ambient-broad-declaration
       - not:
           inside:
             kind: program

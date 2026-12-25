@@ -10,12 +10,28 @@ note: >-
   Call the function directly (`operation(...args)`) or with `operation.apply(owner, args)`.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-reflect-apply.md
 utils:
+  using-loop-error:
+    kind: ERROR
+    all:
+      - has:
+          regex: ^for$
+      - has:
+          regex: ^using$
+  using-assignment:
+    kind: assignment_expression
+    has:
+      regex: ^using$
+      not:
+        kind: identifier
+  parentheses:
+    kind: parenthesized_expression
   # A name where it is declared (or, for a loop, assigned).
   declaration:
     all:
       - any:
           - kind: identifier
           - kind: shorthand_property_identifier_pattern
+          - kind: property_identifier
           - kind: type_identifier
       - any:
           - inside:
@@ -75,14 +91,59 @@ utils:
           - inside:
               kind: optional_parameter
               field: pattern
+          # `using a = b, c = d` declares `c` too.
+          - inside:
+              kind: assignment_expression
+              field: left
+              inside:
+                kind: sequence_expression
+                has:
+                  any:
+                    - matches: using-assignment
+                    - kind: await_expression
+                      has:
+                        matches: using-assignment
+          - inside:
+              kind: enum_body
+          - inside:
+              kind: enum_assignment
+              field: name
+          # tree-sitter cannot parse `for (using a of b)`, so each name in it counts.
+          - inside:
+              matches: using-loop-error
+          - inside:
+              kind: ERROR
+              inside:
+                matches: using-loop-error
   reflect:
+    any:
+      - matches: reflect-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: reflect-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  reflect-direct:
     any:
       - kind: identifier
         regex: ^Reflect$
-      - kind: parenthesized_expression
-        has:
-          matches: reflect
   reflect-method:
+    any:
+      - matches: reflect-method-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: reflect-method-direct
+              stopBy:
+                not:
+                  matches: parentheses
+              # `(a?.b)()` is not the call `a?.b()` to ESLint.
+              not:
+                has:
+                  kind: optional_chain
+  reflect-method-direct:
     any:
       - kind: member_expression
         all:
@@ -102,9 +163,6 @@ utils:
               field: index
               kind: string
               regex: ^['"]apply['"]$
-      - kind: parenthesized_expression
-        has:
-          matches: reflect-method
   local-reflect:
     matches: declaration
     regex: ^Reflect$
@@ -112,6 +170,9 @@ rule:
   kind: call_expression
   # `all` runs in order; checking the call first keeps the file-wide search rare.
   all:
+    - has:
+        field: arguments
+        kind: arguments
     - has:
         field: function
         matches: reflect-method

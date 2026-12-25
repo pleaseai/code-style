@@ -53,3 +53,9 @@ An `infer` type with the same name as the alias turns the alias check off.
 ```txt
 type Item = unknown; type Fallback<Input> = Input extends infer Item ? string : () => Item;
 ```
+
+An alias of an alias is not followed.
+
+```txt
+type A = unknown; type B = A; function f(): B { return 1 }
+```

@@ -43,3 +43,55 @@ test('large unions and long method chains do not crash a rule', () => {
     fixture.cleanup()
   }
 }, 60_000)
+
+// A helper that recursed once per wrapper aborted the scan at about 800 of them.
+const DEPTH = 800
+
+// Name lookups search the whole file, so these also guard against a slow step
+// inside them.
+const LINES = 1000
+const NAMES = 300
+
+function wrap(code: string): string {
+  return `${'('.repeat(DEPTH)}${code}${')'.repeat(DEPTH)}`
+}
+
+const casts = ' as number'.repeat(DEPTH)
+const lines = (count: number, line: (i: number) => string) => Array.from({ length: count }, (_, i) => line(i)).join('\n')
+const deep = {
+  'casts.ts': `const c: unknown = 0${casts};`,
+  'parentheses.ts': `const c: unknown = ${wrap('0')};`,
+  'empty.ts': `const c: Record<string, string> = ${wrap('{}')};`,
+  'receiver.ts': `const u = ${wrap('[a]')}; ${wrap('u')}.filter(f).map(g);`,
+  'callee.ts': `${wrap('Reflect.get')}(o, k); items.reduce(${wrap('(acc, i) => acc.concat(i)')}, ${wrap('[]')});`,
+  'asserted.ts': `const v: unknown = ${wrap('{}')}; ${wrap('v')} as User;`,
+  'write.ts': `let u: T[] = x; ${wrap('u')} = y; u.filter(f).map(g);`,
+  'dictionaries.ts': lines(LINES, i => `export type R${i} = Record<string, Foo${i}>`),
+  'arrays.ts': lines(NAMES, i => `const a${i} = [x]; a${i}.filter(f).map(g)`),
+}
+
+test('deep wrappers and many names do not crash a rule', () => {
+  const fixture = createFixture({ 'sgconfig.yml': `ruleDirs:\n  - ${QUALITY}\n`, ...deep })
+  try {
+    const counts: Record<string, number> = {}
+    for (const match of scanMatches(fixture.root, [])) {
+      const key = `${match.file}:${match.ruleId.replace('ts-quality-no-', '')}`
+      counts[key] = (counts[key] ?? 0) + 1
+    }
+    // `empty.ts`, `write.ts`, and `dictionaries.ts` have nothing to report.
+    expect(counts).toEqual({
+      'arrays.ts:array-filter-map': NAMES,
+      'asserted.ts:known-value-widening': 1,
+      'asserted.ts:widen-then-assert': 1,
+      'callee.ts:reduce-accumulator-copy': 1,
+      'callee.ts:reflect-get': 1,
+      'casts.ts:chained-type-assertions': 1,
+      'casts.ts:known-value-widening': 1,
+      'parentheses.ts:known-value-widening': 1,
+      'receiver.ts:array-filter-map': 1,
+    })
+  }
+  finally {
+    fixture.cleanup()
+  }
+}, 120_000)

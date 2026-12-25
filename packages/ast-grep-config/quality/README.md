@@ -21,19 +21,10 @@ turned on, leave this directory out: both would report the same code.
 ## Decisions
 
 A rule ships only if it never reports code that the ESLint rule accepts. Missing a
-report is allowed, and every known miss is listed in the rule's guide. ast-grep
-matches the syntax of one file and does not resolve scopes or type aliases, so most
-rules miss some indirect cases. No rule had to stay in ESLint only.
-
-ast-grep's TypeScript parser also fails on some valid code, for example
-`import('m').Type[]` as a type. Reports close to such code can be missing. This
-mostly affects generated `.d.ts` files.
-
-Names are compared as source text, so a shadowing declaration spelled with a
-unicode escape (`const R\u0065flect = custom`) is not seen.
-
-ast-grep itself overflows its stack on a union of about 5000 members, which aborts
-the scan.
+report is allowed, and every known miss is listed in the rule's guide or under
+[Shared limits](#shared-limits). ast-grep matches the syntax of one file and does
+not resolve scopes or type aliases, so most rules miss some indirect cases. No rule
+had to stay in ESLint only.
 
 "Found" is the number of upstream cases ESLint reports that this rule reports too,
 in TypeScript.
@@ -41,12 +32,12 @@ in TypeScript.
 | Rule                                                                            | Decision       | Languages                   | Found    | Notes                                                                                                                               |
 | ------------------------------------------------------------------------------- | -------------- | --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | [`no-array-filter-map`](./no-array-filter-map.md)                               | Ship with gaps | TypeScript, TSX, JavaScript | 12 of 13 | Finds arrays visible in the file, not a second variable for the same array.                                                         |
-| [`no-chained-type-assertions`](./no-chained-type-assertions.md)                 | Ship           | TypeScript, TSX             | 4 of 4   | Syntax only.                                                                                                                        |
+| [`no-chained-type-assertions`](./no-chained-type-assertions.md)                 | Ship with gaps | TypeScript, TSX             | 4 of 4   | Syntax only. A chain after `await` or `**` can be missed.                                                                           |
 | [`no-conditional-empty-object-spread`](./no-conditional-empty-object-spread.md) | Ship           | TypeScript, TSX, JavaScript | 2 of 2   | Syntax only.                                                                                                                        |
 | [`no-known-value-widening`](./no-known-value-widening.md)                       | Ship with gaps | TypeScript, TSX             | 16 of 35 | Finds literals next to a broad type. Values and types that go through a name are missed, which is about half of the upstream cases. |
 | [`no-object-parameters`](./no-object-parameters.md)                             | Ship with gaps | TypeScript, TSX             | 8 of 11  | Finds `object` and plain aliases to it, not aliases with type parameters.                                                           |
 | [`no-reduce-accumulator-copy`](./no-reduce-accumulator-copy.md)                 | Ship with gaps | TypeScript, TSX, JavaScript | 18 of 20 | Finds direct copies of the accumulator, not copies through another variable.                                                        |
-| [`no-reflect-apply`](./no-reflect-apply.md)                                     | Ship           | TypeScript, TSX, JavaScript | 2 of 2   | Syntax only, plus a check for a local `Reflect`.                                                                                    |
+| [`no-reflect-apply`](./no-reflect-apply.md)                                     | Ship with gaps | TypeScript, TSX, JavaScript | 2 of 2   | All upstream cases match. A local `Reflect` turns the rule off for the file.                                                        |
 | [`no-reflect-get`](./no-reflect-get.md)                                         | Ship with gaps | TypeScript, TSX, JavaScript | 2 of 2   | All upstream cases match. A local `Reflect` turns the rule off for the file.                                                        |
 | [`no-unknown-returns`](./no-unknown-returns.md)                                 | Ship with gaps | TypeScript, TSX             | 9 of 12  | Finds `unknown`, `Promise<unknown>`, and plain aliases, not aliases with type parameters.                                           |
 | [`no-unknown-type-aliases`](./no-unknown-type-aliases.md)                       | Ship with gaps | TypeScript, TSX             | 6 of 8   | Finds `unknown` and plain aliases to it, not aliases with type parameters.                                                          |
@@ -60,6 +51,39 @@ cases ESLint accepts are accepted here as well.
 runs both tools on every upstream case and on extra cases. It fails when a rule
 reports something ESLint does not, when a miss is not listed in the guide, and when
 a listed miss no longer happens.
+
+## Shared limits
+
+These limits come from ast-grep and its parser and can affect several rules.
+
+The TypeScript parser fails on some valid code, for example
+`import('m').Type[]` as a type. Reports close to such code can be missing. This
+mostly affects generated `.d.ts` files.
+
+Names are compared as source text, so a shadowing declaration spelled with a
+unicode escape (`const R\u0065flect = custom`) is not seen. For the same reason a
+method name written with parentheses or an escape (`Reflect[("get")]`,
+`[1][("filter")]`, `Reflect["g\x65t"]`) is not read.
+
+The parser cannot read `for (using name of values)` in TypeScript, so every name in
+such a loop header counts as a local declaration.
+
+ast-grep itself overflows its stack on a union of about 5000 members, which aborts
+the scan. Types nested a few hundred deep in parentheses or generics, such as
+`Readonly<Readonly<...>>`, abort it too.
+
+A rule that looks up a name searches the whole file, so its time grows with the
+square of the file size. The table has one measured run of a single rule on one
+thread with ast-grep 0.45.3, on files of generated one-line statements:
+
+| File content                        | Rule                        | 500 lines | 1000 lines | 2000 lines |
+| ----------------------------------- | --------------------------- | --------- | ---------- | ---------- |
+| `type R = Record<string, Foo>`      | `no-unsafe-dictionary-type` | 0.07 s    | 0.24 s     | 1.0 s      |
+| `function f(v: Foo): Bar`           | `no-unknown-returns`        | 0.07 s    | 0.21 s     | 1.2 s      |
+| `const a = [x]; a.filter(f).map(g)` | `no-array-filter-map`       | 1.9 s     | 7.8 s      | 31 s       |
+
+Exclude large generated files with `ignores` in the rule, or with
+`--globs '!path/**'` on the command line.
 
 ## Changing a rule
 

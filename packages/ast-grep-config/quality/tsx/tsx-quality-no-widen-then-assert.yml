@@ -12,6 +12,73 @@ note: >-
   assertion is no longer needed.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-widen-then-assert.md
 utils:
+  # tree-sitter reads `await x as T` as `await (x as T)`, though it means
+  # `(await x) as T`; the right side of `**` is the same.
+  taken-operand:
+    any:
+      - inside:
+          kind: await_expression
+          stopBy:
+            not:
+              any:
+                - kind: as_expression
+                - kind: satisfies_expression
+                # `await x as A.B` parses as a member of `await (x as A)`.
+                - kind: member_expression
+                - kind: subscript_expression
+      - inside:
+          kind: binary_expression
+          field: right
+          has:
+            field: operator
+            regex: ^\*\*$
+          stopBy:
+            not:
+              any:
+                - kind: as_expression
+                - kind: satisfies_expression
+                # `await x as A.B` parses as a member of `await (x as A)`.
+                - kind: member_expression
+                - kind: subscript_expression
+  # `a ?? x as T` parses as `(a ?? x) as T`, though only `x` is asserted.
+  loose-binary:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: ^(\?\?|\|\||&&|===?|!==?|&|\||\^)$
+  # The binary expression tree-sitter gave to `as`, and the ones to its right.
+  loose-top:
+    all:
+      - matches: loose-binary
+      - any:
+          - inside:
+              kind: as_expression
+          - inside:
+              field: right
+              matches: loose-top
+  # The operand `as` really applies to.
+  loose-operand:
+    all:
+      - inside:
+          field: right
+          matches: loose-top
+      - not:
+          matches: loose-binary
+  using-loop-error:
+    kind: ERROR
+    all:
+      - has:
+          regex: ^for$
+      - has:
+          regex: ^using$
+  using-assignment:
+    kind: assignment_expression
+    has:
+      regex: ^using$
+      not:
+        kind: identifier
+  parentheses:
+    kind: parenthesized_expression
   function:
     any:
       - kind: arrow_function
@@ -26,6 +93,7 @@ utils:
       - any:
           - kind: identifier
           - kind: shorthand_property_identifier_pattern
+          - kind: property_identifier
           - kind: type_identifier
       - any:
           - inside:
@@ -85,6 +153,30 @@ utils:
           - inside:
               kind: optional_parameter
               field: pattern
+          # `using a = b, c = d` declares `c` too.
+          - inside:
+              kind: assignment_expression
+              field: left
+              inside:
+                kind: sequence_expression
+                has:
+                  any:
+                    - matches: using-assignment
+                    - kind: await_expression
+                      has:
+                        matches: using-assignment
+          - inside:
+              kind: enum_body
+          - inside:
+              kind: enum_assignment
+              field: name
+          # tree-sitter cannot parse `for (using a of b)`, so each name in it counts.
+          - inside:
+              matches: using-loop-error
+          - inside:
+              kind: ERROR
+              inside:
+                matches: using-loop-error
   assertion:
     any:
       - kind: as_expression
@@ -95,7 +187,8 @@ utils:
       kind: expression_statement
       stopBy: end
       follows:
-        regex: \bimport\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\.[\w$]+)+$
+        # `import(..).Name`, with any spacing, comments, or unicode escapes around the dot.
+        regex: \bimport\s*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
   top-type:
     any:
       - kind: predefined_type
@@ -104,6 +197,16 @@ utils:
         has:
           matches: top-type
   known-value:
+    any:
+      - matches: known-value-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: known-value-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  known-value-direct:
     any:
       - any:
           - kind: object
@@ -120,9 +223,6 @@ utils:
           - kind: 'true'
           - kind: 'false'
           - kind: 'null'
-      - kind: parenthesized_expression
-        has:
-          matches: known-value
   source-variable:
     kind: variable_declarator
     all:
@@ -147,6 +247,16 @@ utils:
     pattern: $SOURCE
   source-name:
     any:
+      - matches: source-name-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: source-name-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  source-name-direct:
+    any:
       - all:
           - kind: identifier
             pattern: $SOURCE
@@ -160,9 +270,6 @@ utils:
                     inside:
                       matches: source-variable
                   stopBy: end
-      - kind: parenthesized_expression
-        has:
-          matches: source-name
   known-source:
     any:
       - matches: known-value
@@ -231,6 +338,16 @@ utils:
                   matches: top-assertion
   top-assertion:
     any:
+      - matches: top-assertion-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: top-assertion-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  top-assertion-direct:
+    any:
       - matches: assertion
         all:
           - any:
@@ -243,19 +360,23 @@ utils:
                     matches: top-type
           - has:
               matches: known-source
-      - kind: parenthesized_expression
-        has:
-          matches: top-assertion
   widened-declaration:
     matches: declaration
     pattern: $WIDENED
   widened-name:
     any:
+      - matches: widened-name-direct
+      - all:
+          - matches: parentheses
+          - has:
+              matches: widened-name-direct
+              stopBy:
+                not:
+                  matches: parentheses
+  widened-name-direct:
+    any:
       - kind: identifier
         pattern: $WIDENED
-      - kind: parenthesized_expression
-        has:
-          matches: widened-name
   broad-key:
     any:
       - kind: predefined_type
@@ -338,20 +459,37 @@ utils:
                 nthChild: {position: 2, ofRule: {not: {kind: comment}}}
 rule:
   all:
-    - matches: assertion
-    - has:
-        matches: widened-name
-    - not:
-        any:
-          - has:
-              nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
-              not:
+    - any:
+        - all:
+            - matches: assertion
+            - has:
                 matches: widened-name
-              matches: broad-target
-          - has:
-              kind: type_arguments
-              has:
-                matches: broad-target
+            - not:
+                matches: taken-operand
+            - not:
+                any:
+                  - has:
+                      nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
+                      not:
+                        matches: widened-name
+                      matches: broad-target
+                  - has:
+                      kind: type_arguments
+                      has:
+                        matches: broad-target
+        # `a ?? value as T` is reported at `value`.
+        - all:
+            - matches: widened-name
+            - matches: loose-operand
+            - inside:
+                kind: as_expression
+                stopBy:
+                  not:
+                    matches: loose-binary
+                not:
+                  has:
+                    nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
+                    matches: broad-target
     # Declared earlier, in a scope around the assertion, in the same function.
     - inside:
         stopBy:

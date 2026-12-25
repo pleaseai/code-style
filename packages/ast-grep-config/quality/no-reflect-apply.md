@@ -6,7 +6,7 @@
 | Languages   | TypeScript (`.ts`, `.mts`, `.cts`), TSX (`.tsx`), JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`)                                                                                                                                           |
 | Severity    | `warning`                                                                                                                                                                                                                              |
 | ESLint rule | `quality/no-reflect-apply` in [`@pleaseai/eslint-config`](../../eslint-config/README.md)                                                                                                                                               |
-| Decision    | Ship                                                                                                                                                                                                                                   |
+| Decision    | Ship with gaps                                                                                                                                                                                                                         |
 
 ## Why
 
@@ -35,7 +35,15 @@ const result = client.send(message)
 
 ## Known gaps
 
-None in the tested cases.
+ESLint reports the code below and this rule does not. Every case is checked by a
+test.
+
+A method name written with parentheses or an escape is not read.
+
+```txt
+Reflect[("apply")](target, key);
+Reflect["appl\x79"](target, key);
+```
 
 A file that declares its own `Reflect` is not checked by this rule at all, because
 ast-grep does not resolve scopes.

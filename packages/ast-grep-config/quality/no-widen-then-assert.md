@@ -60,3 +60,13 @@ const source = {}; { const value: unknown = source; f(value as User); }
 Any other declaration of the name in the file, in any scope, also turns the rule
 off for that name. ast-grep does not resolve scopes, and a missed finding is
 better than a report on correct code.
+
+Only the first declarator of a declaration can be the source of a later one in the
+same statement.
+
+```txt
+const erased: unknown = 1, value = erased as number;
+```
+
+Reassigning a `const` is not checked. Code that does so does not compile, and the
+rule can report it although ESLint does not.

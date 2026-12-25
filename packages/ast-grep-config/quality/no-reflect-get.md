@@ -47,3 +47,10 @@ a call on the global object in the same file is missed.
 ```txt
 function f(Reflect) {} Reflect.get(owner, key);
 ```
+
+A method name written with parentheses or an escape is not read.
+
+```txt
+Reflect[("get")](target, key);
+Reflect["g\x65t"](target, key);
+```

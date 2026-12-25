@@ -54,3 +54,15 @@ neither here nor in ESLint.
 Any other declaration of the name in the file, in any scope, also turns the rule
 off for that name. ast-grep does not resolve scopes, and a missed finding is
 better than a report on correct code.
+
+A method name written with parentheses is not read.
+
+```txt
+items.reduce(acc => Array[("from")](acc), []);
+```
+
+A computed method name in the callback counts as a function of its own.
+
+```txt
+items.reduce(acc => ({ [Array.from(acc)]() {} }), []);
+```

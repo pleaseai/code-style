@@ -60,3 +60,9 @@ one, or a variable or parameter with an array type.
 Any other declaration of the name in the file, in any scope, also turns the rule
 off for that name. ast-grep does not resolve scopes, and a missed finding is
 better than a report on correct code.
+
+A method name written with parentheses is not read.
+
+```txt
+[1][("filter")](f).map(g);
+```

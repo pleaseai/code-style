@@ -110,12 +110,12 @@ ruleDirs:
 | 규칙                                                                                    | 언어                        | 판단            |
 | --------------------------------------------------------------------------------------- | --------------------------- | --------------- |
 | [`no-array-filter-map`](./quality/no-array-filter-map.md)                               | TypeScript, TSX, JavaScript | 제공(빈틈 있음) |
-| [`no-chained-type-assertions`](./quality/no-chained-type-assertions.md)                 | TypeScript, TSX             | 제공            |
+| [`no-chained-type-assertions`](./quality/no-chained-type-assertions.md)                 | TypeScript, TSX             | 제공(빈틈 있음) |
 | [`no-conditional-empty-object-spread`](./quality/no-conditional-empty-object-spread.md) | TypeScript, TSX, JavaScript | 제공            |
 | [`no-known-value-widening`](./quality/no-known-value-widening.md)                       | TypeScript, TSX             | 제공(빈틈 있음) |
 | [`no-object-parameters`](./quality/no-object-parameters.md)                             | TypeScript, TSX             | 제공(빈틈 있음) |
 | [`no-reduce-accumulator-copy`](./quality/no-reduce-accumulator-copy.md)                 | TypeScript, TSX, JavaScript | 제공(빈틈 있음) |
-| [`no-reflect-apply`](./quality/no-reflect-apply.md)                                     | TypeScript, TSX, JavaScript | 제공            |
+| [`no-reflect-apply`](./quality/no-reflect-apply.md)                                     | TypeScript, TSX, JavaScript | 제공(빈틈 있음) |
 | [`no-reflect-get`](./quality/no-reflect-get.md)                                         | TypeScript, TSX, JavaScript | 제공(빈틈 있음) |
 | [`no-unknown-returns`](./quality/no-unknown-returns.md)                                 | TypeScript, TSX             | 제공(빈틈 있음) |
 | [`no-unknown-type-aliases`](./quality/no-unknown-type-aliases.md)                       | TypeScript, TSX             | 제공(빈틈 있음) |

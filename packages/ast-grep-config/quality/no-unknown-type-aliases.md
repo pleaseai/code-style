@@ -44,3 +44,9 @@ Aliases with type parameters are not followed.
 type Identity<T> = T; type Payload = Identity<unknown>;
 type Identity<T> = T; type Wrapped<T> = Identity<T>; type Payload = Wrapped<unknown>;
 ```
+
+An alias of an alias is not followed.
+
+```txt
+type A = unknown; type B = A; type C = B;
+```

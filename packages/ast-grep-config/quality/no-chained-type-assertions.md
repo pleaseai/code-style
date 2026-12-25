@@ -6,7 +6,7 @@
 | Languages   | TypeScript (`.ts`, `.mts`, `.cts`), TSX (`.tsx`)                                                                                                                                                |
 | Severity    | `warning`                                                                                                                                                                                       |
 | ESLint rule | `quality/no-chained-type-assertions` in [`@pleaseai/eslint-config`](../../eslint-config/README.md)                                                                                              |
-| Decision    | Ship                                                                                                                                                                                            |
+| Decision    | Ship with gaps                                                                                                                                                                                  |
 
 ## Why
 
@@ -36,4 +36,15 @@ const user = parseUser(input)
 
 ## Known gaps
 
-None in the tested cases.
+ESLint reports the code below and this rule does not. Every case is checked by a
+test.
+
+ast-grep's parser binds `as` tighter than `await` and `**`. A chain that starts
+further left than the `await`, or that is the right side of `**`, is not reported.
+
+```txt
+a ** x as A as B;
+!await x as A as B;
+typeof await x as A as B;
+b + await x as A as B;
+```

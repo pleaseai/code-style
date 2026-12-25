@@ -84,7 +84,7 @@ and the README path, so an agent can fix the violation from the message alone.
 
 Files whose shape a framework dictates (config files, Nuxt 4 `app/pages/` and
 `app/layouts/`, Nitro `server/api/`, Storybook stories, and so on) are excluded
-through each rule's `ignores` list. Nuxt 3 root layouts (`pages/` without
+through each rule's `ignores` list. Nuxt 3 root directories (`pages/` without
 `app/`) are not; the
 [`ts-no-default-export` README](./rules/typescript/ts-no-default-export.md#nuxt-3-layouts-no-app-directory)
 shows how to scope the rule for them.
@@ -111,12 +111,12 @@ ruleDirs:
 | Rule                                                                                    | Languages                   | Decision       |
 | --------------------------------------------------------------------------------------- | --------------------------- | -------------- |
 | [`no-array-filter-map`](./quality/no-array-filter-map.md)                               | TypeScript, TSX, JavaScript | Ship with gaps |
-| [`no-chained-type-assertions`](./quality/no-chained-type-assertions.md)                 | TypeScript, TSX             | Ship           |
+| [`no-chained-type-assertions`](./quality/no-chained-type-assertions.md)                 | TypeScript, TSX             | Ship with gaps |
 | [`no-conditional-empty-object-spread`](./quality/no-conditional-empty-object-spread.md) | TypeScript, TSX, JavaScript | Ship           |
 | [`no-known-value-widening`](./quality/no-known-value-widening.md)                       | TypeScript, TSX             | Ship with gaps |
 | [`no-object-parameters`](./quality/no-object-parameters.md)                             | TypeScript, TSX             | Ship with gaps |
 | [`no-reduce-accumulator-copy`](./quality/no-reduce-accumulator-copy.md)                 | TypeScript, TSX, JavaScript | Ship with gaps |
-| [`no-reflect-apply`](./quality/no-reflect-apply.md)                                     | TypeScript, TSX, JavaScript | Ship           |
+| [`no-reflect-apply`](./quality/no-reflect-apply.md)                                     | TypeScript, TSX, JavaScript | Ship with gaps |
 | [`no-reflect-get`](./quality/no-reflect-get.md)                                         | TypeScript, TSX, JavaScript | Ship with gaps |
 | [`no-unknown-returns`](./quality/no-unknown-returns.md)                                 | TypeScript, TSX             | Ship with gaps |
 | [`no-unknown-type-aliases`](./quality/no-unknown-type-aliases.md)                       | TypeScript, TSX             | Ship with gaps |

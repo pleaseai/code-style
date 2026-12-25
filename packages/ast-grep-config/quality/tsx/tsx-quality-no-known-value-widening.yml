@@ -12,6 +12,75 @@ note: >-
   type.
 url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/quality/no-known-value-widening.md
 utils:
+  # tree-sitter reads `<T>new A().b` as `(<T>new A()).b`.
+  postfix-misparsed:
+    all:
+      - any:
+          - inside:
+              kind: member_expression
+              field: object
+          - inside:
+              kind: subscript_expression
+              field: object
+  # tree-sitter reads `await x as T` as `await (x as T)`, though it means
+  # `(await x) as T`; the right side of `**` is the same.
+  taken-operand:
+    any:
+      - inside:
+          kind: await_expression
+          stopBy:
+            not:
+              any:
+                - kind: as_expression
+                - kind: satisfies_expression
+                # `await x as A.B` parses as a member of `await (x as A)`.
+                - kind: member_expression
+                - kind: subscript_expression
+      - inside:
+          kind: binary_expression
+          field: right
+          has:
+            field: operator
+            regex: ^\*\*$
+          stopBy:
+            not:
+              any:
+                - kind: as_expression
+                - kind: satisfies_expression
+                # `await x as A.B` parses as a member of `await (x as A)`.
+                - kind: member_expression
+                - kind: subscript_expression
+  # `a ?? x as T` parses as `(a ?? x) as T`, though only `x` is asserted.
+  loose-binary:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: ^(\?\?|\|\||&&|===?|!==?|&|\||\^)$
+  # The binary expression tree-sitter gave to `as`, and the ones to its right.
+  loose-top:
+    all:
+      - matches: loose-binary
+      - any:
+          - inside:
+              kind: as_expression
+          - inside:
+              field: right
+              matches: loose-top
+  # The operand `as` really applies to.
+  loose-operand:
+    all:
+      - inside:
+          field: right
+          matches: loose-top
+      - not:
+          matches: loose-binary
+  # What can surround an expression without changing its value.
+  wrapper:
+    any:
+      - kind: parenthesized_expression
+      - kind: as_expression
+      - kind: satisfies_expression
+      - kind: non_null_expression
   function:
     any:
       - kind: arrow_function
@@ -63,8 +132,19 @@ utils:
       kind: expression_statement
       stopBy: end
       follows:
-        regex: \bimport\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\.[\w$]+)+$
+        # `import(..).Name`, with any spacing, comments, or unicode escapes around the dot.
+        regex: \bimport\s*\(([^()'"]|'[^'\n]*'|"[^"\n]*")*\)(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\.(\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n|\.|[\w$]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*$
   known-value:
+    any:
+      - matches: known-value-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: known-value-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  known-value-direct:
     any:
       - any:
           - kind: object
@@ -82,28 +162,22 @@ utils:
           - kind: 'false'
           - kind: 'null'
           - kind: unary_expression
-      - all:
-          - any:
-              - kind: parenthesized_expression
-              - kind: as_expression
-              - kind: satisfies_expression
-              - kind: non_null_expression
-          - has:
-              matches: known-value
   empty-object:
+    any:
+      - matches: empty-object-direct
+      - all:
+          - matches: wrapper
+          - has:
+              matches: empty-object-direct
+              stopBy:
+                not:
+                  matches: wrapper
+  empty-object-direct:
     any:
       - kind: object
         not:
           has:
             nthChild: {position: 1, ofRule: {not: {kind: comment}}}
-      - all:
-          - any:
-              - kind: parenthesized_expression
-              - kind: as_expression
-              - kind: satisfies_expression
-              - kind: non_null_expression
-          - has:
-              matches: empty-object
   broad-key:
     any:
       - kind: predefined_type
@@ -253,6 +327,11 @@ utils:
           stopBy:
             not:
               kind: parenthesized_expression
+          all:
+            - not:
+                matches: taken-operand
+            - not:
+                matches: postfix-misparsed
           any:
             - has:
                 nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
@@ -267,6 +346,26 @@ utils:
               stopBy:
                 not:
                   kind: parenthesized_expression
+      - any:
+          - matches: loose-operand
+          - inside:
+              matches: loose-operand
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+        inside:
+          kind: as_expression
+          stopBy:
+            not:
+              any:
+                - matches: loose-binary
+                - kind: parenthesized_expression
+          has:
+            nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
+            matches: broad-type
+          not:
+            inside:
+              matches: assertion
   widened-to-dictionary:
     any:
       - inside:
@@ -318,6 +417,11 @@ utils:
           stopBy:
             not:
               kind: parenthesized_expression
+          all:
+            - not:
+                matches: taken-operand
+            - not:
+                matches: postfix-misparsed
           any:
             - has:
                 nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
@@ -332,6 +436,26 @@ utils:
               stopBy:
                 not:
                   kind: parenthesized_expression
+      - any:
+          - matches: loose-operand
+          - inside:
+              matches: loose-operand
+              stopBy:
+                not:
+                  kind: parenthesized_expression
+        inside:
+          kind: as_expression
+          stopBy:
+            not:
+              any:
+                - matches: loose-binary
+                - kind: parenthesized_expression
+          has:
+            nthChild: {position: 1, reverse: true, ofRule: {not: {kind: comment}}}
+            matches: dictionary
+          not:
+            inside:
+              matches: assertion
 rule:
   all:
     - matches: known-value
@@ -343,21 +467,35 @@ rule:
           kind: public_field_definition
           field: name
     # One cheap position check first: a large literal has thousands of nested values.
-    - inside:
-        any:
-          - kind: variable_declarator
-          - kind: public_field_definition
-          - kind: arrow_function
-          - kind: return_statement
-          - matches: assertion
-        stopBy:
-          not:
-            kind: parenthesized_expression
+    - any:
+        - inside:
+            any:
+              - kind: variable_declarator
+              - kind: public_field_definition
+              - kind: arrow_function
+              - kind: return_statement
+              - matches: assertion
+            stopBy:
+              not:
+                kind: parenthesized_expression
+        - inside:
+            matches: loose-top
+            stopBy:
+              not:
+                kind: parenthesized_expression
     - any:
         - matches: widened-to-broad-type
         # `{}` is how a dictionary that is filled later starts.
         - matches: widened-to-dictionary
           not:
             matches: empty-object
+    # A syntax error next to the value means the parser may have read it wrongly.
+    - not:
+        any:
+          - has:
+              kind: ERROR
+          - inside:
+              has:
+                kind: ERROR
     - not:
         matches: misparsed-type
