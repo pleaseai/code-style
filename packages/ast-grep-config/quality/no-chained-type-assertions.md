@@ -46,7 +46,8 @@ parentheses between them, when:
   `return`, `throw`, or `yield` value, a statement, an export, an argument, an
   element, property value, or spread, a template or JSX substitution, an arrow
   body, a ternary part, inside parentheses or brackets, a `for` head, a `case`
-  label, an enum member, or the right side of `??`, `||`, `&&`, or a comparison.
+  label, an enum member, or the right side of `??`, `||`, `&&`, or an equality
+  comparison (`===`, `!==`, `==`, `!=`).
   A `satisfies` may follow it, and `await` may stand before its operand.
 
 Everything else is missed on purpose.
@@ -68,7 +69,8 @@ The parser groups operators around assertions differently from TypeScript, so a
 chain is reported only when its operand is a name, a literal, a parenthesized
 expression, or an access or call on one of these, and the chain stands alone,
 for example as a value, an argument, or a returned value. After `??`, `||`,
-`&&`, or a comparison, the part right of the operator has to be such an operand.
+`&&`, or an equality comparison, the part right of the operator has to be such an
+operand.
 
 ```txt
 a + x as A as B;
@@ -76,6 +78,9 @@ a ?? <A>x as B;
 a ?? await x as A as B;
 a ?? b + c as A as B;
 a ?? b === x as A as B;
+a || b && x as A as B;
+n > min as unknown as number
+n <= min as A as B;
 await await x as A as B;
 x = a ?? <A><B>y;
 typeof 1 | <A>1 as B as C;

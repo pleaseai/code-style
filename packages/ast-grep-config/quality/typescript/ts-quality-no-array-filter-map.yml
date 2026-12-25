@@ -146,10 +146,58 @@ utils:
               inside:
                 kind: enum_assignment
                 field: name
+  # The parser does not know `keyof readonly T[]`. It can read what stands around
+  # it, or far from it, as something else without reporting an error.
+  keyof-readonly-file:
+    any: [{kind: program}, {kind: ERROR}]
+    regex: '\bkeyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+(keyof([\s\x{FEFF}]|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)+)*readonly\b'
+  # The parser reads `() => import('m').A[]` as an error that holds the function
+  # type, then `[]` on its own.
+  spilled-suffix:
+    follows:
+      stopBy: end
+      kind: ERROR
+      has:
+        any: [{kind: function_type}, {kind: constructor_type}]
   array-type:
     any:
+      # `A | import('m').B[]` parses as an array of the whole union. TypeScript
+      # needs parentheses around these, so without them the parse is wrong.
       - kind: array_type
+        not:
+          any:
+            - matches: spilled-suffix
+            # `asserts x is A[]` leaves an error beside the element.
+            - has:
+                kind: ERROR
+            - has:
+                stopBy:
+                  not:
+                    any: [{kind: array_type}, {kind: lookup_type}]
+                nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+                any:
+                  - kind: union_type
+                  - kind: intersection_type
+                  - kind: conditional_type
+                  - kind: function_type
+                  - kind: constructor_type
+                  - kind: readonly_type
+                  - kind: infer_type
+                  - kind: index_type_query
+                  - kind: type_predicate
+                  - kind: asserts
+                  - kind: predefined_type
+                    regex: ^unique\b
       - kind: tuple_type
+        not:
+          any:
+            - matches: spilled-suffix
+            # The `['k']` of `import('m').A['k']` stands alone after an error.
+            - follows:
+                stopBy: end
+                kind: ERROR
+              not:
+                regex: ^\[\s*\]$
       - kind: generic_type
         has:
           field: name
@@ -170,10 +218,17 @@ utils:
               stopBy:
                 not:
                   matches: wrapper
+  # The `[]` of a type that the parser cannot read stands next to an error.
+  array-literal:
+    kind: array
+    not:
+      any:
+        - follows: {kind: ERROR, stopBy: end}
+        - precedes: {kind: ERROR, stopBy: end}
   array-value-direct:
     any:
       - any:
-          - kind: array
+          - matches: array-literal
       - all:
           - matches: array-value-link
           - kind: call_expression
@@ -189,7 +244,7 @@ utils:
                   matches: array-value-link
   array-value-base:
     any:
-      - kind: array
+      - matches: array-literal
   array-value-method-name:
     any:
       - matches: array-value-method-name-direct
@@ -461,7 +516,7 @@ utils:
   known-array-direct:
     any:
       - any:
-          - kind: array
+          - matches: array-literal
           - matches: array-name
       - all:
           - matches: known-array-link
@@ -478,7 +533,7 @@ utils:
                   matches: known-array-link
   known-array-base:
     any:
-      - kind: array
+      - matches: array-literal
       - matches: array-name
   known-array-method-name:
     any:
@@ -708,7 +763,27 @@ rule:
         any:
           - matches: map-after-filter
           - matches: filter-after-map
+    # `f<A | import('m').B<C>[]>([]).filter(a)` parses as comparisons.
+    - not:
+        regex: ^\(
+        inside:
+          kind: binary_expression
+          field: right
+          has:
+            field: operator
+            regex: ^>$
+          stopBy:
+            not:
+              any:
+                - kind: member_expression
+                - kind: subscript_expression
+                - kind: call_expression
+                - kind: non_null_expression
     - not:
         inside:
           matches: using-loop-file
+          stopBy: end
+    - not:
+        inside:
+          matches: keyof-readonly-file
           stopBy: end

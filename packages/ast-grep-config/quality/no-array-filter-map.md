@@ -37,6 +37,9 @@ const emails = [first, second]
 2. Otherwise use one `flatMap` that returns `[]` for items to skip, or one loop.
 3. Keep the callback order, and check callbacks that use the index: it changes when
    the passes are merged.
+4. Iterator helper callbacks get only the value and the index. If a callback uses
+   the third `array` argument, keep the array passes, or use a `flatMap` or a loop
+   and pass it the array that the callback expects.
 
 ## Known gaps
 
@@ -70,6 +73,13 @@ missed finding is better than a report on correct code.
 
 ```txt
 function a(lines: string[]) { return lines.filter(f).map(g) } function b() { lines = [] }
+```
+
+In TypeScript, a receiver in parentheses right of `>` is not read, because the
+parser reads some generic calls as comparisons.
+
+```txt
+const v: number[] = f<A>([]).filter(a).map(b); const w = 1 > ([]).filter(a).map(b).length;
 ```
 
 A method name written with parentheses is not read.

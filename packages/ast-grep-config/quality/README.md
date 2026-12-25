@@ -84,9 +84,10 @@ type; a `keyof` or `typeof` type; or a `readonly` array. A union with a
 constructor, function, or conditional type that has no parentheses is not read.
 They also report nothing in a statement or class member that has a syntax error, so one
 construct the parser cannot read hides the other types of that statement.
-The parser also does not know `keyof readonly T[]`, so these rules and
-`no-known-value-widening` skip a whole file that has `keyof readonly` in it, even
-in a comment or a string.
+The parser also does not know `keyof readonly T[]`, so these rules,
+`no-known-value-widening`, `no-array-filter-map`, and
+`no-reduce-accumulator-copy` skip a whole file that has `keyof readonly` in it,
+even in a comment or a string.
 
 A rule that looks up a name searches the whole file for each candidate, so its
 time grows at least with the square of the file size. The table has one measured

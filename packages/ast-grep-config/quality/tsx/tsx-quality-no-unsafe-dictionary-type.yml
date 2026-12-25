@@ -537,7 +537,7 @@ utils:
           - kind: comment
           - kind: literal_type
           - kind: predefined_type
-            regex: ^(string|number|boolean|symbol|bigint|never)$
+            regex: ^(string|number|boolean|symbol|bigint|never|object)$
           - kind: array_type
           - kind: tuple_type
           - kind: function_type
