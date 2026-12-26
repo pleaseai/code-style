@@ -18,7 +18,7 @@ import {
   isPackageInstalled,
   readFileOrNull,
   readPackageJson,
-  upsertBlock,
+  upsertBlockKeepingEol,
   upsertMarkerBlock,
   writePackageJson,
 } from './fs-utils.js'
@@ -232,7 +232,7 @@ export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> 
   const fast = ctx.fast ?? usesFastMode(ctx.cwd)
   const block = buildMarkerBlock(agentsBody(ctx, languages, fast))
   // `bun fmt` puts an empty line between the start marker and the heading.
-  const next = upsertBlock(existing, fast ? block.replace('\n', '\n\n') : block)
+  const next = upsertBlockKeepingEol(existing, fast ? block.replace('\n', '\n\n') : block)
 
   const guides = syncGuides(ctx.cwd, languages)
   result.created.push(...guides.created)

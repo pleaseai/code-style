@@ -8,11 +8,12 @@ import process from 'node:process'
 import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
-import { definesTable, hasBunLintBlock, readBunfig, usesFastMode } from './bunfig.js'
+import { definesBeyondOverrides, hasBunLintBlock, readBunfig, usesFastMode } from './bunfig.js'
 import {
   assertFastModeFiles,
   assertFastModePossible,
   bunStatus,
+  dropReplacedFormatSettings,
   FAST_MODE_SCRIPTS,
   FAST_MODE_TOOLS,
   fastModeConflicts,
@@ -218,6 +219,10 @@ export async function runInit(opts: CommandOptions): Promise<void> {
     assertGuidesWritable(opts.cwd, languages ?? [])
   }
 
+  if (fast) {
+    dropReplacedFormatSettings(opts.cwd)
+  }
+
   // 1. Install packages (de-duped) for selected tools.
   if (pm !== undefined) {
     installToolPackages(pm, selectedTools, opts.cwd)
@@ -300,7 +305,7 @@ function logFastMode(cwd: string): void {
   log.info(`${t('doctorFastHeading')}:`)
   const bun = bunStatus(cwd)
   log.info(`  ${bun.ok ? `Bun ${bun.version}: ${t('doctorOk')}` : bun.problem}`)
-  log.info(`  bunfig.toml [fmt]: ${definesTable(readBunfig(cwd) ?? '', 'fmt') ? t('doctorOk') : t('doctorMissing')}`)
+  log.info(`  bunfig.toml [fmt]: ${definesBeyondOverrides(readBunfig(cwd) ?? '', 'fmt') ? t('doctorOk') : t('doctorMissing')}`)
 
   const scripts = readScripts(cwd)
   for (const [name, command] of Object.entries(FAST_MODE_SCRIPTS)) {

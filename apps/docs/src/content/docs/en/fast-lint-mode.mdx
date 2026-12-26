@@ -130,7 +130,7 @@ files = [ "**/*.{,[cm]}[jt]s{,x}" ]
 "unicorn/error-message" = "off"
 ```
 
-To use your own format settings, write a `[fmt]` table above the block and run `init --fast` again. `init` then leaves formatting to your table.
+To use your own format settings, write a `[fmt]` table above the block and run `init --fast` again. `init` then leaves formatting to your table. To change the shared settings for some files only, add `[[fmt.overrides]]` tables after the block; the block keeps its `[fmt]` settings.
 
 After you upgrade `@pleaseai/bun-lint-config`, run `init` again to refresh the block. It keeps the mode, also without `--fast`.
 

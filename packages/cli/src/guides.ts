@@ -1,7 +1,9 @@
 import type { Language } from './languages.js'
+import { Buffer } from 'node:buffer'
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { toCrlf, usesCrlf } from './fs-utils.js'
 import { t } from './i18n.js'
 import { GUIDES_DIR, LANGUAGES } from './languages.js'
 
@@ -52,9 +54,13 @@ export function syncGuides(cwd: string, languages: Language[]): GuidesResult {
       writeFileSync(target, source)
       result.created.push(label)
     }
-    else if (!readFileSync(target).equals(source)) {
-      writeFileSync(target, source)
-      result.updated.push(label)
+    else {
+      const current = readFileSync(target)
+      const wanted = usesCrlf(current.toString()) ? Buffer.from(toCrlf(source.toString())) : source
+      if (!current.equals(wanted)) {
+        writeFileSync(target, wanted)
+        result.updated.push(label)
+      }
     }
   }
 

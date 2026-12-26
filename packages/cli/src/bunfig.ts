@@ -63,7 +63,14 @@ export function definesTable(toml: string, name: 'lint' | 'fmt'): boolean {
   return false
 }
 
-const OVERRIDES_HEADER = /^\s*\[\[?\s*["']?lint["']?\s*\.\s*["']?overrides["']?\s*[.\]]/
+/**
+ * `definesTable`, but `[[name.overrides]]` tables and their nested tables do not count: they extend the shared settings
+ * instead of replacing them.
+ */
+export function definesBeyondOverrides(toml: string, name: 'lint' | 'fmt'): boolean {
+  const header = new RegExp(String.raw`^\s*\[\[?\s*["']?${name}["']?\s*\.\s*["']?overrides["']?\s*[.\]]`)
+  return definesTable(toml.split(/\r?\n/).filter(line => !header.test(line)).join('\n'), name)
+}
 
 /**
  * Whether `bunfig.toml` has lint settings that the fast mode block would clash with. `[[lint.overrides]]` tables after
@@ -71,8 +78,19 @@ const OVERRIDES_HEADER = /^\s*\[\[?\s*["']?lint["']?\s*\.\s*["']?overrides["']?\
  */
 export function hasOwnLintSettings(text: string): boolean {
   const { before, after } = splitBunfig(text)
-  const extra = after.split(/\r?\n/).filter(line => !OVERRIDES_HEADER.test(line)).join('\n')
-  return definesTable(before, 'lint') || definesTable(extra, 'lint')
+  return definesTable(before, 'lint') || definesBeyondOverrides(after, 'lint')
+}
+
+/** Whether the project formats with its own `[fmt]` settings in place of the ones in the managed block. */
+export function hasOwnFormatSettings(text: string): boolean {
+  return definesBeyondOverrides(outsideBunfigBlock(text), 'fmt')
+}
+
+/** `text` without the `[fmt]` tables of the managed block, which are the last tables in it. */
+export function withoutBlockFormatSettings(text: string): string {
+  const { before, block, after } = splitBunfig(text)
+  const end = BUNFIG_MARKERS.end
+  return `${before}${block.replace(new RegExp(String.raw`^\[fmt[.\]][\s\S]*(?=${end})`, 'm'), '')}${after}`
 }
 
 export function readBunfig(cwd: string): string | null {

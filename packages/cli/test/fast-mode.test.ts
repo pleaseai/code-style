@@ -57,9 +57,9 @@ function stubBun(version: string): void {
   writeFileSync(join(bin, 'bun'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
 }
 
-function run(args: string[], options: { cwd?: string, path?: string } = {}) {
+function run(args: string[], options: { cwd?: string, path?: string, bunArgs?: string[] } = {}) {
   const env = { ...process.env, LC_ALL: 'en_US.UTF-8', PATH: options.path ?? `${bin}:${process.env.PATH}` }
-  const res = spawnSync(process.execPath, [CLI, ...args], { cwd: options.cwd ?? dir, encoding: 'utf-8', env, stdio: ['ignore', 'pipe', 'pipe'] })
+  const res = spawnSync(process.execPath, [...options.bunArgs ?? [], CLI, ...args], { cwd: options.cwd ?? dir, encoding: 'utf-8', env, stdio: ['ignore', 'pipe', 'pipe'] })
   return { status: res.status, stdout: res.stdout, stderr: res.stderr }
 }
 
@@ -148,9 +148,9 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
       expect(read('bunfig.toml').split('\n').every(line => line === '' || line.endsWith('\r') === (eol === '\r\n'))).toBe(true)
 
       expect(bun('fmt', '--no-script').status).toBe(0)
-      const formatted = read('bunfig.toml')
+      const formatted = snapshot()
       expect(run(['init', '--fast', '--yes']).status).toBe(0)
-      expect(read('bunfig.toml')).toBe(formatted)
+      expect(snapshot()).toEqual(formatted)
       expect(bun('lint', '--no-script').status).toBe(0)
     })
   }
@@ -188,6 +188,43 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
     expect(run(['init', '--fast', '--yes']).status).toBe(0)
     expect(read('bunfig.toml')).toContain('no-var = "error"')
     expect(read('bunfig.toml')).toEndWith(own)
+  })
+
+  test('keeps the shared [fmt] table next to [[fmt.overrides]] tables after the block', () => {
+    setUp()
+    const own = '\n[[fmt.overrides]]\nfiles = ["*.test.ts"]\n\n[fmt.overrides.options]\nsemi = true\n'
+    write('bunfig.toml', `${read('bunfig.toml')}${own}`)
+    const before = snapshot()
+    expect(run(['init', '--fast', '--yes']).status).toBe(0)
+    expect(read('bunfig.toml')).toContain('\n[fmt]\n')
+    expect(snapshot()).toEqual(before)
+  })
+
+  test('switches to a [fmt] table written above the block, with bun as the package manager', () => {
+    setUp()
+    // `add` only loads the project's bunfig.toml, as the real one does before it installs.
+    const shim = `#!/bin/sh\nif [ "$1" = add ]; then exec "${process.execPath}" -e 0; fi\nexec "${process.execPath}" "$@"\n`
+    writeFileSync(join(bin, 'bun'), shim, { mode: 0o755 })
+    rmSync(join(dir, 'pnpm-lock.yaml'))
+    write('bun.lock', '')
+    write('bunfig.toml', `[fmt]\nprintWidth = 80\n\n${read('bunfig.toml')}`)
+
+    // The CLI runs on Node.js, which does not read bunfig.toml; `--config` keeps this `bun` from reading it too.
+    writeFileSync(join(root, 'empty.toml'), '')
+    const res = run(['init', '--fast', '--yes'], { bunArgs: [`--config=${join(root, 'empty.toml')}`] })
+    expect(res.stderr).toBe('')
+    expect(res.status).toBe(0)
+    expect(read('bunfig.toml').match(/^\[fmt\]/gm)).toHaveLength(1)
+    expect(read('bunfig.toml')).toContain('[lint.rules]')
+    expect(bun('-e', '0').status).toBe(0)
+  })
+
+  test('writes no file of the mode when bun fmt rejects the [fmt] table', () => {
+    installPackages()
+    write('bunfig.toml', '[fmt]\nprintWidth = "wide"\n')
+    const before = snapshot()
+    expect(run(['init', '--fast', '--yes']).status).toBe(1)
+    expect(snapshot()).toEqual(before)
   })
 
   test('keeps a declined script and adds the missing ones', async () => {
@@ -351,6 +388,13 @@ describe.skipIf(!hasBunFmt)('update and doctor in a fast mode project', () => {
     expect(run(['update', '--yes']).status).toBe(0)
     expect(readFileSync(join(root, 'install.txt'), 'utf-8')).toBe(installs)
     expect(run(['doctor']).stdout).not.toMatch(ESLINT_AND_PRETTIER)
+  })
+
+  test('doctor does not count [[fmt.overrides]] tables as [fmt] settings', () => {
+    setUp()
+    const text = read('bunfig.toml').replace(/^\[fmt\]\n[\s\S]*(?=# <<<)/m, '')
+    write('bunfig.toml', `${text}\n[[fmt.overrides]]\nfiles = ["*.ts"]\n`)
+    expect(problems().join('\n')).toContain('bunfig.toml [fmt]: missing')
   })
 
   test('doctor reports conflicts and missing parts', () => {

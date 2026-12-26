@@ -8,14 +8,14 @@ import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
 import {
   BUN_LINT_PACKAGE,
   BUNFIG_MARKERS,
-  definesTable,
   FAST_MODE_NOTE,
+  hasOwnFormatSettings,
   hasOwnLintSettings,
-  outsideBunfigBlock,
   readBunfig,
   readBunLintFile,
+  withoutBlockFormatSettings,
 } from './bunfig.js'
-import { buildMarkerBlock, isJsonObject, readFileOrNull, readPackageJson, upsertBlock, writePackageJson } from './fs-utils.js'
+import { buildMarkerBlock, isJsonObject, readFileOrNull, readPackageJson, upsertBlock, upsertBlockKeepingEol, writePackageJson } from './fs-utils.js'
 import { t } from './i18n.js'
 
 /** An older Bun has no `bun lint`: it runs the `lint` script instead, which then calls itself without end. */
@@ -179,20 +179,28 @@ function formatBunfigBlock(cwd: string, existing: string | null, block: string):
   }
 }
 
-/** Whether every line ends with CRLF, so the block can follow without mixing line endings. */
-function usesCrlf(text: string | null): text is string {
-  return text !== null && text.includes('\r\n') && !text.replaceAll('\r\n', '').includes('\n')
+/**
+ * Removes the block's `[fmt]` tables once the project has its own. Both together define a table twice, so Bun cannot
+ * load `bunfig.toml`, not even to install the packages.
+ */
+export function dropReplacedFormatSettings(cwd: string): void {
+  const existing = readBunfig(cwd)
+  if (existing === null || !hasOwnFormatSettings(existing)) {
+    return
+  }
+  const next = withoutBlockFormatSettings(existing)
+  if (next !== existing) {
+    writeFileSync(resolve(cwd, 'bunfig.toml'), next)
+  }
 }
 
 function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
   const existing = readBunfig(ctx.cwd)
-  const ownFormat = definesTable(outsideBunfigBlock(existing ?? ''), 'fmt')
+  const ownFormat = hasOwnFormatSettings(existing ?? '')
   const files = ownFormat ? ['lint-fmt.toml'] : ['lint-fmt.toml', 'fmt.toml']
   const settings = files.map(file => readBunLintFile(ctx.cwd, file)?.trim() ?? '')
   const block = formatBunfigBlock(ctx.cwd, existing, buildMarkerBlock([FAST_MODE_NOTE, ...settings].join('\n\n'), BUNFIG_MARKERS))
-  const next = usesCrlf(existing)
-    ? upsertBlock(existing.replaceAll('\r\n', '\n'), block, BUNFIG_MARKERS).replaceAll('\n', '\r\n')
-    : upsertBlock(existing, block, BUNFIG_MARKERS)
+  const next = upsertBlockKeepingEol(existing, block, BUNFIG_MARKERS)
   if (next === existing) {
     return { created: [], updated: [], skipped: [] }
   }
@@ -239,7 +247,11 @@ async function applyFastSettings(ctx: ToolContext): Promise<ToolApplyResult> {
   }
 }
 
-/** The tools `init --fast` applies: the existing ones, with the fast mode settings in place of plain `lint.toml`. */
+/**
+ * The tools `init --fast` applies: the existing ones, with the fast mode settings in place of plain `lint.toml`. Those
+ * come first, so a `[fmt]` value that `bun fmt` rejects stops the run before any file of the mode is written.
+ */
 export const FAST_MODE_TOOLS: Tool[] = TOOLS
   .filter(tool => FAST_MODE_TOOL_IDS.has(tool.id))
   .map(tool => tool.id === 'bun-lint-config' ? { ...tool, apply: applyFastSettings } : tool)
+  .sort((a, b) => Number(b.id === 'bun-lint-config') - Number(a.id === 'bun-lint-config'))

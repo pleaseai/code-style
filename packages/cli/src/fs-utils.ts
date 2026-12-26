@@ -131,6 +131,22 @@ export function upsertBlock(existing: string | null, block: string, markers: Mar
   return `${existing}${sep}${block}\n`
 }
 
+/** Whether every line ends with CRLF, so new content can follow without mixing line endings. */
+export function usesCrlf(text: string | null): text is string {
+  return text !== null && text.includes('\r\n') && !text.replaceAll('\r\n', '').includes('\n')
+}
+
+export function toCrlf(text: string): string {
+  return text.replaceAll(/\r?\n/g, '\r\n')
+}
+
+/** Like `upsertBlock`, keeping CRLF line endings in a file that uses them throughout. */
+export function upsertBlockKeepingEol(existing: string | null, block: string, markers: Markers = MARKDOWN_MARKERS): string {
+  return usesCrlf(existing)
+    ? toCrlf(upsertBlock(existing.replaceAll('\r\n', '\n'), block, markers))
+    : upsertBlock(existing, block, markers)
+}
+
 export function readFileOrNull(path: string): string | null {
   try {
     return readFileSync(path, 'utf-8')
