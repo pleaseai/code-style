@@ -68,7 +68,7 @@ The table compares rule names, not behavior. Known differences:
 
 `lint.toml` maps the `style/jsx-*` rules onto native ones, so it fights `bun fmt` too. After `bun lint --fix` and `bun fmt` on 1,010 source files (this repo and 843 TSX files from installed packages), running the lint fix again changed 81 files with `lint.toml` and none with `lint-fmt.toml`, which leaves out eleven rules.
 
-`fmt.toml` does not set `quoteProps = "consistent"`, although it matches `style/quote-props` (11 reports). It also quotes method names, which `object-shorthand` reports, and the lint fix then turns a method that uses `super` into a syntax error.
+`fmt.toml` sets `quoteProps = "as-needed"`, not `"consistent"`, although the second one matches `style/quote-props` (11 reports). It also quotes method names, which `object-shorthand` reports, and the lint fix then turns a method that uses `super` into a syntax error.
 
 One loop is left with `lint-fmt.toml`: `import/newline-after-import` splits the first statement after the imports when `bun fmt` starts it with `;`, as in `;(async () => {})()`, and `bun fmt` joins it again. The rule stays because `bun fmt` does not add the blank line after imports itself; the package README has the workaround.
 

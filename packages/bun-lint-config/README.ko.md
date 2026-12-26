@@ -144,8 +144,8 @@ bun fmt --no-script
 
 `bunfig.toml`에 이미 `lint`나 `fmt` 설정이 있으면 먼저 지우세요. `lint.toml`의
 테이블, `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가
-모두 해당합니다. TOML은 같은 테이블을 두 번 쓸 수 없습니다. `please-style init`과 `doctor`는 아직 이 두 파일을 관리하지
-않습니다. `init`은 직접 넣은 `[lint]` 테이블이 있는 `bunfig.toml`을 그대로 두고,
+모두 해당합니다. TOML은 같은 테이블을 두 번 쓸 수 없습니다. `please-style init`과
+`doctor`는 아직 이 두 파일을 관리하지 않습니다. `init`은 직접 넣은 `[lint]` 테이블이 있는 `bunfig.toml`을 그대로 두고,
 `doctor`는 블록이 없다고 표시합니다.
 
 ### 스타일
@@ -160,7 +160,7 @@ ESLint 설정과 다른 점 가운데 옵션이 없는 것도 있습니다. `} e
 타입 멤버 사이에 `;`를 넣고, `'`가 들어 있는 문자열은 큰따옴표로 감싸고, 블록 본문이
 있는 화살표 함수도 매개변수가 하나면 괄호를 생략합니다.
 
-객체 키에는 필요한 것에만 따옴표를 붙입니다. 이 동작을 `quoteProps = "consistent"`로
+`fmt.toml`은 객체 키 가운데 필요한 것에만 따옴표를 붙입니다. 이 동작을 `quoteProps = "consistent"`로
 바꾸지 마세요. 메서드 이름에도 따옴표가 붙어 `object-shorthand`가 보고하고, 그 자동
 수정은 `super`를 쓰는 메서드를 깨뜨립니다.
 
@@ -192,9 +192,15 @@ ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이 바뀝니
 
 import 정렬은 같은 모듈에서 가져오는 import 두 개를 하나로 합칩니다. 그래서 그중 하나에
 붙인 `// @ts-expect-error`가 효과를 잃을 수 있습니다. import를 하나로 쓰고, 주석을 해당
-이름 바로 위에 두세요. 그러면 주석이 그 이름을 따라다닙니다.
+이름 바로 위에 두세요. 그러면 주석이 그 이름을 따라다닙니다. 타입은 별도의
+`import type`으로 가져오세요. `bun lint --fix`가 인라인 `type` 이름을 주석 없이
+그쪽으로 옮기기 때문입니다.
 
 ```ts
+import type {
+  // @ts-expect-error the types do not declare it
+  MissingType,
+} from './module'
 import {
   // @ts-expect-error the types do not declare it
   missing,
@@ -227,8 +233,8 @@ import {
 
 ### Prettier 설정이 이미 있는 경우
 
-JS와 TS 스타일은 `[fmt]`가 Prettier 설정보다 우선합니다. 하지만 Prettier 설정이
-있으면 Bun은 TOML 파일을 포맷하지 않고, 디렉터리를 포맷할 때는 오류 없이 건너뜁니다.
+`[fmt]`에 있는 옵션은 Prettier 설정보다 우선합니다. 하지만 `fmt.toml`에 없는 옵션은
+`bun fmt`가 Prettier 설정에서 읽습니다. 또 Prettier 설정이 있으면 Bun은 TOML 파일을 포맷하지 않고, 디렉터리를 포맷할 때는 오류 없이 건너뜁니다.
 TOML 파일을 직접 지정하면 "No parser could be inferred" 오류와 종료 코드 2로 실패합니다.
 `fmt.toml`을 쓰기 시작하면 Prettier 설정 파일이나 `package.json`의 `prettier` 키를 지우세요.
 

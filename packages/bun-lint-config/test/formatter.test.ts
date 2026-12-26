@@ -147,6 +147,14 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     }
   })
 
+  test('fmt.toml keeps a method name unquoted next to a Prettier config', () => {
+    const source = samples['method.ts']
+    const dir = project({ 'method.ts': source, '.prettierrc': '{ "quoteProps": "consistent" }\n' })
+    const { exitCode, output } = bun(dir, 'fmt', 'method.ts')
+    expect(exitCode, output).toBe(0)
+    expect(readFileSync(join(dir, 'method.ts'), 'utf-8')).toBe(source)
+  })
+
   test('the lint fix does not undo the formatter with lint-fmt.toml, but does with lint.toml', () => {
     expect(changedAgain('lint-fmt.toml')).toEqual([])
     expect(changedAgain('lint.toml')).toContain('number.ts')

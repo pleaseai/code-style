@@ -145,8 +145,8 @@ bun fmt --no-script
 
 If `bunfig.toml` already sets `lint` or `fmt` options, remove them first: the
 `lint.toml` tables, the block that `please-style init` wrote, a `[fmt]` table,
-and keys such as `lint.rules.curly`. TOML does not allow the same table twice. `please-style init` and `doctor` do not manage
-these two files yet. `init` leaves a `bunfig.toml` with your own `[lint]`
+and keys such as `lint.rules.curly`. TOML does not allow the same table twice.
+`please-style init` and `doctor` do not manage these two files yet. `init` leaves a `bunfig.toml` with your own `[lint]`
 tables unchanged, and `doctor` reports its block as missing.
 
 ### The style
@@ -161,7 +161,7 @@ Some differences from the ESLint config have no option: `} else {` on one line,
 `;` between type members, double quotes around a string that contains `'`, and
 no parentheses around a single parameter of an arrow function with a block body.
 
-`bun fmt` also quotes only the object keys that need it. Do not change that with
+`fmt.toml` also quotes only the object keys that need it. Do not change that to
 `quoteProps = "consistent"`: it quotes method names too, which
 `object-shorthand` reports, and the lint fix then breaks a method that uses
 `super`.
@@ -194,9 +194,15 @@ comment placements it never does. Delete the line to go back to the default.
 
 Import sorting merges two imports from the same module, so a
 `// @ts-expect-error` above one of them can stop working. Write one import and
-put the comment above the name it covers. The comment then stays with that name:
+put the comment above the name it covers. The comment then stays with that name.
+Import types in a separate `import type`, because `bun lint --fix` moves an inline
+`type` name there without its comment:
 
 ```ts
+import type {
+  // @ts-expect-error the types do not declare it
+  MissingType,
+} from './module'
 import {
   // @ts-expect-error the types do not declare it
   missing,
@@ -231,8 +237,9 @@ to its own line for `import/newline-after-import`, `bun fmt` joins it again, and
 
 ### With an existing Prettier config
 
-`[fmt]` wins over a Prettier config for the JS and TS style, but Bun does not
-format TOML files while a Prettier config is present, and it skips them
+The options in `[fmt]` win over a Prettier config, but `bun fmt` still reads the
+options that `fmt.toml` does not set from that config. Bun also does not format
+TOML files while a Prettier config is present, and it skips them
 without an error when it formats a directory. A TOML file named on the command
 line fails instead, with "No parser could be inferred" and exit code 2. Delete
 the Prettier config, or the `prettier` key in `package.json`, once you use

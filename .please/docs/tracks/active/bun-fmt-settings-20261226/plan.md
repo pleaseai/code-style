@@ -115,6 +115,10 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
   Rationale: `bun fmt` then quotes method names, `object-shorthand` reports them, and the lint fix turns a method that uses `super` into a syntax error
   Date/Author: 2026-12-26 / agent
 
+- Decision: set `quoteProps = "as-needed"`, the default, found in review round 7
+  Rationale: `bun fmt` reads options that `[fmt]` does not set from a Prettier config, so a project that still has `quoteProps: "consistent"` there would get the quoted method names
+  Date/Author: 2026-12-26 / agent
+
 - Decision: keep `import/newline-after-import` in `lint-fmt.toml` and document its loop with a leading `;` after the imports
   Rationale: `bun fmt` does not add the blank line after imports, so leaving the rule out would lose a check on ordinary code
   Date/Author: 2026-12-26 / agent
