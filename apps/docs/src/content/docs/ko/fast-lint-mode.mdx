@@ -11,7 +11,7 @@ sidebar:
 
 ## 설정
 
-`PATH`에 Bun 1.5.0 이상이 있어야 하고, `package.json`과 `node_modules` 디렉터리가 필요합니다. 패키지 매니저는 pnpm, npm, Yarn이어도 됩니다.
+`PATH`에 Bun 1.5.0 이상이 있어야 하고, `package.json`이 필요합니다. 패키지 매니저는 pnpm, npm, Yarn이어도 됩니다. 단, `node_modules` 디렉터리를 만들지 않는 Yarn Plug'n'Play에서는 쓸 수 없습니다.
 
 <CodeGroup titles={["bun", "pnpm", "npm"]}>
 
@@ -83,7 +83,7 @@ bun = "1.5.0"
 
 프로젝트 의존성에 `bun` 패키지가 있으면 패키지 스크립트에서는 그 버전이 먼저 쓰이므로, 이 패키지도 1.5.0 이상이어야 합니다.
 
-CI에서는 버전을 지정하고 두 가지 검사를 실행합니다.
+CI에서는 버전을 지정하고 두 가지 검사를 실행합니다. 다른 패키지 매니저를 쓴다면 그 패키지 매니저도 설정하고, `bun install` 단계를 `npm ci` 같은 해당 설치 명령으로 바꾸세요.
 
 ```yaml title=".github/workflows/lint.yml"
 name: Lint

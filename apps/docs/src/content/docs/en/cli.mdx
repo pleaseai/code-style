@@ -32,7 +32,7 @@ npx @pleaseai/code-style
 The CLI will:
 
 1. Detect your package manager from the lockfile (bun → pnpm → yarn → npm, falling back to bun)
-2. Ask whether to set up ESLint or the [fast lint mode](/en/fast-lint-mode), which has a fixed set of tools
+2. In a project with a `package.json`, ask whether to set up ESLint or the [fast lint mode](/en/fast-lint-mode), which has a fixed set of tools
 3. For ESLint, show a checkbox UI listing the available tools; already-installed ones are labelled `(installed)`
 4. Install the packages as dev dependencies
 5. Write or update the matching config files
@@ -49,7 +49,7 @@ pleaseai-code-style init --yes   # non-interactive, accept defaults
 pleaseai-code-style init --fast  # set up the fast lint mode instead of ESLint
 ```
 
-The first question is which setup you want: ESLint (preselected) or the [fast lint mode](/en/fast-lint-mode), which uses `bun lint`, ast-grep, and `bun fmt` instead of ESLint and Prettier. `--fast` skips the question. In a project that already uses the fast mode, `init` keeps it, also with `--yes`.
+In a project with a `package.json`, the first question is which setup you want: ESLint (preselected) or the [fast lint mode](/en/fast-lint-mode), which uses `bun lint`, ast-grep, and `bun fmt` instead of ESLint and Prettier. `--fast` skips the question. In a project that already uses the fast mode, `init` keeps it, also with `--yes`.
 
 ### `update`
 

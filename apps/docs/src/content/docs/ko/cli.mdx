@@ -32,7 +32,7 @@ npx @pleaseai/code-style
 CLI는 다음을 수행합니다:
 
 1. lockfile에서 패키지 매니저를 감지합니다 (bun → pnpm → yarn → npm, 기본값은 bun)
-2. ESLint와 [빠른 린트 모드](/ko/fast-lint-mode) 가운데 무엇을 설정할지 묻습니다. 빠른 린트 모드는 설치할 도구가 정해져 있습니다
+2. `package.json`이 있는 프로젝트에서는 ESLint와 [빠른 린트 모드](/ko/fast-lint-mode) 가운데 무엇을 설정할지 묻습니다. 빠른 린트 모드는 설치할 도구가 정해져 있습니다
 3. ESLint를 고르면 사용 가능한 도구를 체크박스 UI로 표시합니다. 이미 설치된 항목은 `(installed)`로 표시됩니다
 4. 패키지를 dev dependency로 설치합니다
 5. 해당 설정 파일을 작성하거나 업데이트합니다
@@ -49,7 +49,7 @@ pleaseai-code-style init --yes   # 비대화형, 기본값 수락
 pleaseai-code-style init --fast  # ESLint 대신 빠른 린트 모드 설정
 ```
 
-첫 질문에서 구성을 고릅니다. 기본으로 선택된 ESLint와, ESLint·Prettier 대신 `bun lint`, ast-grep, `bun fmt`를 쓰는 [빠른 린트 모드](/ko/fast-lint-mode)가 있습니다. `--fast`를 주면 묻지 않습니다. 이미 빠른 린트 모드를 쓰는 프로젝트에서는 `--yes`를 줘도 그 모드를 유지합니다.
+`package.json`이 있는 프로젝트에서는 첫 질문에서 구성을 고릅니다. 기본으로 선택된 ESLint와, ESLint·Prettier 대신 `bun lint`, ast-grep, `bun fmt`를 쓰는 [빠른 린트 모드](/ko/fast-lint-mode)가 있습니다. `--fast`를 주면 묻지 않습니다. 이미 빠른 린트 모드를 쓰는 프로젝트에서는 `--yes`를 줘도 그 모드를 유지합니다.
 
 ### `update`
 

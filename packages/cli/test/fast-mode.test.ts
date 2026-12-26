@@ -15,18 +15,18 @@ useFastProject()
 describe.skipIf(!hasBunFmt)('init --fast', () => {
   test('sets up a project whose lint and format check pass, without ESLint or Prettier', () => {
     setUp()
-    const { scripts } = JSON.parse(read('package.json')) as PackageJson
-    expect(scripts).toEqual({ ...FAST_MODE_SCRIPTS })
+    expect((JSON.parse(read('package.json')) as PackageJson).scripts).toEqual({ ...FAST_MODE_SCRIPTS })
     expect(readFileSync(join(root, 'install.txt'), 'utf-8')).not.toMatch(ESLINT_AND_PRETTIER)
     expect(read('sgconfig.yml')).not.toContain('quality')
 
-    const check = bun('fmt', '--no-script', '--check')
+    const check = bun('run', 'format:check')
     expect(check.stdout + check.stderr).toContain('files are formatted')
     expect(check.status).toBe(0)
-    expect(bun('lint', '--no-script').status).toBe(0)
-
+    expect(bun('run', 'lint').status).toBe(0)
+    write('bad.ts', 'export default 1\n')
+    expect(bun('run', 'lint').stdout).toContain('no-default-export')
     write('bad.ts', 'var x = 1\nexport { x }\n')
-    expect(bun('lint', '--no-script').stdout).toContain('no-var')
+    expect(bun('run', 'lint').stdout).toContain('no-var')
   })
 
   test('changes no file when it runs again, also after `bun fmt` and without --fast', () => {

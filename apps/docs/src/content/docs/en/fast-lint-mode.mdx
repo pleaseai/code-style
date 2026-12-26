@@ -11,7 +11,7 @@ Use it when lint time matters more than full coverage and the project is JavaScr
 
 ## Setup
 
-The mode needs Bun 1.5.0 or later on `PATH`, a `package.json`, and a `node_modules` directory. Your package manager can still be pnpm, npm, or Yarn.
+The mode needs Bun 1.5.0 or later on `PATH` and a `package.json`. Your package manager can still be pnpm, npm, or Yarn, but not Yarn Plug'n'Play, which has no `node_modules` directory.
 
 <CodeGroup titles={["bun", "pnpm", "npm"]}>
 
@@ -83,7 +83,7 @@ bun = "1.5.0"
 
 A `bun` package among the project's dependencies takes precedence over that version in package scripts, so it has to be 1.5.0 or later too.
 
-In CI, set the version and run the two checks:
+In CI, set the version and run the two checks. If you use another package manager, set it up as well and replace the `bun install` step with its own install command, such as `npm ci`:
 
 ```yaml title=".github/workflows/lint.yml"
 name: Lint

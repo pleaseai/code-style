@@ -117,8 +117,8 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 ```
 
 테이블은 `bunfig.toml`의 맨 끝에 두세요. 테이블 뒤에 오는 키는 마지막 테이블에
-속하게 됩니다. 업그레이드한 뒤에는 전에 복사한 테이블을 지우고 파일을 다시
-복사하거나, `please-style init`이 블록을 관리하게 하세요.
+속하게 됩니다. 업그레이드한 뒤에는 전에 복사한 테이블을 먼저 지우세요.
+그런 다음 파일을 다시 복사하거나, `please-style init`을 실행해 블록을 관리하게 하세요.
 
 `bun --config=node_modules/@pleaseai/bun-lint-config/lint.toml lint`는 같은 방법이
 아닙니다. `--config`는 `bunfig.toml`에 더하는 것이 아니라 `bunfig.toml`을

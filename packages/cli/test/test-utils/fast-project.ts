@@ -2,7 +2,7 @@ import type { PackageJson } from '../../src/fs-utils.js'
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, expect } from 'bun:test'
@@ -43,9 +43,9 @@ export function read(name: string): string {
 }
 
 export function installPackages(): void {
-  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'editorconfig/.editorconfig']
+  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'editorconfig/.editorconfig', 'ast-grep-config/rules']
   for (const file of files) {
-    cpSync(join(PACKAGES, file), join(dir, 'node_modules/@pleaseai', file))
+    cpSync(join(PACKAGES, file), join(dir, 'node_modules/@pleaseai', file), { recursive: true })
   }
 }
 
@@ -71,8 +71,10 @@ export function run(args: string[], options: { cwd?: string, path?: string, bunA
   return { status: res.status, stdout: res.stdout, stderr: res.stderr }
 }
 
+/** Runs the Bun of this test run, which package scripts find too, next to the `ast-grep` of this repository. */
 export function bun(...args: string[]) {
-  return spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf-8', timeout: 20_000 })
+  const path = [dirname(process.execPath), join(PACKAGES, '../node_modules/.bin'), process.env.PATH].join(delimiter)
+  return spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf-8', env: { ...process.env, PATH: path }, timeout: 20_000 })
 }
 
 export function snapshot(path = root) {

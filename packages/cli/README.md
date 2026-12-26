@@ -31,8 +31,8 @@ Also works with `npx`, `pnpm dlx`, and `yarn dlx`.
 The `init` command:
 
 1. Detects your package manager (bun → pnpm → yarn → npm, based on lockfile).
-2. Asks whether to set up ESLint or the [fast lint mode](#fast-lint-mode), which
-   has a fixed set of tools.
+2. In a project with a `package.json`, asks whether to set up ESLint or the
+   [fast lint mode](#fast-lint-mode), which has a fixed set of tools.
 3. For ESLint, shows a checkbox UI listing PleaseAI code-style tools; already-installed
    ones are labelled `(installed)` / `(설치됨)`.
 4. Installs the packages as dev dependencies.

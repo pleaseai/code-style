@@ -117,8 +117,8 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 ```
 
 Keep the tables at the end of `bunfig.toml`: a key after them belongs to the
-last table. After an upgrade, delete the tables you copied before and copy the
-file again, or let `please-style init` manage the block for you.
+last table. After an upgrade, delete the tables you copied before. Then copy
+the file again, or run `please-style init` to let it manage the block for you.
 
 `bun --config=node_modules/@pleaseai/bun-lint-config/lint.toml lint` is not
 the same: `--config` replaces `bunfig.toml` instead of adding to it, so the
