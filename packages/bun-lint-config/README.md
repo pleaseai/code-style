@@ -193,8 +193,16 @@ Prettier. In rare code, a comment between the parts of an intersection type,
 comment placements it never does. Delete the line to go back to the default.
 
 Import sorting merges two imports from the same module, so a
-`// @ts-expect-error` above one of them can stop working. Put
-`// prettier-ignore` above that comment to keep the imports apart.
+`// @ts-expect-error` above one of them can stop working. Write one import and
+put the comment above the name it covers. The comment then stays with that name:
+
+```ts
+import {
+  // @ts-expect-error the types do not declare it
+  missing,
+  present,
+} from './module'
+```
 
 ### Rules left out of `lint-fmt.toml`
 

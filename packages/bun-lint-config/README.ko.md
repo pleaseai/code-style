@@ -191,8 +191,16 @@ ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이 바뀝니
 돌아가려면 그 줄을 지우세요.
 
 import 정렬은 같은 모듈에서 가져오는 import 두 개를 하나로 합칩니다. 그래서 그중 하나에
-붙인 `// @ts-expect-error`가 효과를 잃을 수 있습니다. 그 주석 위에 `// prettier-ignore`를
-넣으면 두 import가 합쳐지지 않습니다.
+붙인 `// @ts-expect-error`가 효과를 잃을 수 있습니다. import를 하나로 쓰고, 주석을 해당
+이름 바로 위에 두세요. 그러면 주석이 그 이름을 따라다닙니다.
+
+```ts
+import {
+  // @ts-expect-error the types do not declare it
+  missing,
+  present,
+} from './module'
+```
 
 ### `lint-fmt.toml`에서 뺀 규칙
 
