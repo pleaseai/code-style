@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.0.1...bun-lint-config-v2.1.0) (2026-12-26)
+
+
+### Features
+
+* **bun-lint-config:** add formatter settings for the fast lint mode ([#132](https://github.com/pleaseai/code-style/issues/132)) ([3ee853f](https://github.com/pleaseai/code-style/commit/3ee853f3af6d8056c3e896e43ced0352325215d1)), refs [#127](https://github.com/pleaseai/code-style/issues/127)
+* set up the fast lint mode with please-style init ([#134](https://github.com/pleaseai/code-style/issues/134)) ([3614ae7](https://github.com/pleaseai/code-style/commit/3614ae713077f6ce21882ce633af111efc6146fc)), refs [#127](https://github.com/pleaseai/code-style/issues/127)
+
 ## [2.0.1](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.0.0...bun-lint-config-v2.0.1) (2026-12-21)
 
 

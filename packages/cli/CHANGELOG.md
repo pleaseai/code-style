@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/pleaseai/code-style/compare/code-style-v0.1.5...code-style-v0.1.6) (2026-12-26)
+
+
+### Features
+
+* set up the fast lint mode with please-style init ([#134](https://github.com/pleaseai/code-style/issues/134)) ([3614ae7](https://github.com/pleaseai/code-style/commit/3614ae713077f6ce21882ce633af111efc6146fc)), refs [#127](https://github.com/pleaseai/code-style/issues/127)
+
 ## [0.1.5](https://github.com/pleaseai/code-style/compare/code-style-v0.1.4...code-style-v0.1.5) (2026-12-19)
 
 
