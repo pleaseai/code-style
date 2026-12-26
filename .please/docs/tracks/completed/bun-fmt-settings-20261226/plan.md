@@ -96,6 +96,7 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
       Evidence: on copies of the repository, `bun fmt` with `fmt.toml` rewrote 70 of 90 linted files and ESLint then reported 520 problems, 434 of them from the five families; TOML next to a Prettier config is still skipped; 108 Markdown files match Prettier 3.9.10 byte for byte without `sortImports`; 141 formatted TSX files give 93 `style/jsx-*` reports
 - [x] (2026-12-26 07:22 KST) T003 READMEs and `AGENTS.md`
       Evidence: the README steps work in an empty project with the packed archive, and a second `[lint]` table fails with "Cannot redefine table", as documented; `bun run lint` → exit 0; `bun run test` → 6 of 6 tasks, 815 pass, 0 fail
+- [x] (2026-12-26 16:58 KST) Review-stage commits (SHA: `325896d`, `11dfd40`, `1df1524`, `28bfe05`, `cbb4f68`, `8f0d6dc`, `7a9b4d2`, `a678891`, `f6df06d`, `06e41e1`, `78681de`, `a798aa1`)
 
 ## Decision Log
 
@@ -127,3 +128,28 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
 
 - `sortImports` also sorts named imports, in a different order than `perfectionist/sort-named-imports`. A project that keeps ESLint must turn off both that rule and `perfectionist/sort-imports`; with only the second one off, 2 of 141 TSX files kept changing
 - `sortImports` puts a blank line between import groups, also in Markdown code blocks. This is the only difference from Prettier's Markdown output
+
+## Outcomes & Retrospective
+
+### What Was Shipped
+
+- `fmt.toml` holds the shared `bun fmt` settings, and `lint-fmt.toml` is `lint.toml` without the eleven rules that contradict the formatter or only check its layout. One generator run writes both lint files. `lint.toml` did not change.
+- Tests run `bun fmt` and `bun lint` with both files together and cover AC-001 to AC-008.
+- On copies of 1,010 source files, a second lint fix after `bun fmt` changed 0 files with `lint-fmt.toml` and 81 with `lint.toml`.
+- The READMEs describe the first run, the style, the known loop, and what to do with an existing Prettier or ESLint config. `docs/research/eslint-replacement.md` records which #59 findings still hold on Bun 1.5.0.
+
+### What Went Well
+
+- Running both tools on real source files showed early that the eleven expected rules were enough.
+- Every review finding was reproduced with Bun 1.5.0 before it was fixed, and fixes to the settings got a test.
+
+### What Could Improve
+
+- The review took eleven rounds, and most of the later findings were about README steps. Following the steps in projects with an old block, a Prettier config, and unusual code before the review would have found several of them earlier.
+- `quoteProps = "consistent"` was added in one round and removed in the next, because it was not run through the lint fix first. A new format option should go through both tools on the sample files before it is committed.
+- The last commit, `a798aa1` (READMEs and one test), was checked by the tests and CI but not by a review engine.
+
+### Tech Debt Created
+
+- `bun fmt` and `import/newline-after-import` keep undoing each other when the first statement after the imports starts with `;` (TD-007).
+- `please-style init`, `doctor`, and the docs site do not know the two new files yet. This is step 3 of #127, not debt.
