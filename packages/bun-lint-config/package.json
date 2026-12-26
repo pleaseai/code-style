@@ -2,7 +2,7 @@
   "name": "@pleaseai/bun-lint-config",
   "type": "module",
   "version": "2.0.1",
-  "description": "Shared bun lint config for PleaseAI projects, generated from @pleaseai/eslint-config and written into bunfig.toml by @pleaseai/code-style",
+  "description": "Shared bun lint and bun fmt settings for PleaseAI projects, to add to bunfig.toml",
   "author": "PleaseAI",
   "license": "MIT",
   "homepage": "https://github.com/pleaseai/code-style/tree/main/packages/bun-lint-config#readme",
@@ -13,16 +13,21 @@
   },
   "keywords": [
     "bun",
+    "bun-fmt",
     "bun-lint",
     "bunfig",
     "lint",
     "pleaseai"
   ],
   "exports": {
+    "./fmt.toml": "./fmt.toml",
+    "./lint-fmt.toml": "./lint-fmt.toml",
     "./lint.toml": "./lint.toml",
     "./package.json": "./package.json"
   },
   "files": [
+    "fmt.toml",
+    "lint-fmt.toml",
     "lint.toml"
   ],
   "scripts": {

@@ -4,8 +4,16 @@
 
 [`@pleaseai/eslint-config`](../eslint-config)의 규칙 가운데
 [`bun lint`](https://bun.com/docs/lint)가 네이티브로 실행하는 규칙을
-`bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지는 ESLint 설정에서 생성한
-`lint.toml` 파일 하나만 배포하며, 그 안의 내용은 손으로 작성하지 않습니다.
+`bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지는 파일 세 개를 배포합니다.
+
+| 파일            | 테이블   | 용도                                               |
+| --------------- | -------- | -------------------------------------------------- |
+| `lint.toml`     | `[lint]` | `bun fmt` 없이 린트만 할 때                        |
+| `lint-fmt.toml` | `[lint]` | `bun fmt`로 포맷하는 프로젝트에서 `lint.toml` 대신 |
+| `fmt.toml`      | `[fmt]`  | `lint-fmt.toml`과 함께 쓰는 `bun fmt` 설정         |
+
+`lint.toml`과 `lint-fmt.toml`은 ESLint 설정에서 생성하며, 그 안의 내용은 손으로
+작성하지 않습니다.
 
 `bun lint`는 Bun 1.5.0 이상이 필요합니다. bunfig.toml에는 `extends`가
 없으므로 테이블을 프로젝트의 `bunfig.toml`에 복사해서 씁니다.
@@ -31,7 +39,8 @@
   stylistic(`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`,
   `unused-imports`, `eslint-comments`, `command`, `e18e`
 - `bun lint`가 검사하지 않는 JSON, YAML, TOML, Markdown
-- 포매팅. 이 패키지는 `[fmt]`가 아니라 `[lint]`만 설정합니다.
+- 포매팅. `bun fmt`가 맡습니다. [`bun fmt`로 포맷하기](#bun-fmt로-포맷하기)를
+  참고하세요.
 
 `off` 설정은 Bun에서 기본으로 켜진 규칙이나 앞선 테이블이 켠 규칙을 끄는 경우에만
 기록합니다.
@@ -122,17 +131,193 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 - `eslint.config.*` 파일과 함께 쓰지 마세요. ESLint 설정이 있으면 `bun lint`는 그
   설정을 읽고 그 위에 `[lint]` 키를 적용하므로, 둘 중 하나만 사용하세요.
 
+## `bun fmt`로 포맷하기
+
+먼저 기존 설정을 정리합니다.
+
+- `bunfig.toml`에서 `lint`와 `fmt` 설정을 모두 지우세요. `lint.toml`의 테이블,
+  `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가 모두
+  해당합니다. TOML은 같은 테이블을 두 번 쓸 수 없습니다. 직접 추가한 설정이 있으면
+  다음 단계에서 쓸 수 있게 따로 적어 두세요.
+- ESLint나 Prettier 설정이 있으면
+  [Prettier 설정이 이미 있는 경우](#prettier-설정이-이미-있는-경우)와
+  [ESLint를 이미 쓰는 경우](#eslint를-이미-쓰는-경우)를 읽으세요.
+
+그런 다음 두 파일을 `bunfig.toml`에 복사합니다.
+
+```bash
+bun add -D @pleaseai/bun-lint-config
+cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
+```
+
+따로 적어 둔 설정이 있으면 처음 포맷하기 전에 지금 다시 넣으세요.
+
+- `[fmt]` 옵션은 복사한 테이블에서 바꾸고, `ignorePatterns`는 복사한 목록에
+  덧붙이세요.
+- [`lint-fmt.toml`에서 뺀 규칙](#lint-fmttoml에서-뺀-규칙)은 다시 켜지 마세요.
+- 그 밖의 `[lint.rules]` 설정은 복사한 `[lint.rules]` 테이블에 넣고,
+  `[[lint.overrides]]` 블록은 `bunfig.toml` 맨 끝에 넣으세요.
+- 복사한 override는 자신이 적용되는 파일에서 `[lint.rules]`보다 우선합니다. 그
+  override가 정한 규칙을 바꾸려면, 바꿀 파일만 지정한 override를 맨 끝에
+  추가하세요.
+
+  ```toml
+  [[lint.overrides]]
+  files = [ "**/*.{,[cm]}[jt]s{,x}" ]
+
+  [lint.overrides.rules]
+  "unicorn/error-message" = "off"
+  ```
+
+포맷과 lint를 실행합니다.
+
+```bash
+bun fmt --no-script
+bun lint --no-script
+```
+
+첫 lint 자동 수정 전에, `super`를 쓰는 메서드에 `object-shorthand` 보고가 있는지
+확인하세요. `'user-created'() {}`처럼 메서드 이름이 문자열이면 자동 수정이 그 메서드를
+깨뜨립니다. ESLint에서도 마찬가지입니다. 이름을 상수로 빼고 `[userCreated]() {}`로
+쓰세요. 그런 다음 자동 수정을 실행하고 다시 포맷합니다.
+
+```bash
+bun lint --no-script --fix
+bun fmt --no-script
+```
+
+`--no-script`를 붙이면 `package.json`에 `lint`나 `fmt` 스크립트가 있어도 Bun의 명령이
+실행됩니다.
+
+`please-style init`과 `doctor`는 아직 이 두 파일을 관리하지 않습니다. `init`은 직접 넣은
+`[lint]` 테이블이 있는 `bunfig.toml`을 그대로 두고, `doctor`는 블록이 없다고 표시합니다.
+
+### 스타일
+
+`bun fmt`는 Prettier를 따릅니다. `fmt.toml`은 `@pleaseai/eslint-config`에 가장
+가까운 옵션을 씁니다. 2칸 들여쓰기, 작은따옴표, 세미콜론 없음, 120자 기준 줄바꿈,
+매개변수가 하나인 화살표 함수의 괄호 생략, import 정렬입니다. 줄이 바뀌는 곳의
+연산자는 줄 앞에 둡니다. `CHANGELOG.md`처럼 `lint-fmt.toml`이 건너뛰는 생성 파일은
+`fmt.toml`도 건너뜁니다.
+
+ESLint 설정과 다른 점 가운데 옵션이 없는 것도 있습니다. `} else {`를 한 줄에 쓰고,
+타입 멤버 사이에 `;`를 넣고, `'`가 들어 있는 문자열은 큰따옴표로 감싸고, 블록 본문이
+있는 화살표 함수도 매개변수가 하나면 괄호를 생략합니다.
+
+`fmt.toml`은 객체 키 가운데 필요한 것에만 따옴표를 붙입니다. 이 동작을 `quoteProps = "consistent"`로
+바꾸지 마세요. 메서드 이름에도 따옴표가 붙어 `object-shorthand`가 보고하고, 그 자동
+수정은 `super`를 쓰는 메서드를 깨뜨립니다.
+
+ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이 바뀝니다.
+
+```diff
+ import { join } from 'node:path'
++
+ import { load } from './load'
+
+-export function read(name: string, options: { strict: boolean, trim: boolean }) {
++export function read(name: string, options: { strict: boolean; trim: boolean }) {
+   const path = join('data', name)
+   if (options.strict) {
+     return load(path)
+-  }
+-  else {
+-    return load(path, 'Can\'t read')
++  } else {
++    return load(path, "Can't read")
+   }
+ }
+```
+
+연산자 설정(`experimentalOperatorPosition`)은 Prettier에서 실험적 옵션입니다.
+드물게 교차 타입의 구성 요소 사이에 주석이 있는 코드는 `bun fmt`를 한 번 더 실행해야
+`bun fmt --check`를 통과하며, 주석 위치에 따라서는 끝내 통과하지 못합니다. Prettier의
+기본값을 쓰려면 `"end"`로 바꾸세요.
+
+import 정렬은 같은 모듈에서 가져오는 import 두 개를 하나로 합칠 수 있습니다. 그래서 그중 하나에
+붙인 `// @ts-expect-error`가 효과를 잃을 수 있습니다. 모듈이 내보내지 않는 이름이
+있다면 import를 하나로 쓰고, 주석을 그 이름 바로 위에 두세요. 그러면 주석이 그 이름을 따라다닙니다. 타입은 별도의
+`import type`으로 가져오세요. `bun lint --fix`가 인라인 `type` 이름을 주석 없이
+그쪽으로 옮기기 때문입니다.
+
+```ts
+import type {
+  // @ts-expect-error the types do not declare it
+  MissingType,
+} from './module'
+import {
+  // @ts-expect-error the types do not declare it
+  missing,
+  present,
+} from './module'
+```
+
+타입이 없는 모듈처럼 모듈 전체에 대한 오류는 TypeScript가 모듈 이름이 있는 줄에
+보고합니다. 이때는 import 하나를 한 줄로 쓰고 주석을 그 위에 두세요. 그 줄이
+120자를 넘으면 `bun fmt`가 줄을 나누지 않도록 주석 위에 `// prettier-ignore`도 넣으세요.
+
+### `lint-fmt.toml`에서 뺀 규칙
+
+`lint.toml`을 쓰면 `bun lint --fix`와 `bun fmt`가 서로의 결과를 계속 되돌릴 수
+있습니다. `lint-fmt.toml`은 `lint.toml`에서 다음 규칙을 뺀 파일입니다. 규칙별 이유는
+`src/formatter-rules.ts`에 있습니다.
+
+- `react/jsx-one-expression-per-line`, `unicorn/number-literal-case`: 포매터와
+  충돌합니다. 포매터는 텍스트와 요소를 한 줄에 채우고 `0xabcdef`를 소문자로 씁니다.
+- `react/jsx-closing-bracket-location`, `closing-tag-location`, `curly-newline`,
+  `curly-spacing`, `equals-spacing`, `first-prop-new-line`, `indent-props`,
+  `max-props-per-line`, `tag-spacing`: 포매터가 정하는 레이아웃만 검사합니다.
+
+`curly`는 켜져 있습니다. 이 규칙이 추가한 중괄호는 `bun fmt`가 다시 배치하므로
+`bun lint --no-script --fix`를 먼저, `bun fmt --no-script`를 나중에 실행하세요. 그 뒤에도 `bun lint`가 자동으로
+고칠 수 있는 오류를 보고하면 둘을 한 번 더 실행하세요.
+
+한 가지 경우는 다시 실행해도 없어지지 않습니다. `;(async () => { ... })()`처럼
+`bun fmt`가 import 다음의 첫 문장 앞에 `;`를 붙이는 경우입니다. 배열, 정규식 리터럴,
+템플릿 리터럴로 시작해도 마찬가지입니다.
+`bun lint --fix`는 `import/newline-after-import` 때문에 `;`를 별도의 줄로 옮기고,
+`bun fmt`는 다시 붙이며, 둘을 몇 번 실행해도 `bun lint`는 계속 보고합니다. 대신
+`void (async () => { ... })()`로 쓰거나 이름 있는 함수를 호출하세요.
+
+### Prettier 설정이 이미 있는 경우
+
+`[fmt]`에 있는 옵션은 Prettier 설정보다 우선합니다. 하지만 `fmt.toml`에 없는 옵션은
+`bun fmt`가 Prettier 설정에서 읽습니다. 또 Prettier 설정이 있으면 Bun은 TOML 파일을 포맷하지 않고, 디렉터리를 포맷할 때는 오류 없이 건너뜁니다.
+TOML 파일을 직접 지정하면 "No parser could be inferred" 오류와 종료 코드 2로 실패합니다.
+`fmt.toml`을 쓰기 시작하면 Prettier 설정 파일이나 `package.json`의 `prettier` 키를 지우세요.
+
+### ESLint를 이미 쓰는 경우
+
+ESLint를 대체하려면 `eslint.config.*`를 지우고 위와 같이 두 파일을 모두 씁니다.
+
+ESLint를 유지하고 포맷만 `bun fmt`로 하려면 `fmt.toml`만 복사하고, 결과를 되돌리는
+ESLint 규칙을 끕니다. `stylistic: false`는 `curly`도 끄므로 다시 켜야 합니다.
+
+```js
+export default pleaseai({
+  stylistic: false,
+  rules: {
+    'curly': ['error', 'all'],
+    'perfectionist/sort-imports': 'off',
+    'perfectionist/sort-named-imports': 'off',
+    'unicorn/number-literal-case': 'off',
+    'yaml/block-mapping': 'off',
+    'yaml/block-sequence': 'off',
+  },
+})
+```
+
 ## 다시 생성하기
 
-`lint.toml`은 `@pleaseai/eslint-config`와, Bun이 네이티브로 실행하는 규칙을 커밋해
-둔 스냅숏인 `builtin-rules.json` 두 가지에서 생성합니다. `lint.toml`이 둘 중 하나와
+`lint.toml`과 `lint-fmt.toml`은 `@pleaseai/eslint-config`와, Bun이 네이티브로 실행하는 규칙을 커밋해
+둔 스냅숏인 `builtin-rules.json` 두 가지에서 생성합니다. 생성한 파일이 둘 중 하나와
 맞지 않으면 테스트가 실패합니다.
 
 ```bash
 # PATH의 Bun으로 스냅숏을 갱신합니다. 다른 Bun 빌드(1.5.0 이상)를 쓰려면
 # BUN_LINT_BIN을 지정합니다.
 bun run update-rules
-# lint.toml을 다시 생성합니다.
+# lint.toml과 lint-fmt.toml을 다시 생성합니다.
 bun run generate
 ```
 

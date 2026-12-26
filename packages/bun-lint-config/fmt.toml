@@ -1,0 +1,52 @@
+# The [fmt] table of a project's bunfig.toml, for projects that format with
+# `bun fmt`. Copy it in together with lint-fmt.toml, not with lint.toml.
+
+[fmt]
+printWidth = 120
+tabWidth = 2
+useTabs = false
+semi = false
+singleQuote = true
+quoteProps = "as-needed"
+bracketSpacing = true
+arrowParens = "avoid"
+experimentalOperatorPosition = "start"
+sortImports = true
+ignorePatterns = [
+  "**/node_modules",
+  "**/dist",
+  "**/package-lock.json",
+  "**/yarn.lock",
+  "**/pnpm-lock.yaml",
+  "**/bun.lockb",
+  "**/output",
+  "**/coverage",
+  "**/temp",
+  "**/.temp",
+  "**/tmp",
+  "**/.tmp",
+  "**/.history",
+  "**/.vitepress/cache",
+  "**/.nuxt",
+  "**/.next",
+  "**/.svelte-kit",
+  "**/.vercel",
+  "**/.changeset",
+  "**/.idea",
+  "**/.cache",
+  "**/.output",
+  "**/.vite-inspect",
+  "**/.yarn",
+  "**/CHANGELOG*.md",
+  "**/LICENSE*",
+  "**/*.min.*",
+  "**/__snapshots__",
+  "**/vite.config.*.timestamp-*",
+  "**/auto-import.d.ts",
+  "**/auto-imports.d.ts",
+  "**/components.d.ts",
+  "**/.context",
+  "**/.claude",
+  "**/.agents",
+  "**/.*/skills"
+]
