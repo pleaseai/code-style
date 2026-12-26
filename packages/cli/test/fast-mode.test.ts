@@ -1,12 +1,12 @@
 import type { PackageJson } from '../src/fs-utils.js'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import * as prompts from '@clack/prompts'
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { FAST_MODE_SCRIPTS, FAST_MODE_TOOLS, fastModeConflicts } from '../src/fast-mode.js'
-import { bin, bun, dir, hasBunFmt, installPackages, read, root, run, setUp, snapshot, stubBun, useFastProject, write } from './test-utils/fast-project.js'
+import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, problems, read, root, run, setUp, snapshot, stubBun, useFastProject, write } from './test-utils/fast-project.js'
 
 const ESLINT_AND_PRETTIER = /eslint|prettier/
 
@@ -300,12 +300,25 @@ describe('init --fast stops before any change', () => {
   })
 
   test('on a config inside the project', () => {
+    // Bun also reads a config that git ignores by name, and one in an embedded repository.
+    spawnSync('git', ['init', '-q'], { cwd: dir })
+    write('.gitignore', 'node_modules\nsrc/*\n')
+    mkdirSync(join(dir, 'vendor/lib'), { recursive: true })
+    spawnSync('git', ['init', '-q'], { cwd: join(dir, 'vendor/lib') })
+    write('vendor/lib/.prettierrc', '')
     mkdirSync(join(dir, 'src'))
     mkdirSync(join(dir, 'packages/a'), { recursive: true })
     write('src/eslint.config.mjs', '')
     write('packages/a/package.json', '{ "prettier": {} }')
     expectStop('- src/eslint.config.mjs: ')
     expectStop('- packages/a/package.json#prettier: ')
+    expectStop('- vendor/lib/.prettierrc: ')
+  })
+
+  test('on a symlinked config outside git', () => {
+    mkdirSync(join(dir, 'src'))
+    symlinkSync('../index.ts', join(dir, 'src/eslint.config.js'))
+    expectStop('- src/eslint.config.js: ')
   })
 
   test('but not on a config that Bun does not load', () => {
@@ -318,10 +331,13 @@ describe('init --fast stops before any change', () => {
         return /\*|lock|\.ts$/.test(pattern) ? [] : [pattern]
       })
     expect(patterns).toContain('.x/skills')
-    for (const path of ['ignored', ...patterns]) {
+    for (const path of ['ignored', 'ignored/repo', ...patterns]) {
       mkdirSync(join(dir, path), { recursive: true })
       write(join(path, 'eslint.config.js'), '')
     }
+    // Tracked files and a repository of its own do not bring an ignored directory back.
+    spawnSync('git', ['add', '-f', 'ignored/eslint.config.js'], { cwd: dir })
+    spawnSync('git', ['init', '-q'], { cwd: join(dir, 'ignored/repo') })
     mkdirSync(join(dir, 'src'))
     write('src/.eslintrc.bak', '')
     write('src/.prettierrc.jsonc', '')
@@ -403,19 +419,6 @@ describe('init --fast stops before any change', () => {
 })
 
 describe.skipIf(!hasBunFmt)('update and doctor in a fast mode project', () => {
-  /** The `doctor` lines that are not OK. */
-  function problems(options: { path?: string } = {}): string[] {
-    const res = run(['doctor'], options)
-    expect(res.status).toBe(0)
-    return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`/.test(line))
-  }
-
-  function declarePackages(): void {
-    const pkg = JSON.parse(read('package.json')) as PackageJson
-    const names = FAST_MODE_TOOLS.flatMap(tool => tool.packages)
-    write('package.json', JSON.stringify({ ...pkg, devDependencies: Object.fromEntries(names.map(name => [name, '*'])) }))
-  }
-
   test('update keeps the tools of the mode in the AGENTS.md block', () => {
     setUp()
     declarePackages()

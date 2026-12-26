@@ -1,9 +1,10 @@
+import type { Dirent } from 'node:fs'
 import type { JsonValue } from './fs-utils.js'
 import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { delimiter, join, posix, relative, resolve } from 'node:path'
+import { basename, delimiter, dirname, join, relative, resolve, sep } from 'node:path'
 import process from 'node:process'
 import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
 import {
@@ -17,7 +18,6 @@ import {
   readBunLintFile,
   withoutBlockFormatSettings,
 } from './bunfig.js'
-import { listFiles } from './check/list-files.js'
 import {
   buildMarkerBlock,
   readFileOrNull,
@@ -100,25 +100,13 @@ const UNCHECKED_DIRS = new Set([
 ])
 const UNCHECKED_PATH = /(?:^|\/)(?:\.vitepress\/cache|\.[^/]*\/skills)\//
 
-function readDir(dir: string): string[] {
+function readDir(dir: string): Dirent[] {
   try {
-    return readdirSync(dir)
+    return readdirSync(dir, { withFileTypes: true })
   }
   catch {
     return []
   }
-}
-
-/** The files of each directory inside the project that `bun lint` and `bun fmt` reach. Git-ignored ones are left out. */
-function nestedDirs(cwd: string): [string, string[]][] {
-  const dirs = new Map<string, string[]>()
-  for (const file of listFiles(cwd, UNCHECKED_DIRS)) {
-    const dir = posix.dirname(file)
-    if (dir !== '.' && !UNCHECKED_PATH.test(file)) {
-      dirs.set(dir, [...dirs.get(dir) ?? [], posix.basename(file)])
-    }
-  }
-  return [...dirs].map(([dir, files]) => [join(cwd, dir), files])
 }
 
 function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
@@ -137,9 +125,46 @@ function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
   return [...lint.map(name => t('fastLintConflict')(label(name))), ...format.map(name => t('fastFormatConflict')(label(name)))]
 }
 
+/**
+ * Whether git ignores a directory inside the project. Each directory on the way down is asked about in the repository of
+ * its parent, so an ignored submodule or embedded repository counts. In a project that is itself ignored, Bun still loads
+ * the configs, and outside git nothing is ignored.
+ */
+function gitIgnoreCheck(cwd: string): (dir: string) => boolean {
+  const known = new Map<string, boolean>()
+  const ask = (dir: string): boolean => {
+    const args = ['-C', dirname(dir), 'check-ignore', '-q', '--no-index', `./${basename(dir)}`]
+    const answer = known.get(dir) ?? spawnSync('git', args).status === 0
+    known.set(dir, answer)
+    return answer
+  }
+  return (dir) => {
+    const chain = selfAndAncestors(dir)
+    return chain.slice(0, chain.indexOf(cwd)).reverse().some(ask) && !ask(cwd)
+  }
+}
+
+/** The conflicts in the directories inside the project that `bun lint` and `bun fmt` reach. */
+function nestedConflicts(cwd: string): string[] {
+  const isIgnored = gitIgnoreCheck(cwd)
+  const visit = (parent: string, entries: Dirent[]): string[] => entries.flatMap((entry) => {
+    const dir = join(parent, entry.name)
+    const path = `${relative(cwd, dir).split(sep).join('/')}/`
+    // A symlink to a directory is not one here, so the walk cannot run in a circle.
+    if (!entry.isDirectory() || UNCHECKED_DIRS.has(entry.name) || UNCHECKED_PATH.test(path)) {
+      return []
+    }
+    const inside = readDir(dir)
+    const found = dirConflicts(cwd, dir, inside.map(({ name }) => name))
+    return [...found.length > 0 && isIgnored(dir) ? [] : found, ...visit(dir, inside)]
+  })
+  return visit(cwd, readDir(cwd))
+}
+
 function configConflicts(cwd: string): string[] {
-  const around = selfAndAncestors(cwd).map((dir): [string, string[]] => [dir, readDir(dir)])
-  return [...around, ...nestedDirs(cwd)].flatMap(([dir, files]) => dirConflicts(cwd, dir, files))
+  const project = resolve(cwd)
+  const around = selfAndAncestors(project).flatMap(dir => dirConflicts(project, dir, readDir(dir).map(({ name }) => name)))
+  return [...around, ...nestedConflicts(project)]
 }
 
 function hasFastModeFiles(cwd: string): boolean {

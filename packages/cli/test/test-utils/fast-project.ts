@@ -1,3 +1,4 @@
+import type { PackageJson } from '../../src/fs-utils.js'
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -5,6 +6,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, expect } from 'bun:test'
+import { FAST_MODE_TOOLS } from '../../src/fast-mode.js'
 
 const CLI = fileURLToPath(new URL('../../src/index.ts', import.meta.url))
 const PACKAGES = fileURLToPath(new URL('../../..', import.meta.url))
@@ -79,4 +81,17 @@ export function setUp(): void {
   const res = run(['init', '--fast', '--yes'])
   expect(res.stderr).toBe('')
   expect(res.status).toBe(0)
+}
+
+/** The `doctor` lines that are not OK. */
+export function problems(options: { path?: string } = {}): string[] {
+  const res = run(['doctor'], options)
+  expect(res.status).toBe(0)
+  return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`/.test(line))
+}
+
+export function declarePackages(): void {
+  const pkg = JSON.parse(read('package.json')) as PackageJson
+  const names = FAST_MODE_TOOLS.flatMap(tool => tool.packages)
+  write('package.json', JSON.stringify({ ...pkg, devDependencies: Object.fromEntries(names.map(name => [name, '*'])) }))
 }
