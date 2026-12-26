@@ -139,30 +139,41 @@ First clean up the old settings:
 - Remove every `lint` and `fmt` option from `bunfig.toml`: the `lint.toml`
   tables, the block that `please-style init` wrote, a `[fmt]` table, and keys
   such as `lint.rules.curly`. TOML does not allow the same table twice. If you
-  added settings of your own, keep a copy, and put them back after you copy the
-  files and before you run `bun fmt`. Change `[fmt]` options in
-  the copied table, and add your `ignorePatterns` to the copied lists. Do not
-  bring back the [rules left out of `lint-fmt.toml`](#rules-left-out-of-lint-fmttoml).
-  Put other lint rules in a `[[lint.overrides]]` block at the end of
-  `bunfig.toml`, because the copied overrides win over `[lint.rules]`:
+  added settings of your own, keep a copy for the next step.
+- If the project has an ESLint or Prettier config, read
+  [With an existing Prettier config](#with-an-existing-prettier-config) and
+  [With an existing ESLint setup](#with-an-existing-eslint-setup).
+
+Then copy both files into `bunfig.toml`:
+
+```bash
+bun add -D @pleaseai/bun-lint-config
+cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
+```
+
+If you kept settings of your own, put them back now, before the first format:
+
+- Change `[fmt]` options in the copied table, and add your `ignorePatterns` to
+  the copied lists.
+- Do not bring back the
+  [rules left out of `lint-fmt.toml`](#rules-left-out-of-lint-fmttoml).
+- Put your other `[lint.rules]` settings in the copied `[lint.rules]` table, and
+  your `[[lint.overrides]]` blocks at the end of `bunfig.toml`.
+- A copied override wins over `[lint.rules]` in the files it matches. To change a
+  rule that it sets, add your own override at the end, with only the files you
+  want to change:
 
   ```toml
   [[lint.overrides]]
-  files = [ "**/*.{js,jsx,ts,tsx}" ]
+  files = [ "**/*.{,[cm]}[jt]s{,x}" ]
 
   [lint.overrides.rules]
   "unicorn/error-message" = "off"
   ```
 
-- If the project has an ESLint or Prettier config, read
-  [With an existing Prettier config](#with-an-existing-prettier-config) and
-  [With an existing ESLint setup](#with-an-existing-eslint-setup).
-
-Then copy both files into `bunfig.toml`, format, and lint:
+Format and lint:
 
 ```bash
-bun add -D @pleaseai/bun-lint-config
-cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
 bun fmt --no-script
 bun lint --no-script
 ```

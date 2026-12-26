@@ -138,29 +138,40 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 - `bunfig.toml`에서 `lint`와 `fmt` 설정을 모두 지우세요. `lint.toml`의 테이블,
   `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가 모두
   해당합니다. TOML은 같은 테이블을 두 번 쓸 수 없습니다. 직접 추가한 설정이 있으면
-  따로 적어 두고, 파일을 복사한 뒤 `bun fmt`를 실행하기 전에 다시 넣으세요. `[fmt]` 옵션은
-  복사한 테이블에서 바꾸고, `ignorePatterns`는 복사한 목록에 덧붙이세요.
-  [`lint-fmt.toml`에서 뺀 규칙](#lint-fmttoml에서-뺀-규칙)은 다시 켜지 마세요.
-  그 밖의 lint 규칙은 `bunfig.toml` 맨 끝에 `[[lint.overrides]]` 블록으로 넣으세요.
-  복사한 override가 `[lint.rules]`보다 우선하기 때문입니다.
+  다음 단계에서 쓸 수 있게 따로 적어 두세요.
+- ESLint나 Prettier 설정이 있으면
+  [Prettier 설정이 이미 있는 경우](#prettier-설정이-이미-있는-경우)와
+  [ESLint를 이미 쓰는 경우](#eslint를-이미-쓰는-경우)를 읽으세요.
+
+그런 다음 두 파일을 `bunfig.toml`에 복사합니다.
+
+```bash
+bun add -D @pleaseai/bun-lint-config
+cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
+```
+
+따로 적어 둔 설정이 있으면 처음 포맷하기 전에 지금 다시 넣으세요.
+
+- `[fmt]` 옵션은 복사한 테이블에서 바꾸고, `ignorePatterns`는 복사한 목록에
+  덧붙이세요.
+- [`lint-fmt.toml`에서 뺀 규칙](#lint-fmttoml에서-뺀-규칙)은 다시 켜지 마세요.
+- 그 밖의 `[lint.rules]` 설정은 복사한 `[lint.rules]` 테이블에 넣고,
+  `[[lint.overrides]]` 블록은 `bunfig.toml` 맨 끝에 넣으세요.
+- 복사한 override는 자신이 적용되는 파일에서 `[lint.rules]`보다 우선합니다. 그
+  override가 정한 규칙을 바꾸려면, 바꿀 파일만 지정한 override를 맨 끝에
+  추가하세요.
 
   ```toml
   [[lint.overrides]]
-  files = [ "**/*.{js,jsx,ts,tsx}" ]
+  files = [ "**/*.{,[cm]}[jt]s{,x}" ]
 
   [lint.overrides.rules]
   "unicorn/error-message" = "off"
   ```
 
-- ESLint나 Prettier 설정이 있으면
-  [Prettier 설정이 이미 있는 경우](#prettier-설정이-이미-있는-경우)와
-  [ESLint를 이미 쓰는 경우](#eslint를-이미-쓰는-경우)를 읽으세요.
-
-그런 다음 두 파일을 `bunfig.toml`에 복사하고, 포맷과 lint를 실행합니다.
+포맷과 lint를 실행합니다.
 
 ```bash
-bun add -D @pleaseai/bun-lint-config
-cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
 bun fmt --no-script
 bun lint --no-script
 ```
