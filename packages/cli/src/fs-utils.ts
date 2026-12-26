@@ -150,9 +150,15 @@ export function upsertBlockKeepingEol(existing: string | null, block: string, ma
     : upsertBlock(existing, block, markers)
 }
 
-/** Whether two texts differ at most in line breaks and spacing, as after a formatter reflows Markdown. */
+/**
+ * Whether two texts differ at most in line breaks, spacing, and the dash count of table delimiter rows, as after a
+ * formatter reflows Markdown.
+ */
 export function sameExceptWhitespace(a: string, b: string): boolean {
-  const collapse = (text: string): string => text.replaceAll(/\s+/g, ' ').trim()
+  const collapse = (text: string): string => text
+    .replaceAll(/^[ \t]*\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t\r]*$/gm, row => row.replaceAll(/-+/g, '-'))
+    .replaceAll(/\s+/g, ' ')
+    .trim()
   return collapse(a) === collapse(b)
 }
 

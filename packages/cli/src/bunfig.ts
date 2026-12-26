@@ -86,6 +86,24 @@ export function hasOwnFormatSettings(text: string): boolean {
   return definesBeyondOverrides(outsideBunfigBlock(text), 'fmt')
 }
 
+/**
+ * The `bunfig.toml` above `cwd` that Bun takes `[fmt]` from: the nearest one that sets anything under `fmt`, also in a
+ * managed block or as `[[fmt.overrides]]` only. Any `fmt` key in the project's own file replaces it as a whole.
+ */
+export function inheritedFormatSettings(cwd: string): { dir: string, text: string } | undefined {
+  if (definesTable(outsideBunfigBlock(readBunfig(cwd) ?? ''), 'fmt')) {
+    return undefined
+  }
+  for (let dir = joinPath(cwd); dirname(dir) !== dir;) {
+    dir = dirname(dir)
+    const text = readBunfig(dir)
+    if (text !== null && definesTable(text, 'fmt')) {
+      return { dir, text }
+    }
+  }
+  return undefined
+}
+
 /** `text` without the `[fmt]` tables of the managed block, which are the last tables in it. */
 export function withoutBlockFormatSettings(text: string): string {
   const { before, block, after } = splitBunfig(text)

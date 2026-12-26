@@ -1,7 +1,7 @@
 import type { JsonValue } from './fs-utils.js'
 import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
@@ -11,6 +11,7 @@ import {
   FAST_MODE_NOTE,
   hasOwnFormatSettings,
   hasOwnLintSettings,
+  inheritedFormatSettings,
   readBunfig,
   readBunLintFile,
   withoutBlockFormatSettings,
@@ -160,15 +161,20 @@ function projectBun(cwd: string): string {
 
 /**
  * Formats the managed block with the `[fmt]` settings the finished file will have, in a temporary directory, so the
- * project's file is written once and its own part is not reformatted. Returns LF line endings, whatever
- * `[fmt] endOfLine` says.
+ * project's file is written once and its own part is not reformatted. An `inherited` `bunfig.toml` goes into a parent
+ * of that directory, where Bun finds it. Returns LF line endings, whatever `[fmt] endOfLine` says.
  */
-function formatBunfigBlock(cwd: string, existing: string | null, block: string): string {
+function formatBunfigBlock(cwd: string, existing: string | null, block: string, inherited?: { dir: string, text: string }): string {
   const bun = projectBun(cwd)
   const dir = mkdtempSync(join(tmpdir(), 'please-style-'))
   try {
-    writeFileSync(join(dir, 'bunfig.toml'), upsertBlock(existing, block, BUNFIG_MARKERS))
-    const res = spawnSync(bun, ['fmt', '--no-script', '--stdin-filepath', 'bunfig.toml'], { cwd: dir, input: `${block}\n`, encoding: 'utf-8' })
+    const project = inherited === undefined ? dir : join(dir, relative(inherited.dir, cwd))
+    if (inherited !== undefined) {
+      mkdirSync(project, { recursive: true })
+      writeFileSync(join(dir, 'bunfig.toml'), inherited.text)
+    }
+    writeFileSync(join(project, 'bunfig.toml'), upsertBlock(existing, block, BUNFIG_MARKERS))
+    const res = spawnSync(bun, ['fmt', '--no-script', '--stdin-filepath', 'bunfig.toml'], { cwd: project, input: `${block}\n`, encoding: 'utf-8' })
     if (res.status !== 0) {
       throw new Error(t('fastFormatFailed')((res.stderr ?? '').trim()))
     }
@@ -196,10 +202,12 @@ export function dropReplacedFormatSettings(cwd: string): void {
 
 function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
   const existing = readBunfig(ctx.cwd)
-  const ownFormat = hasOwnFormatSettings(existing ?? '')
-  const files = ownFormat ? ['lint-fmt.toml'] : ['lint-fmt.toml', 'fmt.toml']
+  const inherited = inheritedFormatSettings(ctx.cwd)
+  const keepsFormat = inherited !== undefined || hasOwnFormatSettings(existing ?? '')
+  const files = keepsFormat ? ['lint-fmt.toml'] : ['lint-fmt.toml', 'fmt.toml']
   const settings = files.map(file => readBunLintFile(ctx.cwd, file)?.trim() ?? '')
-  const block = formatBunfigBlock(ctx.cwd, existing, buildMarkerBlock([FAST_MODE_NOTE, ...settings].join('\n\n'), BUNFIG_MARKERS))
+  const unformatted = buildMarkerBlock([FAST_MODE_NOTE, ...settings].join('\n\n'), BUNFIG_MARKERS)
+  const block = formatBunfigBlock(ctx.cwd, existing, unformatted, inherited)
   const next = upsertBlockKeepingEol(existing, block, BUNFIG_MARKERS)
   if (next === existing) {
     return { created: [], updated: [], skipped: [] }

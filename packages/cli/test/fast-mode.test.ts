@@ -172,6 +172,18 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
     expect(read('.agents/code-style/general.md')).not.toContain('stale')
   })
 
+  test('keeps the AGENTS.md block and guides whose table delimiters `bun fmt` shortened', () => {
+    write('bunfig.toml', '[fmt]\nproseWrap = "never"\n')
+    setUp()
+    const unformatted = read('.agents/code-style/NOTICE.md')
+    expect(bun('fmt', '--no-script').status).toBe(0)
+    expect(read('.agents/code-style/NOTICE.md')).toContain('| --- |')
+    expect(unformatted).not.toContain('| --- |')
+    const formatted = snapshot()
+    expect(run(['init', '--fast', '--yes']).status).toBe(0)
+    expect(snapshot()).toEqual(formatted)
+  })
+
   test('formats the block with the bun the project directory selects', () => {
     const shim = `#!/bin/sh\nif [ -f pnpm-lock.yaml ]; then exec "${process.execPath}" "$@"; fi\necho 'Script not found "fmt"' >&2\nexit 1\n`
     writeFileSync(join(bin, 'bun'), shim, { mode: 0o755 })
@@ -196,6 +208,26 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
     const first = snapshot()
     expect(run(['init', '--fast', '--yes'], { cwd: pkg }).stdout).not.toContain('sgconfig.yml')
     expect(snapshot()).toEqual(first)
+  })
+
+  test('keeps the [fmt] table that a workspace package inherits from the root bunfig.toml', () => {
+    installPackages()
+    write('bunfig.toml', '[fmt]\nprintWidth = 40\nsemi = true\n')
+    const pkg = join(dir, 'packages/lib')
+    mkdirSync(pkg, { recursive: true })
+    writeFileSync(join(pkg, 'package.json'), '{}')
+    writeFileSync(join(pkg, 'pnpm-lock.yaml'), '')
+
+    expect(run(['init', '--fast', '--yes'], { cwd: pkg }).status).toBe(0)
+    const text = readFileSync(join(pkg, 'bunfig.toml'), 'utf-8')
+    expect(text).toContain('[lint.rules]')
+    expect(text).not.toMatch(/^\[fmt\]/m)
+
+    expect(spawnSync(process.execPath, ['fmt', '--no-script'], { cwd: pkg, timeout: 20_000 }).status).toBe(0)
+    const formatted = snapshot()
+    expect(run(['init', '--fast', '--yes'], { cwd: pkg }).status).toBe(0)
+    expect(snapshot()).toEqual(formatted)
+    expect(run(['doctor'], { cwd: pkg }).stdout).toContain('bunfig.toml [fmt]: OK')
   })
 
   test('keeps a [[lint.overrides]] table after the block', () => {

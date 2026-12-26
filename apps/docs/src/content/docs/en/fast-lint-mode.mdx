@@ -33,13 +33,13 @@ Without `--fast`, the interactive `init` asks which setup you want. To set the m
 
 `init --fast` installs the packages and writes:
 
-| File            | Content                                                                                                                |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `bunfig.toml`   | a managed block with the `[lint]` rules, and the `[fmt]` settings unless the project already has its own `[fmt]` table |
-| `sgconfig.yml`  | the [ast-grep rules](/en/ast-grep-config)                                                                              |
-| `package.json`  | the four scripts below. `init` asks before it replaces a script that differs                                           |
-| `.editorconfig` | the [shared editor settings](/en/editorconfig)                                                                         |
-| `AGENTS.md`     | the [rules block](/en/cli#the-agentsmd-rules-block), which names these tools instead of ESLint                         |
+| File            | Content                                                                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bunfig.toml`   | a managed block with the `[lint]` rules, and the `[fmt]` settings unless the project, or for a workspace package the root `bunfig.toml`, already has a `[fmt]` table |
+| `sgconfig.yml`  | the [ast-grep rules](/en/ast-grep-config)                                                                                                                            |
+| `package.json`  | the four scripts below. `init` asks before it replaces a script that differs                                                                                         |
+| `.editorconfig` | the [shared editor settings](/en/editorconfig)                                                                                                                       |
+| `AGENTS.md`     | the [rules block](/en/cli#the-agentsmd-rules-block), which names these tools instead of ESLint                                                                       |
 
 Then format and fix the project once:
 
@@ -130,7 +130,7 @@ files = [ "**/*.{,[cm]}[jt]s{,x}" ]
 "unicorn/error-message" = "off"
 ```
 
-To use your own format settings, write a `[fmt]` table above the block and run `init --fast` again. `init` then leaves formatting to your table. To change the shared settings for some files only, add `[[fmt.overrides]]` tables after the block; the block keeps its `[fmt]` settings.
+To use your own format settings, write a `[fmt]` table above the block and run `init --fast` again. `init` then leaves formatting to your table. In a workspace package, a `[fmt]` table in the root `bunfig.toml` is kept too, while the `[lint]` settings written in the package replace the root's there. To change the shared settings for some files only, add `[[fmt.overrides]]` tables after the block; the block keeps its `[fmt]` settings.
 
 After you upgrade `@pleaseai/bun-lint-config`, run `init` again to refresh the block. It keeps the mode, also without `--fast`.
 

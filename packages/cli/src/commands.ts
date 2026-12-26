@@ -8,7 +8,7 @@ import process from 'node:process'
 import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
-import { definesBeyondOverrides, hasBunLintBlock, readBunfig, usesFastMode } from './bunfig.js'
+import { definesBeyondOverrides, hasBunLintBlock, inheritedFormatSettings, readBunfig, usesFastMode } from './bunfig.js'
 import {
   assertFastModeFiles,
   assertFastModePossible,
@@ -305,7 +305,8 @@ function logFastMode(cwd: string): void {
   log.info(`${t('doctorFastHeading')}:`)
   const bun = bunStatus(cwd)
   log.info(`  ${bun.ok ? `Bun ${bun.version}: ${t('doctorOk')}` : bun.problem}`)
-  log.info(`  bunfig.toml [fmt]: ${definesBeyondOverrides(readBunfig(cwd) ?? '', 'fmt') ? t('doctorOk') : t('doctorMissing')}`)
+  const hasFormat = definesBeyondOverrides(readBunfig(cwd) ?? '', 'fmt') || inheritedFormatSettings(cwd) !== undefined
+  log.info(`  bunfig.toml [fmt]: ${hasFormat ? t('doctorOk') : t('doctorMissing')}`)
 
   const scripts = readScripts(cwd)
   for (const [name, command] of Object.entries(FAST_MODE_SCRIPTS)) {
