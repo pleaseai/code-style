@@ -157,37 +157,23 @@ tables unchanged, and `doctor` reports its block as missing.
 sorted imports. The rest is Prettier's style and cannot be changed, so expect a
 large first change in a project that used the ESLint config:
 
-```ts
-import { join } from 'node:path'
-// Before: @pleaseai/eslint-config
-import { load } from './load'
+```diff
+ import { join } from 'node:path'
++
+ import { load } from './load'
 
-export function read(name: string, options: { strict: boolean, trim: boolean }) {
-  const path = join('data', name)
-  if (options.strict) {
-    return load(path)
-  }
-  else {
-    return load(path, 'Can\'t read')
-  }
-}
-```
-
-```ts
-// After: bun fmt with fmt.toml
-import { join } from 'node:path'
-
-import { load } from './load'
-
-export function read(name: string, options: { strict: boolean, trim: boolean }) {
-  const path = join('data', name)
-  if (options.strict) {
-    return load(path)
-  }
-  else {
-    return load(path, 'Can\'t read')
-  }
-}
+-export function read(name: string, options: { strict: boolean, trim: boolean }) {
++export function read(name: string, options: { strict: boolean; trim: boolean }) {
+   const path = join('data', name)
+   if (options.strict) {
+     return load(path)
+-  }
+-  else {
+-    return load(path, 'Can\'t read')
++  } else {
++    return load(path, "Can't read")
+   }
+ }
 ```
 
 ### Rules left out of `lint-fmt.toml`

@@ -156,37 +156,23 @@ bun fmt --no-script
 스타일이고 바꿀 수 없으므로, ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이
 바뀝니다.
 
-```ts
-import { join } from 'node:path'
-// 전: @pleaseai/eslint-config
-import { load } from './load'
+```diff
+ import { join } from 'node:path'
++
+ import { load } from './load'
 
-export function read(name: string, options: { strict: boolean, trim: boolean }) {
-  const path = join('data', name)
-  if (options.strict) {
-    return load(path)
-  }
-  else {
-    return load(path, 'Can\'t read')
-  }
-}
-```
-
-```ts
-// 후: fmt.toml을 쓴 bun fmt
-import { join } from 'node:path'
-
-import { load } from './load'
-
-export function read(name: string, options: { strict: boolean, trim: boolean }) {
-  const path = join('data', name)
-  if (options.strict) {
-    return load(path)
-  }
-  else {
-    return load(path, 'Can\'t read')
-  }
-}
+-export function read(name: string, options: { strict: boolean, trim: boolean }) {
++export function read(name: string, options: { strict: boolean; trim: boolean }) {
+   const path = join('data', name)
+   if (options.strict) {
+     return load(path)
+-  }
+-  else {
+-    return load(path, 'Can\'t read')
++  } else {
++    return load(path, "Can't read")
+   }
+ }
 ```
 
 ### `lint-fmt.toml`에서 뺀 규칙
