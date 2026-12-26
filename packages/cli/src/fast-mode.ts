@@ -127,20 +127,23 @@ function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
 
 /**
  * Whether git ignores a directory inside the project. Each directory on the way down is asked about in the repository of
- * its parent, so an ignored submodule or embedded repository counts. In a project that is itself ignored, Bun still loads
- * the configs, and outside git nothing is ignored.
+ * its parent, so an ignored submodule or embedded repository counts, and outside git nothing is ignored. In a project
+ * that is an ignored directory of its own repository, nothing counts as ignored either. That can report more than Bun
+ * 1.5.0 loads there: `bun fmt` loads no nested config, and `bun lint` none below a directory that a pattern matches itself.
  */
 function gitIgnoreCheck(cwd: string): (dir: string) => boolean {
   const known = new Map<string, boolean>()
+  const check = (from: string, path: string): boolean => spawnSync('git', ['-C', from, 'check-ignore', '-q', '--no-index', path]).status === 0
   const ask = (dir: string): boolean => {
-    const args = ['-C', dirname(dir), 'check-ignore', '-q', '--no-index', `./${basename(dir)}`]
-    const answer = known.get(dir) ?? spawnSync('git', args).status === 0
+    const answer = known.get(dir) ?? check(dirname(dir), `./${basename(dir)}`)
     known.set(dir, answer)
     return answer
   }
+  // The repository around the project can ignore a project that is a repository or worktree of its own, so ask inside too.
+  let ignoredItself: boolean | undefined
   return (dir) => {
     const chain = selfAndAncestors(dir)
-    return chain.slice(0, chain.indexOf(cwd)).reverse().some(ask) && !ask(cwd)
+    return chain.slice(0, chain.indexOf(cwd)).reverse().some(ask) && !(ignoredItself ??= ask(cwd) && check(cwd, '.'))
   }
 }
 

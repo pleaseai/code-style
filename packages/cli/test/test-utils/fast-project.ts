@@ -49,6 +49,16 @@ export function installPackages(): void {
   }
 }
 
+/** Makes `dir` a repository inside a directory that the one around it ignores, with a config that its own one ignores. */
+export function nestRepositoryInIgnoredDir(): void {
+  spawnSync('git', ['init', '-q'], { cwd: root })
+  writeFileSync(join(root, '.gitignore'), 'app/\n')
+  spawnSync('git', ['init', '-q'], { cwd: dir })
+  write('.gitignore', 'node_modules\nignored\n')
+  mkdirSync(join(dir, 'ignored'))
+  write('ignored/eslint.config.js', '')
+}
+
 /** Puts a `bun` that only answers `--version` into `into`, by default before the real one on `PATH`. */
 export function stubBun(version: string, into = bin): void {
   mkdirSync(into, { recursive: true })
