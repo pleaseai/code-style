@@ -111,7 +111,11 @@ export function readMarkerBlock(content: string): string | undefined {
  * content and is preserved verbatim.
  */
 export function upsertMarkerBlock(existing: string | null, body: string, markers: Markers = MARKDOWN_MARKERS): string {
-  const block = buildMarkerBlock(body, markers)
+  return upsertBlock(existing, buildMarkerBlock(body, markers), markers)
+}
+
+/** Like `upsertMarkerBlock`, for a `block` that already includes its markers and has its final layout. */
+export function upsertBlock(existing: string | null, block: string, markers: Markers = MARKDOWN_MARKERS): string {
   if (existing === null) {
     return `${block}\n`
   }

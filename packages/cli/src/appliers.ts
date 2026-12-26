@@ -1,13 +1,24 @@
-import type { Markers } from './fs-utils.js'
 import type { Language } from './languages.js'
 import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { copyFileSync, existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve as joinPath } from 'node:path'
 import { confirm, isCancel, log } from '@clack/prompts'
 import {
+  BUN_LINT_PACKAGE,
+  BUNFIG_MARKERS,
+  BUNFIG_NOTE,
+  definesTable,
+  outsideBunfigBlock,
+  readBunfig,
+  readBunLintFile,
+  usesFastMode,
+} from './bunfig.js'
+import {
+  buildMarkerBlock,
   isPackageInstalled,
   readFileOrNull,
   readPackageJson,
+  upsertBlock,
   upsertMarkerBlock,
   writePackageJson,
 } from './fs-utils.js'
@@ -15,7 +26,7 @@ import { guidePath, syncGuides } from './guides.js'
 import { t } from './i18n.js'
 import { detectLanguages, languagesFromAgentsBlock } from './languages.js'
 
-async function confirmOverwrite(file: string, auto: boolean): Promise<boolean> {
+export async function confirmOverwrite(file: string, auto: boolean): Promise<boolean> {
   if (auto) {
     return true
   }
@@ -84,7 +95,7 @@ async function applyPrettierConfig(ctx: ToolContext): Promise<ToolApplyResult> {
  * directories are searched too; an `installed` path that exists means this project is not under Plug'n'Play,
  * whatever an ancestor holds.
  */
-function usesPlugNPlay(cwd: string, installed: string): boolean {
+export function usesPlugNPlay(cwd: string, installed: string): boolean {
   if (existsSync(joinPath(cwd, installed))) {
     return false
   }
@@ -139,8 +150,14 @@ will be overwritten.
 
 `
 
-const AGENTS_TYPESCRIPT = `- Formatter: \`@pleaseai/eslint-config\` (wraps \`@antfu/eslint-config\`)
-- No semicolons, single quotes, 2-space indent, trailing commas, LF line endings
+const AGENTS_ESLINT = `- Formatter: \`@pleaseai/eslint-config\` (wraps \`@antfu/eslint-config\`)
+`
+
+const AGENTS_FAST_MODE = `- Linters: \`bun lint\` and \`ast-grep scan\`; formatter: \`bun fmt\` (Bun 1.5.0 or later). They replace ESLint and
+  Prettier here, so where the TypeScript guide names an ESLint config or command, use these instead
+`
+
+const AGENTS_TYPESCRIPT = `- No semicolons, single quotes, 2-space indent, trailing commas, LF line endings
 - ESM only: never emit \`require\`/\`module.exports\`
 - TypeScript: \`strict: true\`, prefer \`type\` over \`interface\`, no implicit \`any\`
 - Prefer named exports, early returns, \`async\`/\`await\`, optional chaining
@@ -174,12 +191,13 @@ function wantsCodeOrganization(ctx: ToolContext): boolean {
   }
 }
 
-function agentsBody(ctx: ToolContext, languages: Language[]): string {
+function agentsBody(ctx: ToolContext, languages: Language[], fast: boolean): string {
   const guides = ['general', ...languages].map(id => `\`${guidePath(id)}\``)
   const pointer = guides.length > 1
     ? `${guides.slice(0, -1).join(', ')} and ${guides.at(-1)}`
     : guides[0]
-  return `${AGENTS_INTRO}${languages.includes('typescript') ? AGENTS_TYPESCRIPT : ''}${AGENTS_GENERAL}${wantsCodeOrganization(ctx) ? AGENTS_CODE_ORGANIZATION : ''}- Conventional Commits for all commit messages
+  const typescript = languages.includes('typescript') ? `${fast ? AGENTS_FAST_MODE : AGENTS_ESLINT}${AGENTS_TYPESCRIPT}` : ''
+  return `${AGENTS_INTRO}${typescript}${AGENTS_GENERAL}${wantsCodeOrganization(ctx) ? AGENTS_CODE_ORGANIZATION : ''}- Conventional Commits for all commit messages
 
 For the full rules (what an AI coding assistant needs to know before writing code),
 read ${pointer}.`
@@ -191,7 +209,10 @@ export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> 
   const label = 'AGENTS.md'
   const existing = readFileOrNull(target)
   const languages = ctx.languages ?? languagesFromAgentsBlock(existing) ?? detectLanguages(ctx.cwd)
-  const next = upsertMarkerBlock(existing, agentsBody(ctx, languages))
+  const fast = ctx.fast ?? usesFastMode(ctx.cwd)
+  const block = buildMarkerBlock(agentsBody(ctx, languages, fast))
+  // `bun fmt` puts an empty line between the start marker and the heading.
+  const next = upsertBlock(existing, fast ? block.replace('\n', '\n\n') : block)
 
   const guides = syncGuides(ctx.cwd, languages)
   result.created.push(...guides.created)
@@ -287,57 +308,6 @@ export async function applyAstGrep(ctx: ToolContext): Promise<ToolApplyResult> {
   return result
 }
 
-const BUN_LINT_SOURCE = 'node_modules/@pleaseai/bun-lint-config/lint.toml'
-
-const BUNFIG_MARKERS: Markers = {
-  begin: '# >>> @pleaseai/bun-lint-config',
-  end: '# <<< @pleaseai/bun-lint-config',
-}
-
-const BUNFIG_NOTE = `# Managed by @pleaseai/code-style: do not edit inside this block, run
-# \`please-style init\` to refresh it. Keep it at the end of the file, since
-# keys after it would belong to its last table.`
-
-function outsideMarkerBlock(text: string, markers: Markers): string {
-  const begin = text.indexOf(markers.begin)
-  const end = text.indexOf(markers.end)
-  return begin !== -1 && end > begin ? text.slice(0, begin) + text.slice(end + markers.end.length) : text
-}
-
-function definesLint(toml: string): boolean {
-  let inTable = false
-  for (const line of toml.split(/\r?\n/).map(l => l.trim())) {
-    if (/^\[\[?\s*(?:lint|"lint"|'lint')\s*[.\]]/.test(line)) {
-      return true
-    }
-    if (line.startsWith('[')) {
-      inTable = true
-    }
-    else if (!inTable && /^(?:lint|"lint"|'lint')\s*[.=]/.test(line)) {
-      return true
-    }
-  }
-  return false
-}
-
-/**
- * Reads `lint.toml` from the nearest `node_modules` up the directory tree, so a workspace package finds the copy
- * hoisted to the workspace root.
- */
-function readLintToml(cwd: string): string | null {
-  for (let dir = joinPath(cwd); ; dir = dirname(dir)) {
-    const lintToml = readFileOrNull(joinPath(dir, BUN_LINT_SOURCE))
-    if (lintToml !== null || dirname(dir) === dir) {
-      return lintToml
-    }
-  }
-}
-
-/** Whether `bunfig.toml` holds the block `init` writes. */
-export function hasBunLintBlock(cwd: string): boolean {
-  return readFileOrNull(joinPath(cwd, 'bunfig.toml'))?.includes(BUNFIG_MARKERS.begin) === true
-}
-
 function hasEslintConfig(ctx: ToolContext): boolean {
   return ctx.selectedToolIds?.includes('eslint-config') === true
     || readdirSync(ctx.cwd).some(file => /^eslint\.config\.\w+$/.test(file))
@@ -347,18 +317,18 @@ export async function applyBunLintConfig(ctx: ToolContext): Promise<ToolApplyRes
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   const target = joinPath(ctx.cwd, 'bunfig.toml')
   const label = 'bunfig.toml'
-  const lintToml = readLintToml(ctx.cwd)
+  const lintToml = readBunLintFile(ctx.cwd, 'lint.toml')
 
   if (lintToml === null) {
-    if (usesPlugNPlay(ctx.cwd, BUN_LINT_SOURCE)) {
+    if (usesPlugNPlay(ctx.cwd, `${BUN_LINT_PACKAGE}/lint.toml`)) {
       log.warn(t('bunLintPlugNPlay'))
     }
     result.skipped.push(label)
     return result
   }
 
-  const existing = readFileOrNull(target)
-  if (existing !== null && definesLint(outsideMarkerBlock(existing, BUNFIG_MARKERS))) {
+  const existing = readBunfig(ctx.cwd)
+  if (existing !== null && definesTable(outsideBunfigBlock(existing), 'lint')) {
     // TOML rejects a table defined twice, so the user's own lint settings have to go first.
     log.warn(t('bunLintExistingSection'))
     result.skipped.push(label)

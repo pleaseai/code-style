@@ -52,13 +52,13 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
 
 ## Tasks
 
-- [ ] T001 Set up the fast mode from `init` (file: packages/cli/src/commands.ts) [FR-1, FR-2, FR-3, FR-5, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-006, AC-008, AC-009, AC-013, AC-014]
+- [x] T001 Set up the fast mode from `init` (file: packages/cli/src/commands.ts) [FR-1, FR-2, FR-3, FR-5, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-006, AC-008, AC-009, AC-013, AC-014]
       Validation: after `init --fast --yes` in a project with one TypeScript file, the four scripts exist, `lint` and `format:check` pass on Bun 1.5.0, and neither ESLint nor Prettier is installed; a second run, also after `bun fmt` or without `--fast`, changes no file; a project's own `[fmt]` table and a declined script stay as they are, also in a `bunfig.toml` with CRLF line endings; without `--fast`, other projects get the same result as before.
       Method: `bun run test` in `packages/cli` on Bun 1.5.0, plus one run of the built CLI in an empty project with packed copies of the workspace packages
-- [ ] T002 Stop before any change when the mode cannot work (depends on T001, file: packages/cli/src/commands.ts) [FR-4, FR-6, NFR-2, AC-004, AC-005, AC-007, AC-015]
+- [x] T002 Stop before any change when the mode cannot work (depends on T001, file: packages/cli/src/commands.ts) [FR-4, FR-6, NFR-2, AC-004, AC-005, AC-007, AC-015]
       Validation: with an ESLint config, a Prettier config or `prettier` key (in the project or a directory above it), own lint settings, a missing or older Bun, no `package.json`, or Yarn Plug'n'Play, `init --fast` names the cause, exits with an error code, installs nothing, and leaves every file unchanged; own `[[lint.overrides]]` after the managed block do not stop it; an installed `@pleaseai/bun-lint-config` without the needed files gives a message that asks for an upgrade.
       Method: `bun run test` in `packages/cli`, with a stub `bun` on `PATH` for the version cases
-- [ ] T003 Describe and check the mode in `AGENTS.md`, `update`, and `doctor` (depends on T001, file: packages/cli/src/appliers.ts) [FR-8, FR-9, NFR-1, NFR-2, AC-010, AC-011, AC-012]
+- [x] T003 Describe and check the mode in `AGENTS.md`, `update`, and `doctor` (depends on T001, file: packages/cli/src/appliers.ts) [FR-8, FR-9, NFR-1, NFR-2, AC-010, AC-011, AC-012]
       Validation: in a fast mode project, the block names `bun lint`, ast-grep, and `bun fmt`, says that they replace the ESLint parts of the TypeScript guide, and is the same after `update`; `doctor` reports the Bun version, each part of the mode including the scripts, and every conflict from T002, and lists no ESLint or Prettier item as missing; `doctor` still finishes when `bun` is not on `PATH`; output for other projects is unchanged.
       Method: `bun run test` in `packages/cli`
 - [ ] T004 Measure the mode against ESLint on two repositories (file: docs/research/eslint-replacement.md) [FR-11]
@@ -73,6 +73,9 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
 
 ### Create
 
+- `packages/cli/src/bunfig.ts`
+- `packages/cli/src/fast-mode.ts`
+- `packages/cli/test/fast-mode.test.ts`
 - `apps/docs/src/content/docs/en/fast-lint-mode.mdx`
 - `apps/docs/src/content/docs/ko/fast-lint-mode.mdx`
 
@@ -83,8 +86,7 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
 - `packages/cli/src/appliers.ts`
 - `packages/cli/src/tools.ts`
 - `packages/cli/src/i18n.ts`
-- `packages/cli/test/index.test.ts`
-- `packages/cli/test/appliers.test.ts`
+- `packages/cli/src/fs-utils.ts`
 - `packages/cli/README.md`
 - `packages/cli/README.ko.md`
 - `packages/bun-lint-config/README.md`
@@ -123,9 +125,13 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
 
 ## Progress
 
-- [ ] T001 Set up the fast mode from `init`
-- [ ] T002 Stop before any change when the mode cannot work
-- [ ] T003 Describe and check the mode in `AGENTS.md`, `update`, and `doctor`
+- [x] (2026-12-26 19:50 KST) T001 Set up the fast mode from `init`
+      Evidence: `bun run test` in `packages/cli` on Bun 1.5.0 → 364 pass, 0 fail; built CLI with packed packages in an empty project: `init --fast --yes`, `bun run lint`, and `bun run format:check` exit 0, a second run and `bun run format` change no file, no ESLint or Prettier installed
+      Files: also `src/bunfig.ts` and `src/fast-mode.ts` (new, so that `commands.ts` and `appliers.ts` stay small) and `src/fs-utils.ts`
+- [x] (2026-12-26 19:50 KST) T002 Stop before any change when the mode cannot work
+      Evidence: the same test run, `test/fast-mode.test.ts` covers each conflict, the Bun versions with a stub `bun`, and unchanged files; on Bun 1.4.4 the suite gives 353 pass, 11 skip, 0 fail
+- [x] (2026-12-26 19:50 KST) T003 Describe and check the mode in `AGENTS.md`, `update`, and `doctor`
+      Evidence: the same test run; the first question driven in a pseudo terminal → ESLint is preselected in a new project, the fast mode in a fast mode project, and canceling changes no file
 - [ ] T004 Measure the mode against ESLint on two repositories
 - [ ] T005 Document the mode on the docs site and in the READMEs
 
@@ -143,4 +149,22 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
   Rationale: it is public, MIT licensed, has about 720 JS/TS files, and already uses `@antfu/eslint-config`, which `@pleaseai/eslint-config` is based on
   Date/Author: 2026-12-26 / agent
 
+- Decision: `init --fast` also stops on `.eslintrc*`, `package.json#eslintConfig`, `.oxlintrc.json(c)`, and `.oxfmtrc.json(c)`
+  Rationale: `bun lint` and `bun fmt` 1.5.0 read them too, so they change the result in the same way as an ESLint or Prettier config
+  Date/Author: 2026-12-26 / agent
+
+- Decision: choosing the ESLint setup in the question of a fast mode project stops with a message that says what to remove
+  Rationale: installing ESLint next to the fast mode block would leave two setups that disagree, and `init` does not remove settings
+  Date/Author: 2026-12-26 / agent
+
+- Decision: the new tests are in `test/fast-mode.test.ts` instead of the two existing test files
+  Rationale: the mode needs its own fixtures (stub `bun`, installed package files)
+  Date/Author: 2026-12-26 / agent
+
 ## Surprises & Discoveries
+
+- Observation: `bun fmt` formats `package.json` the way `JSON.stringify` with two spaces prints it, so writing the scripts needs no extra formatting
+  Evidence: `bun run format:check` passes after `init --fast`, checked on Bun 1.5.0
+
+- Observation: `ast-grep scan` prints a warning that its postinstall script did not run, because Bun blocks it by default. The scan still works
+  Evidence: the run of the built CLI in an empty project; `bun pm trust @ast-grep/cli` removes the warning

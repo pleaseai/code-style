@@ -1,0 +1,317 @@
+import type { PackageJson } from '../src/fs-utils.js'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import * as prompts from '@clack/prompts'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { FAST_MODE_SCRIPTS, FAST_MODE_TOOLS } from '../src/fast-mode.js'
+
+const CLI = fileURLToPath(new URL('../src/index.ts', import.meta.url))
+const PACKAGES = fileURLToPath(new URL('../..', import.meta.url))
+const hasBunFmt = Bun.semver.satisfies(Bun.version, '>=1.5.0')
+
+const ESLINT_AND_PRETTIER = /eslint|prettier/
+
+let root: string
+let dir: string
+let bin: string
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'pleaseai-cli-fast-'))
+  dir = join(root, 'app')
+  bin = join(root, 'bin')
+  mkdirSync(dir)
+  mkdirSync(bin)
+  // The package manager only records its arguments; the packages are copied in by `installPackages`.
+  writeFileSync(join(bin, 'pnpm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
+  write('pnpm-lock.yaml', '')
+  write('package.json', '{\n  "name": "app"\n}\n')
+  write('index.ts', 'export const answer = 42\n')
+  write('.gitignore', 'node_modules\n')
+})
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true })
+})
+
+function write(name: string, content: string): void {
+  writeFileSync(join(dir, name), content)
+}
+
+function read(name: string): string {
+  return readFileSync(join(dir, name), 'utf-8')
+}
+
+function installPackages(): void {
+  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'editorconfig/.editorconfig']
+  for (const file of files) {
+    cpSync(join(PACKAGES, file), join(dir, 'node_modules/@pleaseai', file))
+  }
+}
+
+/** Puts a `bun` that only answers `--version` before the real one. */
+function stubBun(version: string): void {
+  writeFileSync(join(bin, 'bun'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
+}
+
+function run(args: string[], options: { cwd?: string, path?: string } = {}) {
+  const env = { ...process.env, LC_ALL: 'en_US.UTF-8', PATH: options.path ?? `${bin}:${process.env.PATH}` }
+  const res = spawnSync(process.execPath, [CLI, ...args], { cwd: options.cwd ?? dir, encoding: 'utf-8', env, stdio: ['ignore', 'pipe', 'pipe'] })
+  return { status: res.status, stdout: res.stdout, stderr: res.stderr }
+}
+
+function bun(...args: string[]) {
+  return spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf-8', timeout: 20_000 })
+}
+
+function snapshot(path = root) {
+  const files = new Map<string, string>()
+  for (const name of readdirSync(path, { recursive: true, encoding: 'utf-8' })) {
+    const file = join(path, name)
+    if (!name.includes('node_modules') && !name.endsWith('install.txt') && statSync(file).isFile()) {
+      files.set(name, readFileSync(file, 'utf-8'))
+    }
+  }
+  return files
+}
+
+function setUp(): void {
+  installPackages()
+  const res = run(['init', '--fast', '--yes'])
+  expect(res.stderr).toBe('')
+  expect(res.status).toBe(0)
+}
+
+describe.skipIf(!hasBunFmt)('init --fast', () => {
+  test('sets up a project whose lint and format check pass, without ESLint or Prettier', () => {
+    setUp()
+    const { scripts } = JSON.parse(read('package.json')) as PackageJson
+    expect(scripts).toEqual({ ...FAST_MODE_SCRIPTS })
+    expect(readFileSync(join(root, 'install.txt'), 'utf-8')).not.toMatch(ESLINT_AND_PRETTIER)
+    expect(read('sgconfig.yml')).not.toContain('quality')
+
+    const check = bun('fmt', '--no-script', '--check')
+    expect(check.stdout + check.stderr).toContain('files are formatted')
+    expect(check.status).toBe(0)
+    expect(bun('lint', '--no-script').status).toBe(0)
+
+    write('bad.ts', 'var x = 1\nexport { x }\n')
+    expect(bun('lint', '--no-script').stdout).toContain('no-var')
+  })
+
+  test('changes no file when it runs again, also after `bun fmt` and without --fast', () => {
+    setUp()
+    const first = snapshot()
+    expect(run(['init', '--fast', '--yes']).status).toBe(0)
+    expect(snapshot()).toEqual(first)
+
+    expect(bun('fmt', '--no-script').status).toBe(0)
+    expect(snapshot()).toEqual(first)
+
+    expect(run(['init', '--yes']).status).toBe(0)
+    expect(snapshot()).toEqual(first)
+    expect(readFileSync(join(root, 'install.txt'), 'utf-8')).not.toMatch(ESLINT_AND_PRETTIER)
+  })
+
+  test('replaces the block of the plain bun lint setup', () => {
+    write('bunfig.toml', '[install]\nexact = true\n\n# >>> @pleaseai/bun-lint-config\n[lint.rules]\nindent = "error"\n# <<< @pleaseai/bun-lint-config\n')
+    setUp()
+    expect(read('bunfig.toml')).toStartWith('[install]\nexact = true\n\n# >>> @pleaseai/bun-lint-config\n# Mode: fast lint')
+    expect(read('bunfig.toml').match(/# >>> /g)).toHaveLength(1)
+    expect(read('bunfig.toml')).not.toContain('indent = "error"')
+  })
+
+  for (const { name, eol } of [{ name: 'LF', eol: '\n' }, { name: 'CRLF', eol: '\r\n' }]) {
+    test(`keeps a project's own [fmt] table and adds only the lint settings (${name})`, () => {
+      const own = ['[fmt]', 'printWidth = 80', ''].join(eol)
+      write('bunfig.toml', own)
+      setUp()
+      const text = read('bunfig.toml')
+      expect(text).toStartWith(own)
+      expect(text.match(/\[fmt\]/g)).toHaveLength(1)
+      expect(text).toContain('[lint.rules]')
+      expect(text.split('\n').every(line => line === '' || line.endsWith('\r') === (eol === '\r\n'))).toBe(true)
+
+      expect(run(['init', '--fast', '--yes']).status).toBe(0)
+      expect(read('bunfig.toml')).toBe(text)
+    })
+  }
+
+  test('keeps a [[lint.overrides]] table after the block', () => {
+    setUp()
+    const own = '\n[[lint.overrides]]\nfiles = ["*.test.ts"]\n\n[lint.overrides.rules]\nno-var = "off"\n'
+    write('bunfig.toml', `${read('bunfig.toml').replace('no-var = "error"', 'no-var = "warn"')}${own}`)
+    expect(run(['init', '--fast', '--yes']).status).toBe(0)
+    expect(read('bunfig.toml')).toContain('no-var = "error"')
+    expect(read('bunfig.toml')).toEndWith(own)
+  })
+
+  test('keeps a declined script and adds the missing ones', async () => {
+    installPackages()
+    write('package.json', '{\n  "scripts": {\n    "lint": "my-lint"\n  }\n}\n')
+    const confirm = spyOn(prompts, 'confirm').mockResolvedValue(false)
+    try {
+      const tool = FAST_MODE_TOOLS.find(({ id }) => id === 'bun-lint-config')
+      const result = await tool?.apply({ cwd: dir, autoAccept: false, fast: true })
+      expect(result?.skipped).toEqual(['package.json#scripts.lint'])
+    }
+    finally {
+      confirm.mockRestore()
+    }
+    expect((JSON.parse(read('package.json')) as PackageJson).scripts).toEqual({ ...FAST_MODE_SCRIPTS, lint: 'my-lint' })
+  })
+})
+
+describe('init without --fast', () => {
+  test('--yes still sets up ESLint and Prettier and adds no scripts', () => {
+    installPackages()
+    expect(run(['init', '--yes']).status).toBe(0)
+    expect(readFileSync(join(root, 'install.txt'), 'utf-8')).toContain('@pleaseai/eslint-config eslint')
+    const pkg = JSON.parse(read('package.json')) as PackageJson
+    expect(pkg.prettier).toBe('@pleaseai/prettier-config')
+    expect(pkg.scripts).toBeUndefined()
+    expect([...snapshot(dir).keys()]).toContain('eslint.config.mjs')
+    expect([...snapshot(dir).keys()]).not.toContain('bunfig.toml')
+    expect(read('AGENTS.md')).toContain('- Formatter: `@pleaseai/eslint-config`')
+  })
+})
+
+describe('init --fast stops before any change', () => {
+  function expectStop(message: string, cwd = dir): void {
+    const before = snapshot()
+    const res = run(['init', '--fast', '--yes'], { cwd })
+    expect(res.stderr).toContain(message)
+    expect(res.status).toBe(1)
+    expect(snapshot()).toEqual(before)
+    expect(readdirSync(root)).not.toContain('install.txt')
+  }
+
+  beforeEach(() => {
+    installPackages()
+    stubBun('1.5.0')
+  })
+
+  for (const name of ['eslint.config.mjs', '.eslintrc.json', '.oxlintrc.json', '.prettierrc', 'prettier.config.ts', '.oxfmtrc.json']) {
+    test(`on ${name}`, () => {
+      write(name, '')
+      expectStop(`- ${name}: `)
+    })
+  }
+
+  test('on the prettier and eslintConfig keys of package.json', () => {
+    write('package.json', '{ "prettier": "x", "eslintConfig": {} }')
+    expectStop('- package.json#prettier: ')
+    expectStop('- package.json#eslintConfig: ')
+  })
+
+  test('on a config of the workspace root', () => {
+    write('eslint.config.js', '')
+    write('package.json', '{ "prettier": {} }')
+    const pkg = join(dir, 'packages/lib')
+    mkdirSync(pkg, { recursive: true })
+    writeFileSync(join(pkg, 'package.json'), '{}')
+    expectStop('- ../../eslint.config.js: ', pkg)
+    expectStop('- ../../package.json#prettier: ', pkg)
+  })
+
+  test('on lint settings outside the managed block', () => {
+    for (const own of ['[lint]\ntypeAware = true\n', '[[lint.overrides]]\nfiles = ["*.ts"]\n', 'lint.typeAware = true\n']) {
+      write('bunfig.toml', own)
+      expectStop('bunfig.toml has its own lint settings')
+    }
+    write('bunfig.toml', '# >>> @pleaseai/bun-lint-config\n# <<< @pleaseai/bun-lint-config\n\n[lint.rules]\nno-var = "off"\n')
+    expectStop('bunfig.toml has its own lint settings')
+  })
+
+  test('on an older Bun, and names every problem at once', () => {
+    stubBun('1.4.4')
+    write('eslint.config.mjs', '')
+    expectStop('Bun 1.4.4 is too old')
+    expectStop('Install Bun 1.5.0 or later')
+    expectStop('- eslint.config.mjs: ')
+  })
+
+  test('without a package.json', () => {
+    rmSync(join(dir, 'package.json'))
+    expectStop('There is no package.json')
+  })
+
+  test('under Yarn Plug\'n\'Play', () => {
+    rmSync(join(dir, 'node_modules'), { recursive: true })
+    write('.pnp.cjs', '')
+    expectStop('Yarn Plug\'n\'Play')
+  })
+
+  test('on a @pleaseai/bun-lint-config from before the format settings', () => {
+    rmSync(join(dir, 'node_modules/@pleaseai/bun-lint-config/fmt.toml'))
+    expectStop('Upgrade it to the latest version')
+  })
+
+  test('writes no settings when the install brings such a version', () => {
+    rmSync(join(dir, 'node_modules/@pleaseai/bun-lint-config'), { recursive: true })
+    const before = snapshot()
+    const res = run(['init', '--fast', '--yes'])
+    expect(res.status).toBe(1)
+    expect(res.stderr).toContain('no settings were written')
+    expect(snapshot()).toEqual(before)
+  })
+})
+
+describe.skipIf(!hasBunFmt)('update and doctor in a fast mode project', () => {
+  /** The `doctor` lines that are not OK. */
+  function problems(options: { path?: string } = {}): string[] {
+    const res = run(['doctor'], options)
+    expect(res.status).toBe(0)
+    return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`/.test(line))
+  }
+
+  function declarePackages(): void {
+    const pkg = JSON.parse(read('package.json')) as PackageJson
+    const names = FAST_MODE_TOOLS.flatMap(tool => tool.packages)
+    write('package.json', JSON.stringify({ ...pkg, devDependencies: Object.fromEntries(names.map(name => [name, '*'])) }))
+  }
+
+  test('update keeps the tools of the mode in the AGENTS.md block', () => {
+    setUp()
+    declarePackages()
+    const before = read('AGENTS.md')
+    expect(before).toContain('formatter: `bun fmt`')
+    expect(before).toContain('`ast-grep scan`')
+    expect(before).not.toContain('@pleaseai/eslint-config')
+    expect(run(['update']).status).toBe(0)
+    expect(read('AGENTS.md')).toBe(before)
+  })
+
+  test('doctor reports a complete setup without a missing or optional item', () => {
+    setUp()
+    declarePackages()
+    const { stdout } = run(['doctor'])
+    expect(stdout).toContain(`Bun ${Bun.version}: OK`)
+    expect(stdout).toContain('package.json#scripts.lint: OK')
+    expect(stdout).toContain('bunfig.toml [fmt]: OK')
+    expect(stdout).not.toMatch(ESLINT_AND_PRETTIER)
+    expect(problems()).toEqual([])
+  })
+
+  test('doctor reports conflicts and missing parts', () => {
+    setUp()
+    write('eslint.config.ts', '')
+    const pkg = JSON.parse(read('package.json')) as PackageJson
+    write('package.json', JSON.stringify({ ...pkg, scripts: { lint: 'eslint .' } }))
+    const report = problems().join('\n')
+    expect(report).toContain('Conflict: eslint.config.ts')
+    expect(report).toContain('package.json#scripts.lint: differs from')
+    expect(report).toContain('package.json#scripts.format: missing')
+    expect(report).toContain('@pleaseai/bun-lint-config (bunfig.toml [lint]): missing')
+  })
+
+  test('doctor finishes with an old Bun and without one', () => {
+    setUp()
+    stubBun('1.4.4')
+    expect(problems().join('\n')).toContain('Bun 1.4.4 is too old')
+    expect(problems({ path: join(root, 'empty') }).join('\n')).toContain('There is no `bun` on PATH')
+  })
+})

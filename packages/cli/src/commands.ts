@@ -5,9 +5,20 @@ import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
-import { cancel, confirm, intro, isCancel, log, multiselect, outro, spinner } from '@clack/prompts'
+import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
-import { applyAgentsMd, defaultToolIds, hasBunLintBlock, TOOLS } from './appliers.js'
+import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
+import { definesTable, hasBunLintBlock, readBunfig, usesFastMode } from './bunfig.js'
+import {
+  assertFastModeFiles,
+  assertFastModePossible,
+  bunStatus,
+  FAST_MODE_SCRIPTS,
+  FAST_MODE_TOOLS,
+  fastModeConflicts,
+  readScripts,
+  REPLACED_TOOL_IDS,
+} from './fast-mode.js'
 import {
   detectPackageManager,
   execCommand,
@@ -24,6 +35,8 @@ export interface CommandOptions {
   cwd: string
   autoAccept: boolean
   languages?: Language[]
+  /** `init --fast`: set up the fast lint mode without asking. */
+  fast?: boolean
 }
 
 function hasPackageJson(cwd: string): boolean {
@@ -134,6 +147,47 @@ async function offerAntislopInstall(opts: CommandOptions): Promise<void> {
   log.info(t('antislopNextSteps')(execCommand(pm)))
 }
 
+/** Asks for the setup. `--yes` keeps the one the project has, and a project without one gets the ESLint setup. */
+async function chooseFastMode(opts: CommandOptions): Promise<boolean> {
+  const current = usesFastMode(opts.cwd)
+  if (opts.autoAccept) {
+    return current
+  }
+  const answer = await select({
+    message: t('selectSetup'),
+    options: [
+      { value: false, label: t('setupEslint') },
+      { value: true, label: t('setupFast') },
+    ],
+    initialValue: current,
+  })
+  if (isCancel(answer)) {
+    cancel(t('cancelled'))
+    process.exit(0)
+  }
+  if (current && !answer) {
+    throw new Error(t('leaveFastMode'))
+  }
+  return answer
+}
+
+async function selectTools(opts: CommandOptions, available: Tool[], pkg: PackageJson | undefined): Promise<Tool[]> {
+  const selectedIds = opts.autoAccept
+    ? defaultToolIds(available)
+    : await multiselect({
+        message: t('selectTools'),
+        options: toolOptions(available, pkg),
+        required: false,
+      })
+  if (isCancel(selectedIds)) {
+    cancel(t('cancelled'))
+    process.exit(0)
+  }
+  return (selectedIds as string[])
+    .map(id => available.find(tool => tool.id === id))
+    .filter((tool): tool is Tool => tool !== undefined)
+}
+
 export async function runInit(opts: CommandOptions): Promise<void> {
   intro(t('appTitle'))
 
@@ -144,35 +198,18 @@ export async function runInit(opts: CommandOptions): Promise<void> {
     log.info(t('detectedPm')(pm))
   }
 
-  const available = withPackages ? TOOLS : TOOLS.filter(tool => tool.packages.length === 0)
-  const options = toolOptions(available, pkg)
-
-  const initialValues = opts.autoAccept ? defaultToolIds(available) : undefined
-
-  const selectedIdsRaw = opts.autoAccept
-    ? defaultToolIds(available)
-    : await multiselect({
-        message: t('selectTools'),
-        options,
-        initialValues,
-        required: false,
-      })
-
-  if (isCancel(selectedIdsRaw)) {
-    cancel(t('cancelled'))
-    process.exit(0)
+  const fast = opts.fast === true || (withPackages && await chooseFastMode(opts))
+  if (fast) {
+    assertFastModePossible(opts.cwd, withPackages)
   }
 
-  const selectedIds = selectedIdsRaw as string[]
-  if (selectedIds.length === 0) {
+  const available = withPackages ? TOOLS : TOOLS.filter(tool => tool.packages.length === 0)
+  const selectedTools = fast ? FAST_MODE_TOOLS : await selectTools(opts, available, pkg)
+  if (selectedTools.length === 0) {
     log.warn(t('nothingSelected'))
     outro(t('done'))
     return
   }
-
-  const selectedTools: Tool[] = selectedIds
-    .map(id => available.find(tool => tool.id === id))
-    .filter((tool): tool is Tool => tool !== undefined)
 
   const withGuides = selectedTools.some(tool => tool.id === 'agents-md')
   const languages = opts.languages === undefined && withGuides ? await chooseLanguages(opts) : opts.languages
@@ -185,9 +222,18 @@ export async function runInit(opts: CommandOptions): Promise<void> {
   if (pm !== undefined) {
     installToolPackages(pm, selectedTools, opts.cwd)
   }
+  if (fast) {
+    assertFastModeFiles(opts.cwd)
+  }
 
   // 2. Apply each tool's side-effects.
-  const ctx: ToolContext = { cwd: opts.cwd, autoAccept: opts.autoAccept, selectedToolIds: selectedTools.map(tool => tool.id), languages }
+  const ctx: ToolContext = {
+    cwd: opts.cwd,
+    autoAccept: opts.autoAccept,
+    selectedToolIds: selectedTools.map(tool => tool.id),
+    languages,
+    fast,
+  }
   const results: ToolApplyResult[] = []
   for (const tool of selectedTools) {
     results.push(await tool.apply(ctx))
@@ -211,16 +257,16 @@ function logPresence(cwd: string, path: string): void {
   log.info(`  ${path}: ${exists ? t('doctorOk') : t('doctorMissing')}`)
 }
 
-function logPackageTools(cwd: string): void {
+function logPackageTools(cwd: string, fast: boolean): void {
   const pkg = readPackageJson(cwd)
   log.info(`  ${t('detectedPm')(detectPackageManager(cwd))}`)
 
   for (const tool of TOOLS) {
-    if (tool.packages.length === 0) {
+    if (tool.packages.length === 0 || (fast && REPLACED_TOOL_IDS.includes(tool.id))) {
       continue
     }
     const installed = tool.packages.every(p => isPackageInstalled(pkg, p))
-    const suffix = installed ? t('doctorOk') : tool.optIn === true ? t('doctorNotSelected') : t('doctorMissing')
+    const suffix = installed ? t('doctorOk') : tool.optIn === true && !fast ? t('doctorNotSelected') : t('doctorMissing')
     log.info(`  ${tool.label}: ${suffix}`)
   }
 }
@@ -248,12 +294,30 @@ function logLanguages(opts: CommandOptions): void {
   log.info(`  ${languages.length > 0 ? t('doctorLanguages')(languages.join(', ')) : t('doctorNoLanguages')}`)
 }
 
+function logFastMode(cwd: string): void {
+  log.info(`${t('doctorFastHeading')}:`)
+  const bun = bunStatus(cwd)
+  log.info(`  ${bun.ok ? `Bun ${bun.version}: ${t('doctorOk')}` : bun.problem}`)
+  log.info(`  bunfig.toml [fmt]: ${definesTable(readBunfig(cwd) ?? '', 'fmt') ? t('doctorOk') : t('doctorMissing')}`)
+
+  const scripts = readScripts(cwd)
+  for (const [name, command] of Object.entries(FAST_MODE_SCRIPTS)) {
+    const current = scripts[name]
+    const status = current === command ? t('doctorOk') : current === undefined ? t('doctorMissing') : t('doctorScriptDiffers')(command)
+    log.info(`  package.json#scripts.${name}: ${status}`)
+  }
+  for (const conflict of fastModeConflicts(cwd)) {
+    log.warn(`  ${t('doctorConflict')(conflict)}`)
+  }
+}
+
 export function runDoctor(opts: CommandOptions): void {
   log.info(`${t('doctorHeading')}:`)
 
   const packageBased = hasPackageJson(opts.cwd)
+  const fast = packageBased && usesFastMode(opts.cwd)
   if (packageBased) {
-    logPackageTools(opts.cwd)
+    logPackageTools(opts.cwd, fast)
     logAntislop(opts.cwd)
   }
 
@@ -261,7 +325,7 @@ export function runDoctor(opts: CommandOptions): void {
 
   // File presence checks. Without a package.json, init offers only the AGENTS.md block.
   const files = packageBased
-    ? ['eslint.config.mjs', '.editorconfig', 'AGENTS.md', 'sgconfig.yml']
+    ? [...(fast ? [] : ['eslint.config.mjs']), '.editorconfig', 'AGENTS.md', 'sgconfig.yml']
     : ['AGENTS.md']
   for (const f of files) {
     logPresence(opts.cwd, f)
@@ -273,5 +337,9 @@ export function runDoctor(opts: CommandOptions): void {
 
   for (const guide of guidePathsFromAgentsBlock(readFileOrNull(resolve(opts.cwd, 'AGENTS.md'))) ?? []) {
     logPresence(opts.cwd, guide)
+  }
+
+  if (fast) {
+    logFastMode(opts.cwd)
   }
 }

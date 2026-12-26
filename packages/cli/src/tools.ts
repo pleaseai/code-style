@@ -18,6 +18,8 @@ export interface ToolContext {
   /** Tools chosen in this run; unset when the caller has no selection (the code-organization pointer is then kept). */
   selectedToolIds?: ToolId[]
   languages?: Language[]
+  /** Whether this run sets up the fast lint mode; unset when the caller does not know, then `bunfig.toml` decides. */
+  fast?: boolean
 }
 
 export interface ToolApplyResult {
