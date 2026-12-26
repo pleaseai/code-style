@@ -143,9 +143,9 @@ bun lint --no-script --fix
 bun fmt --no-script
 ```
 
-If `bunfig.toml` already has the `lint.toml` tables or a `[fmt]` table, remove
-them first, including the block that `please-style init` wrote: TOML does not
-allow the same table twice. `please-style init` and `doctor` do not manage
+If `bunfig.toml` already sets `lint` or `fmt` options, remove them first: the
+`lint.toml` tables, the block that `please-style init` wrote, a `[fmt]` table,
+and keys such as `lint.rules.curly`. TOML does not allow the same table twice. `please-style init` and `doctor` do not manage
 these two files yet. `init` leaves a `bunfig.toml` with your own `[lint]`
 tables unchanged, and `doctor` reports its block as missing.
 
@@ -191,6 +191,10 @@ The operator setting (`experimentalOperatorPosition`) is experimental in
 Prettier. In rare code, a comment between the parts of an intersection type,
 `bun fmt` needs a second run before `bun fmt --check` passes, and with some
 comment placements it never does. Delete the line to go back to the default.
+
+Import sorting merges two imports from the same module, so a
+`// @ts-expect-error` above one of them can stop working. Put
+`// prettier-ignore` above that comment to keep the imports apart.
 
 ### Rules left out of `lint-fmt.toml`
 

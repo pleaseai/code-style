@@ -142,9 +142,9 @@ bun lint --no-script --fix
 bun fmt --no-script
 ```
 
-`bunfig.toml`에 이미 `lint.toml`의 테이블이나 `[fmt]` 테이블이 있으면 먼저
-지우세요. `please-style init`이 쓴 블록도 지워야 합니다. TOML은 같은 테이블을 두 번
-쓸 수 없습니다. `please-style init`과 `doctor`는 아직 이 두 파일을 관리하지
+`bunfig.toml`에 이미 `lint`나 `fmt` 설정이 있으면 먼저 지우세요. `lint.toml`의
+테이블, `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가
+모두 해당합니다. TOML은 같은 테이블을 두 번 쓸 수 없습니다. `please-style init`과 `doctor`는 아직 이 두 파일을 관리하지
 않습니다. `init`은 직접 넣은 `[lint]` 테이블이 있는 `bunfig.toml`을 그대로 두고,
 `doctor`는 블록이 없다고 표시합니다.
 
@@ -189,6 +189,10 @@ ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이 바뀝니
 드물게 교차 타입의 구성 요소 사이에 주석이 있는 코드는 `bun fmt`를 한 번 더 실행해야
 `bun fmt --check`를 통과하며, 주석 위치에 따라서는 끝내 통과하지 못합니다. 기본값으로
 돌아가려면 그 줄을 지우세요.
+
+import 정렬은 같은 모듈에서 가져오는 import 두 개를 하나로 합칩니다. 그래서 그중 하나에
+붙인 `// @ts-expect-error`가 효과를 잃을 수 있습니다. 그 주석 위에 `// prettier-ignore`를
+넣으면 두 import가 합쳐지지 않습니다.
 
 ### `lint-fmt.toml`에서 뺀 규칙
 
