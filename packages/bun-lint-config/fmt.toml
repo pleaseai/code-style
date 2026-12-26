@@ -7,7 +7,6 @@ tabWidth = 2
 useTabs = false
 semi = false
 singleQuote = true
-quoteProps = "consistent"
 bracketSpacing = true
 arrowParens = "avoid"
 experimentalOperatorPosition = "start"

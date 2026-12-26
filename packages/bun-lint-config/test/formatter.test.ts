@@ -71,7 +71,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     const line = `const value = [${Array.from({ length: 10 }).fill('\'abcdef\'').join(', ')}]\n`
     expect(line.length).toBeGreaterThan(100)
     expect(format('a.ts', line)).toBe(line)
-    expect(format('a.ts', 'const o = { \'a-b\': 1, c: 2 }\n')).toBe('const o = { \'a-b\': 1, \'c\': 2 }\n')
+    expect(format('a.ts', 'const o = { \'a-b\': 1, c: 2 }\n')).toBe('const o = { \'a-b\': 1, c: 2 }\n')
     const names = ['first', 'second', 'third', 'fourth'].map(name => `${name}ConditionWithAVeryLongName`)
     const condition = `const all = ${names.join(' && ')} || fallback\n`
     expect(condition.length).toBeGreaterThan(120)
@@ -102,6 +102,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     'short.tsx': 'export const short = <p>Hello, <b>you</b></p>\n',
     'number.ts': 'export const mask = 0xABCDEF\n',
     'branch.ts': 'export function run(go: () => void, on: boolean) {\n  if (on) go()\n}\n',
+    'method.ts': 'export const handlers = {\n  \'user-created\': 1,\n  async load() {\n    return super.toString()\n  },\n}\n',
   }
 
   test('lint-fmt.toml reports no layout and no number case in formatted files', () => {
@@ -135,6 +136,16 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     const after = contents()
     return Object.keys(samples).filter((_, i) => before[i] !== after[i])
   }
+
+  test('bun fmt and the lint fix keep a method next to a quoted key', () => {
+    const source = samples['method.ts']
+    const dir = project({ 'method.ts': source })
+    for (const args of [['fmt', 'method.ts'], ['lint', '--fix', 'method.ts']]) {
+      const { exitCode, output } = bun(dir, ...args)
+      expect(exitCode, output).toBe(0)
+      expect(readFileSync(join(dir, 'method.ts'), 'utf-8')).toBe(source)
+    }
+  })
 
   test('the lint fix does not undo the formatter with lint-fmt.toml, but does with lint.toml', () => {
     expect(changedAgain('lint-fmt.toml')).toEqual([])

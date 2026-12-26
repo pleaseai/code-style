@@ -154,13 +154,18 @@ tables unchanged, and `doctor` reports its block as missing.
 `bun fmt` follows Prettier. `fmt.toml` sets the options closest to
 `@pleaseai/eslint-config`: 2 spaces, single quotes, no semicolons, lines up to
 120 characters, no parentheses around a single arrow function parameter, and
-sorted imports. It also quotes object keys consistently and puts wrapped
-operators at the start of the line. It skips the same generated files as
-`lint-fmt.toml`, such as `CHANGELOG.md`.
+sorted imports. It also puts wrapped operators at the start of the line. It
+skips the same generated files as `lint-fmt.toml`, such as `CHANGELOG.md`.
 
 Some differences from the ESLint config have no option: `} else {` on one line,
 `;` between type members, double quotes around a string that contains `'`, and
 no parentheses around a single parameter of an arrow function with a block body.
+
+`bun fmt` also quotes only the object keys that need it. Do not change that with
+`quoteProps = "consistent"`: it quotes method names too, which
+`object-shorthand` reports, and the lint fix then breaks a method that uses
+`super`.
+
 Expect a large first change in a project that used the ESLint config:
 
 ```diff
@@ -205,8 +210,9 @@ With `lint.toml`, `bun lint --fix` and `bun fmt` can keep undoing each other.
 `bun lint --fix` before `bun fmt`. If `bun lint` still reports a fixable error
 afterwards, run both once more.
 
-One case does not go away: the first statement after the imports starts with
-`;(` or `;[`, such as `;(async () => { ... })()`. `bun lint --fix` moves the `;`
+One case does not go away: `bun fmt` starts the first statement after the
+imports with `;`, as in `;(async () => { ... })()`. The same happens with an
+array, a regex literal, or a template literal. `bun lint --fix` moves the `;`
 to its own line for `import/newline-after-import`, `bun fmt` joins it again, and
 `bun lint` keeps reporting it, however often you run both. Write
 `void (async () => { ... })()` instead, or call a named function.

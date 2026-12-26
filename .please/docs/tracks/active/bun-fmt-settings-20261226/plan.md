@@ -107,11 +107,15 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
   Rationale: small tasks that build on the same measurements
   Date/Author: 2026-12-26 / agent
 
-- Decision: set `quoteProps = "consistent"` and `experimentalOperatorPosition = "start"`, found in review round 3
-  Rationale: both match the ESLint config and take its reports after `bun fmt` from 520 to 471. The second is experimental and does not settle on some comments inside intersection types, which the README says
+- Decision: set `experimentalOperatorPosition = "start"`, found in review round 3
+  Rationale: it matches the ESLint config and takes its reports after `bun fmt` from 520 to 482. It is experimental and does not settle on some comments inside intersection types, which the README says
   Date/Author: 2026-12-26 / agent
 
-- Decision: keep `import/newline-after-import` in `lint-fmt.toml` and document its loop with `;(` after the imports
+- Decision: do not set `quoteProps = "consistent"`; added after review round 3 and removed after round 4
+  Rationale: `bun fmt` then quotes method names, `object-shorthand` reports them, and the lint fix turns a method that uses `super` into a syntax error
+  Date/Author: 2026-12-26 / agent
+
+- Decision: keep `import/newline-after-import` in `lint-fmt.toml` and document its loop with a leading `;` after the imports
   Rationale: `bun fmt` does not add the blank line after imports, so leaving the rule out would lose a check on ordinary code
   Date/Author: 2026-12-26 / agent
 

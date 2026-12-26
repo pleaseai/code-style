@@ -45,7 +45,7 @@ The table compares rule names, not behavior. Known differences:
 
 ### Formatting
 
-`bun fmt` follows Prettier, so it changes the code style. With `fmt.toml` from `@pleaseai/bun-lint-config`, it rewrote 70 of this repo's 90 linted JS/TS files (3,917 lines added, 2,550 removed). ESLint then reported 471 problems, up from none:
+`bun fmt` follows Prettier, so it changes the code style. With `fmt.toml` from `@pleaseai/bun-lint-config`, it rewrote 70 of this repo's 90 linted JS/TS files (3,926 lines added, 2,559 removed). ESLint then reported 482 problems, up from none:
 
 | Rule                           | Reports |
 | ------------------------------ | ------- |
@@ -55,20 +55,22 @@ The table compares rule names, not behavior. Known differences:
 | `style/arrow-parens`           | 36      |
 | `style/member-delimiter-style` | 29      |
 | `style/operator-linebreak`     | 17      |
-| Four other rules               | 6       |
+| Five other rules               | 17      |
 
 [#59](https://github.com/pleaseai/code-style/issues/59) evaluated `bun fmt` on a canary build. Its findings, checked again on stable 1.5.0:
 
 | Finding in #59                                                                                                            | Still holds | Result on 1.5.0                                                                                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No option for five rule families: `brace-style`, `operator-linebreak`, `arrow-parens`, `member-delimiter-style`, `quotes` | for four    | `experimentalOperatorPosition = "start"` covers `operator-linebreak` except for a line break around `=`: 17 reports, 55 without it. No option matches the other four, which give 379 of the 471 reports above  |
+| No option for five rule families: `brace-style`, `operator-linebreak`, `arrow-parens`, `member-delimiter-style`, `quotes` | for four    | `experimentalOperatorPosition = "start"` covers `operator-linebreak` except for a line break around `=`: 17 reports, 55 without it. No option matches the other four, which give 379 of the 482 reports above  |
 | TOML files are skipped next to a Prettier config                                                                          | yes         | Naming the file fails with "No parser could be inferred" and exit code 2. Formatting or checking a directory skips the file without a message and exits with 0. A `[fmt]` table does not change this           |
 | Markdown output is the same as Prettier's                                                                                 | yes         | 108 `.md` and `.mdx` files are byte-identical to Prettier 3.9.10. With `sortImports`, which Prettier does not have, 4 files differ: Bun also sorts imports in code blocks and puts a blank line between groups |
 | JSX layout was not verified                                                                                               | now checked | Conflicts. On 843 formatted TSX files from installed packages, `style/jsx-one-expression-per-line` reports 566 times and four other `style/jsx-*` rules 168 times                                              |
 
-`lint.toml` maps the `style/jsx-*` rules onto native ones, so it fights `bun fmt` too. After `bun lint --fix` and `bun fmt` on 1,010 source files (this repo and 843 TSX files from installed packages), running the lint fix again changed 82 files with `lint.toml` and one with `lint-fmt.toml`, which leaves out eleven rules. That file stopped changing after a second round.
+`lint.toml` maps the `style/jsx-*` rules onto native ones, so it fights `bun fmt` too. After `bun lint --fix` and `bun fmt` on 1,010 source files (this repo and 843 TSX files from installed packages), running the lint fix again changed 81 files with `lint.toml` and none with `lint-fmt.toml`, which leaves out eleven rules.
 
-One loop is left with `lint-fmt.toml`: `import/newline-after-import` splits a statement that starts with `;(` or `;[` right after the imports, and `bun fmt` joins it again. The rule stays because `bun fmt` does not add the blank line after imports itself; the package README has the workaround.
+`fmt.toml` does not set `quoteProps = "consistent"`, although it matches `style/quote-props` (11 reports). It also quotes method names, which `object-shorthand` reports, and the lint fix then turns a method that uses `super` into a syntax error.
+
+One loop is left with `lint-fmt.toml`: `import/newline-after-import` splits the first statement after the imports when `bun fmt` starts it with `;`, as in `;(async () => {})()`, and `bun fmt` joins it again. The rule stays because `bun fmt` does not add the blank line after imports itself; the package README has the workaround.
 
 ### Speed
 
