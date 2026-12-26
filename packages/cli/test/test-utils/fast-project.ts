@@ -49,12 +49,12 @@ export function installPackages(): void {
   }
 }
 
-/** Makes `dir` a repository inside a directory that the one around it ignores, with a config that its own one ignores. */
+/** Makes `dir` a repository inside a directory that the one around it ignores, whose own `*` rule ignores a config. */
 export function nestRepositoryInIgnoredDir(): void {
   spawnSync('git', ['init', '-q'], { cwd: root })
   writeFileSync(join(root, '.gitignore'), 'app/\n')
   spawnSync('git', ['init', '-q'], { cwd: dir })
-  write('.gitignore', 'node_modules\nignored\n')
+  write('.gitignore', '*\n!/src\n!/index.ts\n')
   mkdirSync(join(dir, 'ignored'))
   write('ignored/eslint.config.js', '')
 }

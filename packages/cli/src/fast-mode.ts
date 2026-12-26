@@ -133,17 +133,18 @@ function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
  */
 function gitIgnoreCheck(cwd: string): (dir: string) => boolean {
   const known = new Map<string, boolean>()
-  const check = (from: string, path: string): boolean => spawnSync('git', ['-C', from, 'check-ignore', '-q', '--no-index', path]).status === 0
   const ask = (dir: string): boolean => {
-    const answer = known.get(dir) ?? check(dirname(dir), `./${basename(dir)}`)
+    const args = ['-C', dirname(dir), 'check-ignore', '-q', '--no-index', `./${basename(dir)}`]
+    const answer = known.get(dir) ?? spawnSync('git', args).status === 0
     known.set(dir, answer)
     return answer
   }
-  // The repository around the project can ignore a project that is a repository or worktree of its own, so ask inside too.
-  let ignoredItself: boolean | undefined
+  // At the root of a repository or worktree, `ask(cwd)` asks the repository around it, so it cannot tell on its own.
+  const isBelowRoot = (): boolean => spawnSync('git', ['-C', cwd, 'rev-parse', '--show-prefix'], { encoding: 'utf-8' }).stdout.trim() !== ''
+  const ignoredItself = ask(cwd) && isBelowRoot()
   return (dir) => {
     const chain = selfAndAncestors(dir)
-    return chain.slice(0, chain.indexOf(cwd)).reverse().some(ask) && !(ignoredItself ??= ask(cwd) && check(cwd, '.'))
+    return chain.slice(0, chain.indexOf(cwd)).reverse().some(ask) && !ignoredItself
   }
 }
 
