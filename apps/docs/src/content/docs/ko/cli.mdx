@@ -32,9 +32,10 @@ npx @pleaseai/code-style
 CLI는 다음을 수행합니다:
 
 1. lockfile에서 패키지 매니저를 감지합니다 (bun → pnpm → yarn → npm, 기본값은 bun)
-2. 사용 가능한 도구를 체크박스 UI로 표시합니다. 이미 설치된 항목은 `(installed)`로 표시됩니다
-3. 선택한 패키지를 dev dependency로 설치합니다
-4. 해당 설정 파일을 작성하거나 업데이트합니다
+2. ESLint와 [빠른 린트 모드](/ko/fast-lint-mode) 가운데 무엇을 설정할지 묻습니다. 빠른 린트 모드는 설치할 도구가 정해져 있습니다
+3. ESLint를 고르면 사용 가능한 도구를 체크박스 UI로 표시합니다. 이미 설치된 항목은 `(installed)`로 표시됩니다
+4. 패키지를 dev dependency로 설치합니다
+5. 해당 설정 파일을 작성하거나 업데이트합니다
 
 ## 명령어
 
@@ -45,7 +46,10 @@ CLI는 다음을 수행합니다:
 ```bash
 pleaseai-code-style init
 pleaseai-code-style init --yes   # 비대화형, 기본값 수락
+pleaseai-code-style init --fast  # ESLint 대신 빠른 린트 모드 설정
 ```
+
+첫 질문에서 구성을 고릅니다. 기본으로 선택된 ESLint와, ESLint·Prettier 대신 `bun lint`, ast-grep, `bun fmt`를 쓰는 [빠른 린트 모드](/ko/fast-lint-mode)가 있습니다. `--fast`를 주면 묻지 않습니다. 이미 빠른 린트 모드를 쓰는 프로젝트에서는 `--yes`를 줘도 그 모드를 유지합니다.
 
 ### `update`
 
@@ -57,7 +61,7 @@ pleaseai-code-style update
 
 ### `doctor`
 
-현재 프로젝트의 설정 상태를 보고합니다 — 어떤 패키지가 설치되어 있고, 어떤 설정 파일이 존재하는지, antislop 플러그인이 있는지 확인할 수 있습니다.
+현재 프로젝트의 설정 상태를 보고합니다 — 어떤 패키지가 설치되어 있고, 어떤 설정 파일이 존재하는지, antislop 플러그인이 있는지 확인할 수 있습니다. [빠른 린트 모드](/ko/fast-lint-mode) 프로젝트에서는 ESLint와 Prettier 항목 대신 Bun 버전, 스크립트, 충돌하는 설정을 보고합니다.
 
 ```bash
 pleaseai-code-style doctor
@@ -102,7 +106,7 @@ please-style check --strict     # 발견 사항이 있으면 exit 1 (위반을 �
 | ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                                  |
 | bun-lint-config | `@pleaseai/bun-lint-config`                  | `bunfig.toml`의 `[lint]` (마커로 관리되는 블록) |
 
-`init --yes`는 **bun-lint-config**를 뺀 모든 도구를 적용합니다. `bun lint`는 ESLint에 더하는 도구가 아니라 ESLint를 대신하는 도구이므로, 대화형 `init`에서 직접 선택해야 합니다. `bun lint`는 Bun 1.5.0 이상이 필요합니다.
+`init --yes`는 **bun-lint-config**를 뺀 모든 도구를 적용합니다. `bun lint`는 ESLint에 더하는 도구가 아니라 ESLint를 대신하는 도구이므로, 대화형 `init`에서 직접 선택해야 합니다. `bun lint`는 Bun 1.5.0 이상이 필요합니다. Prettier까지 대신하려면 [빠른 린트 모드](/ko/fast-lint-mode)를 쓰세요.
 
 ## `AGENTS.md` 규칙 블록
 
@@ -155,6 +159,7 @@ antislop을 켭니다. `init`이 두 플러그인을 설치하며, 기존 프로
 | 플래그              | 설명                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `--yes`, `-y`       | 기본값(opt-in인 bun-lint-config를 뺀 모든 도구)을 수락하고 기존 파일을 확인 없이 덮어씀                             |
+| `--fast`            | `init` 전용: 묻지 않고 [빠른 린트 모드](/ko/fast-lint-mode)를 설정                                                  |
 | `--lang <list>`     | AGENTS.md 룰 블록에 넣을 언어, 쉼표로 구분 (`init`/`doctor`: 자동 감지, `update`: 블록에 이미 있는 언어, 아래 참고) |
 | `--locale <ko\|en>` | CLI 언어 강제 지정 (기본값은 `$LC_ALL` / `$LANG`)                                                                   |
 | `--help`, `-h`      | 도움말 출력                                                                                                         |

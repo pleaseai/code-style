@@ -61,11 +61,11 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
 - [x] T003 Describe and check the mode in `AGENTS.md`, `update`, and `doctor` (depends on T001, file: packages/cli/src/appliers.ts) [FR-8, FR-9, NFR-1, NFR-2, AC-010, AC-011, AC-012]
       Validation: in a fast mode project, the block names `bun lint`, ast-grep, and `bun fmt`, says that they replace the ESLint parts of the TypeScript guide, and is the same after `update`; `doctor` reports the Bun version, each part of the mode including the scripts, and every conflict from T002, and lists no ESLint or Prettier item as missing; `doctor` still finishes when `bun` is not on `PATH`; output for other projects is unchanged.
       Method: `bun run test` in `packages/cli`
-- [ ] T004 Measure the mode against ESLint on two repositories (file: docs/research/eslint-replacement.md) [FR-11]
+- [x] T004 Measure the mode against ESLint on two repositories (file: docs/research/eslint-replacement.md) [FR-11]
       Validation: the Speed section has the times of `eslint .`, `bun lint` with the ESLint config, and each fast mode command on this repository and on `vueuse/vueuse` at `84d6a53b`, with `@pleaseai/eslint-config` for both ESLint runs; it states the runs per command, spread, file counts, versions, machine, load, and commands, separates JS/TS from all files, and says that ESLint checks more rules.
       Method: `hyperfine` with a warmup on copies outside the working tree, one command at a time, ESLint without its cache; dependencies of the public repository are installed with `--ignore-scripts`
       STOP: `@pleaseai/eslint-config` does not run on `vueuse/vueuse` without changing its rules. Report it before choosing another repository.
-- [ ] T005 Document the mode on the docs site and in the READMEs (depends on T001, T002, T003, T004, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-10, FR-12, NFR-2]
+- [x] T005 Document the mode on the docs site and in the READMEs (depends on T001, T002, T003, T004, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-10, FR-12, NFR-2]
       Validation: a page in both languages covers setup, the Bun version for the team and CI, the scripts and a CI example, moving from ESLint, changing a rule, turning on the `quality` rules, the coverage table, what the mode drops, and the times; the CLI and bun lint pages and the READMEs of the CLI, `bun-lint-config`, and the repository link to it, no longer say that the mode is manual only, and name Bun 1.5.0 next to the `lint` script; `AGENTS.md` describes the mode.
       Method: `bun run typecheck`, `bun run lint:docs`, and `bun run build` in `apps/docs`, a browser check of both pages with `Skill("please:test-browser")`, and the documented steps followed in an empty project
 
@@ -132,8 +132,10 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
       Evidence: the same test run, `test/fast-mode.test.ts` covers each conflict, the Bun versions with a stub `bun`, and unchanged files; on Bun 1.4.4 the suite gives 353 pass, 11 skip, 0 fail
 - [x] (2026-12-26 19:50 KST) T003 Describe and check the mode in `AGENTS.md`, `update`, and `doctor`
       Evidence: the same test run; the first question driven in a pseudo terminal → ESLint is preselected in a new project, the fast mode in a fast mode project, and canceling changes no file
-- [ ] T004 Measure the mode against ESLint on two repositories
-- [ ] T005 Document the mode on the docs site and in the READMEs
+- [x] (2026-12-26 20:53 KST) T004 Measure the mode against ESLint on two repositories
+      Evidence: https://github.com/pleaseai/code-style/actions/runs/51942945370, six jobs (two repositories on three runners each), all passed; results in `docs/research/eslint-replacement.md`
+- [x] (2026-12-26 20:54 KST) T005 Document the mode on the docs site and in the READMEs
+      Evidence: in `apps/docs` `bun run typecheck` 0 errors, `bun run build` exit 0, `bun run lint:docs` 26 files clean; browser check of both pages: no broken anchors, console errors, or horizontal overflow, and the language switch, code tabs, in-page links, and dark mode work; the documented steps followed in an empty project, including the rule override, `bun pm trust`, the `quality` rules, and `doctor`
 
 ## Decision Log
 
@@ -160,6 +162,10 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
 - Decision: the new tests are in `test/fast-mode.test.ts` instead of the two existing test files
   Rationale: the mode needs its own fixtures (stub `bun`, installed package files)
   Date/Author: 2026-12-26 / agent
+
+- Decision: measure on GitHub Actions runners instead of the development machine
+  Rationale: the load average there was between 30 and 460 from other work, which made the times unusable. The workflow lived on a temporary branch and is not part of the pull request
+  Date/Author: 2026-12-26 / user (CI), agent (GitHub Actions)
 
 ## Surprises & Discoveries
 

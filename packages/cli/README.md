@@ -18,6 +18,7 @@ pubspec or Cargo-only projects) `init` offers only the AGENTS.md block and its g
 ```bash
 bunx @pleaseai/code-style         # same as `init`
 bunx @pleaseai/code-style init    # interactive setup
+bunx @pleaseai/code-style init --fast  # set up the fast lint mode instead of ESLint
 bunx @pleaseai/code-style update  # re-apply the AGENTS.md rules block and its guides
 bunx @pleaseai/code-style doctor  # check current project status
 bunx @pleaseai/code-style check   # check file names and test paths (ADR-0022)
@@ -30,10 +31,12 @@ Also works with `npx`, `pnpm dlx`, and `yarn dlx`.
 The `init` command:
 
 1. Detects your package manager (bun → pnpm → yarn → npm, based on lockfile).
-2. Shows a checkbox UI listing PleaseAI code-style tools; already-installed
+2. Asks whether to set up ESLint or the [fast lint mode](#fast-lint-mode), which
+   has a fixed set of tools.
+3. For ESLint, shows a checkbox UI listing PleaseAI code-style tools; already-installed
    ones are labelled `(installed)` / `(설치됨)`.
-3. Installs the packages you selected as dev dependencies.
-4. Writes / updates the corresponding config files.
+4. Installs the packages as dev dependencies.
+5. Writes / updates the corresponding config files.
 
 ### Supported tools
 
@@ -49,6 +52,27 @@ The `init` command:
 `init --yes` applies every tool except **bun-lint-config**, which is opt-in:
 `bun lint` is an alternative to ESLint, not an addition to it, so select it
 yourself in the interactive `init`. `bun lint` needs Bun 1.5.0 or later.
+
+## Fast lint mode
+
+`init --fast` sets up `bun lint` and `ast-grep scan` for linting and `bun fmt` for
+formatting, without ESLint or Prettier. It is much faster and checks fewer rules.
+It installs the **editorconfig**, **agents-md**, **ast-grep**, and
+**bun-lint-config** tools, writes the lint and format settings into a managed block
+in `bunfig.toml`, and adds `lint`, `lint:fix`, `format`, and `format:check` scripts
+to `package.json`.
+
+- It needs Bun 1.5.0 or later. On an older Bun, the `lint` script calls itself
+  without end, so pin the version for your team and CI.
+- It stops without changing anything when Bun is missing or too old, when an
+  ESLint, Prettier, Oxlint, or Oxfmt config exists in the project or above it,
+  when `bunfig.toml` has its own lint settings, or when the project has no
+  `package.json` or uses Yarn Plug'n'Play.
+- Your own `[fmt]` table and `[[lint.overrides]]` tables after the block are kept.
+- A later `init` or `update` keeps the mode, and `doctor` checks each part of it.
+
+The [fast lint mode guide](https://code-style.pages.dev/en/fast-lint-mode) covers
+CI, moving from ESLint, the rules the mode drops, and measured times.
 
 ## ast-grep rules
 
@@ -448,6 +472,7 @@ project:
 | Flag                | Description                                                                                                                                   |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config), overwrite existing files without prompting                                    |
+| `--fast`            | `init` only: set up the [fast lint mode](#fast-lint-mode) without asking                                                                      |
 | `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below) |
 | `--locale <ko\|en>` | Force the CLI locale (defaults to `$LANG`)                                                                                                    |
 | `--help`, `-h`      | Print help                                                                                                                                    |

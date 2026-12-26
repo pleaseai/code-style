@@ -88,6 +88,14 @@ bunx @pleaseai/code-style init   # select bun-lint-config
 
 `init` writes the package's `lint.toml` into `bunfig.toml` for `bun lint` (Bun 1.5.0 or later). See the [bun lint Config guide](https://code-style.pages.dev/en/bun-lint-config) for what it covers and how to copy it by hand.
 
+## Fast lint mode
+
+```sh
+bunx @pleaseai/code-style init --fast
+```
+
+This sets up `bun lint`, ast-grep, and `bun fmt` instead of ESLint and Prettier. It needs Bun 1.5.0 or later, is much faster, and checks fewer rules. See the [fast lint mode guide](https://code-style.pages.dev/en/fast-lint-mode).
+
 ## Development
 
 To set up the repo, build, and lint locally, follow [Getting started in CONTRIBUTING.md](./CONTRIBUTING.md#getting-started).

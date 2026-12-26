@@ -1,11 +1,11 @@
 # Replacing ESLint with Bun and ast-grep
 
-Tracks whether a project can drop ESLint and lint and format with `bun lint`, `ast-grep scan`, and `bun fmt` only. [#127](https://github.com/pleaseai/code-style/issues/127) builds that setup as an opt-in fast mode. This document records what the setup covers, what it loses, and what would have to change before it could replace `@pleaseai/eslint-config`.
+Tracks whether a project can drop ESLint and lint and format with `bun lint`, `ast-grep scan`, and `bun fmt` only. [#127](https://github.com/pleaseai/code-style/issues/127) added that setup as an opt-in [fast lint mode](https://code-style.pages.dev/en/fast-lint-mode), `please-style init --fast`. This document records what the setup covers, what it loses, and what would have to change before it could replace `@pleaseai/eslint-config`.
 
 [`bun-lint-compatibility.md`](./bun-lint-compatibility.md) answers a different question: how the ESLint config behaves when `bun lint` runs it. Here, no ESLint config is loaded at all.
 
 - **Status:** not a full replacement. It works as a fast mode for JS/TS projects that accept the losses below.
-- **Last measured:** 2026-12-26, Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 10.0.0, ESLint 10.12.0, on macOS x64.
+- **Last measured:** 2026-12-26, Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 10.0.0, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
 - **Exit condition:** every row under [Open gaps](#open-gaps) is either covered or accepted as a loss. Then decide whether `@pleaseai/eslint-config` stays the default.
 
 ## Current results
@@ -74,16 +74,25 @@ One loop is left with `lint-fmt.toml`: `import/newline-after-import` splits the 
 
 ### Speed
 
-An earlier run on the 86 JS/TS files that were linted at the time, on a busy machine (load average about 18), so treat the times as rough:
+Measured on 2026-12-26 in [GitHub Actions](https://github.com/pleaseai/code-style/actions/runs/51942945370), on three `ubuntu-latest` runners per repository (4 CPUs, 15 GiB; AMD EPYC 7763, AMD EPYC 9V45, and Intel Xeon 8370C, depending on the runner). Each range runs from the lowest to the highest mean of the three runners, in seconds.
 
-| Command                         | Time          |
-| ------------------------------- | ------------- |
-| `eslint --no-cache` (one run)   | 11.9 s        |
-| `bun lint` with `lint.toml`     | 0.04 s        |
-| `ast-grep scan` with `quality/` | 0.36 – 0.41 s |
-| `bun fmt --check`               | 0.03 s        |
+| Command                                  | This repository | VueUse        |
+| ---------------------------------------- | --------------- | ------------- |
+| `eslint --no-cache .`                    | 8.49 – 12.75    | 15.64 – 23.88 |
+| `eslint --no-cache`, JS/TS files         | 4.45 – 7.13     | 9.31 – 15.07  |
+| `bun lint` with the ESLint config        | 6.50 – 9.61     | 9.60 – 14.66  |
+| `bun lint` with the ESLint config, JS/TS | 3.35 – 5.06     | 5.64 – 9.44   |
+| `bun lint` with `lint-fmt.toml`          | 0.015 – 0.021   | 0.028 – 0.052 |
+| `ast-grep scan`                          | 0.066 – 0.100   | 0.134 – 0.244 |
+| `bun fmt --check`                        | 0.024 – 0.035   | 0.036 – 0.073 |
+| `bun fmt --check`, JS/TS files           | 0.009 – 0.014   | 0.020 – 0.041 |
 
-The ESLint time includes the rules that have no replacement, so this is not a like-for-like comparison of the engines.
+- **Method:** `hyperfine -N`, five runs after one warm-up for the rows that load the ESLint config, 30 runs after three warm-ups for the others. The largest standard deviation on one runner was 1.1 s for `eslint --no-cache .` on VueUse and 0.4 s or less elsewhere.
+- **Files:** ESLint linted 304 files here (93 JS/TS) and 1192 in VueUse (651 JS/TS). `bun lint` linted 92 and 650; the difference is the ESLint config file, which the fast mode copies do not have.
+- **Setup:** the fast mode copies use the files `init --fast` writes, from packed packages, and were formatted with `bun fmt` first. Files that this repository's ESLint config ignores were left out of its copy. VueUse is commit `84d6a53b`, without `patches`, `playgrounds`, `skills`, and the SVG files, with `pleaseai({ vue: true })`.
+- **Not like for like:** ESLint runs the rules that have no replacement and lints Markdown, JSON, YAML, and Vue. This repository's config also turns on `quality` and `strict`; `ast-grep scan` ran without the `quality` rules.
+- **ast-grep:** its postinstall script did not run, as `bun install` blocks it by default, so the times include the Node.js wrapper that starts the binary.
+- **Parse error:** `bun fmt` could not parse one VueUse file, `packages/core/useTextSelection/demo.vue`, and exited with code 2.
 
 ## Open gaps
 
@@ -145,12 +154,12 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
 ## Watch list
 
 - Bun releases: new native rules, `bun fmt` layout options, and support for Vue, Svelte, Astro, or data files in `bun lint`
-- [#127](https://github.com/pleaseai/code-style/issues/127): step 3 (`please-style init` and the docs site) of the fast mode
 - [#73](https://github.com/pleaseai/code-style/issues/73): Oxlint support in `@antfu/eslint-config`, an alternative route
 
 ## Log
 
-| Date       | Bun               | Uncovered JS/TS rules | Notes                                                                                 |
-| ---------- | ----------------- | --------------------- | ------------------------------------------------------------------------------------- |
-| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | First measurement, after the ast-grep ports of `quality/*` landed in #128             |
-| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | #127 step 2: added `fmt.toml` and `lint-fmt.toml`, and checked the #59 findings again |
+| Date       | Bun               | Uncovered JS/TS rules | Notes                                                                                                     |
+| ---------- | ----------------- | --------------------- | --------------------------------------------------------------------------------------------------------- |
+| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | First measurement, after the ast-grep ports of `quality/*` landed in #128                                 |
+| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | #127 step 2: added `fmt.toml` and `lint-fmt.toml`, and checked the #59 findings again                     |
+| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | #127 step 3: added `please-style init --fast`, and measured the speed again on this repository and VueUse |

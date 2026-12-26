@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-`@pleaseai/bun-lint-config` provides the rules of `@pleaseai/eslint-config` that [`bun lint`](https://bun.com/docs/lint) runs natively, as the `[lint]` tables of a `bunfig.toml`. The package ships one file, `lint.toml`, generated from the ESLint config.
+`@pleaseai/bun-lint-config` provides the rules of `@pleaseai/eslint-config` that [`bun lint`](https://bun.com/docs/lint) runs natively, as the `[lint]` tables of a `bunfig.toml`. This page is about `lint.toml`, which replaces ESLint only. The package also ships `lint-fmt.toml` and `fmt.toml` for projects that format with `bun fmt`: the [fast lint mode](/en/fast-lint-mode) sets those up.
 
 `bun lint` needs Bun 1.5.0 or later. bunfig.toml has no `extends`, so the tables are copied into your project's `bunfig.toml`.
 
@@ -22,7 +22,7 @@ What is left out:
 
 - plugins Bun does not run natively, apart from the rules mapped below: stylistic (`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`, `unused-imports`, `eslint-comments`, `command`, and `e18e`
 - JSON, YAML, TOML, and Markdown, which `bun lint` does not lint
-- formatting: the package configures `[lint]` only, not `[fmt]`
+- formatting, which the [fast lint mode](/en/fast-lint-mode) leaves to `bun fmt`
 
 Bun's own default rules stay on even where `@pleaseai/eslint-config` does not enable them: 14 ESLint core rules (such as `no-constant-condition`, `for-direction`, `no-useless-escape`, and `no-unsafe-optional-chaining`), the `bun:test` rules in files that import `bun:test`, and the React rules when `react` is a dependency. So `bun lint` can report a little more than ESLint.
 
@@ -66,5 +66,5 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 
 ## Running bun lint
 
-- A `lint` script in `package.json` shadows `bun lint`. Run `bun lint --no-script`, or make the script `bun lint`.
+- A `lint` script in `package.json` shadows `bun lint`. Run `bun lint --no-script`, or make the script `bun lint` once everyone who runs it has Bun 1.5.0 or later. On an older Bun, that script calls itself without end.
 - Do not use this next to an `eslint.config.*` file. Next to an ESLint config, `bun lint` reads that config and applies the `[lint]` keys on top of it, so pick one of the two.

@@ -127,12 +127,25 @@ rest of your bunfig settings are not read.
 ### Running `bun lint`
 
 - A `lint` script in `package.json` shadows `bun lint`: `bun lint` runs the
-  script. Run `bun lint --no-script`, or make the script `bun lint`.
+  script. Run `bun lint --no-script`, or make the script `bun lint` once everyone
+  who runs it has Bun 1.5.0 or later. On an older Bun, that script calls itself
+  without end.
 - Do not use this next to an `eslint.config.*` file. Next to an ESLint config,
   `bun lint` reads that config and applies the `[lint]` keys on top of it, so
   pick one of the two.
 
 ## Formatting with `bun fmt`
+
+`please-style init --fast` sets up both files together with the ast-grep rules
+and the `package.json` scripts, and refreshes them when you run it again:
+
+```bash
+bunx @pleaseai/code-style init --fast
+```
+
+The [fast lint mode guide](https://code-style.pages.dev/en/fast-lint-mode)
+describes that setup. The rest of this section is for copying the files by hand,
+and for what the settings do.
 
 First clean up the old settings:
 
@@ -191,9 +204,8 @@ bun fmt --no-script
 `--no-script` runs Bun's own command even if `package.json` has a `lint` or `fmt`
 script.
 
-`please-style init` and `doctor` do not manage these two files yet. `init` leaves
-a `bunfig.toml` with your own `[lint]` tables unchanged, and `doctor` reports its
-block as missing.
+`init` and `doctor` do not recognize tables you copied by hand: `init --fast` asks
+you to remove them first, and `doctor` reports the managed block as missing.
 
 ### The style
 
