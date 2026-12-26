@@ -154,7 +154,8 @@ tables unchanged, and `doctor` reports its block as missing.
 `bun fmt` follows Prettier. `fmt.toml` sets the options closest to
 `@pleaseai/eslint-config`: 2 spaces, single quotes, no semicolons, lines up to
 120 characters, no parentheses around a single arrow function parameter, and
-sorted imports. The rest is Prettier's style and cannot be changed, so expect a
+sorted imports. It skips the same generated files as `lint-fmt.toml`, such as
+`CHANGELOG.md`. The rest is Prettier's style and cannot be changed, so expect a
 large first change in a project that used the ESLint config:
 
 ```diff
@@ -197,8 +198,10 @@ With `lint.toml`, `bun lint --fix` and `bun fmt` can keep undoing each other.
 
 `[fmt]` wins over a Prettier config for the JS and TS style, but Bun does not
 format TOML files while a Prettier config is present, and it skips them
-without an error. Delete the Prettier config, or the `prettier` key in
-`package.json`, once you use `fmt.toml`.
+without an error when it formats a directory. A TOML file named on the command
+line fails instead, with "No parser could be inferred" and exit code 2. Delete
+the Prettier config, or the `prettier` key in `package.json`, once you use
+`fmt.toml`.
 
 ### With an existing ESLint setup
 
@@ -215,6 +218,7 @@ export default pleaseai({
     'curly': ['error', 'all'],
     'perfectionist/sort-imports': 'off',
     'perfectionist/sort-named-imports': 'off',
+    'unicorn/number-literal-case': 'off',
   },
 })
 ```

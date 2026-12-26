@@ -22,6 +22,12 @@ describe('lint-fmt.toml', () => {
     expect(tables(read('lint-fmt.toml'))).toEqual(lines.filter(line => !leftOut.includes(line)))
   })
 
+  test('has the ignorePatterns that fmt.toml copies', () => {
+    const ignored = (name: string, table: 'fmt' | 'lint') => (Bun.TOML.parse(read(name)) as Record<string, { ignorePatterns?: string[] }>)[table]?.ignorePatterns
+    expect(ignored('lint-fmt.toml', 'lint')).toContain('**/CHANGELOG*.md')
+    expect(ignored('fmt.toml', 'fmt')).toEqual(ignored('lint-fmt.toml', 'lint'))
+  })
+
   test('throws when a left-out rule is unknown or on by default', () => {
     const builtin = loadBuiltinRules()
     const [id] = Object.keys(FORMATTER_RULES)
@@ -75,6 +81,15 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
 
   test('formats TOML files without a Prettier config', () => {
     expect(format('a.toml', 'a   =   1\n')).toBe('a = 1\n')
+  })
+
+  test('fmt.toml leaves generated files unchanged', () => {
+    const list = '* item\n'
+    const dir = project({ 'CHANGELOG.md': list, 'README.md': list })
+    const { exitCode, output } = bun(dir, 'fmt')
+    expect(exitCode, output).toBe(0)
+    expect(readFileSync(join(dir, 'README.md'), 'utf-8')).toBe('- item\n')
+    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf-8')).toBe(list)
   })
 
   const samples = {

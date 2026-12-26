@@ -152,7 +152,8 @@ bun fmt --no-script
 
 `bun fmt`는 Prettier를 따릅니다. `fmt.toml`은 `@pleaseai/eslint-config`에 가장
 가까운 옵션을 씁니다. 2칸 들여쓰기, 작은따옴표, 세미콜론 없음, 한 줄 최대 120자,
-매개변수가 하나인 화살표 함수의 괄호 생략, import 정렬입니다. 나머지는 Prettier
+매개변수가 하나인 화살표 함수의 괄호 생략, import 정렬입니다. `CHANGELOG.md`처럼
+`lint-fmt.toml`이 건너뛰는 생성 파일은 `fmt.toml`도 건너뜁니다. 나머지는 Prettier
 스타일이고 바꿀 수 없으므로, ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이
 바뀝니다.
 
@@ -193,8 +194,9 @@ bun fmt --no-script
 ### Prettier 설정이 이미 있는 경우
 
 JS와 TS 스타일은 `[fmt]`가 Prettier 설정보다 우선합니다. 하지만 Prettier 설정이
-있으면 Bun은 TOML 파일을 포맷하지 않고 오류 없이 건너뜁니다. `fmt.toml`을 쓰기
-시작하면 Prettier 설정 파일이나 `package.json`의 `prettier` 키를 지우세요.
+있으면 Bun은 TOML 파일을 포맷하지 않고, 디렉터리를 포맷할 때는 오류 없이 건너뜁니다.
+TOML 파일을 직접 지정하면 "No parser could be inferred" 오류와 종료 코드 2로 실패합니다.
+`fmt.toml`을 쓰기 시작하면 Prettier 설정 파일이나 `package.json`의 `prettier` 키를 지우세요.
 
 ### ESLint를 이미 쓰는 경우
 
@@ -210,6 +212,7 @@ export default pleaseai({
     'curly': ['error', 'all'],
     'perfectionist/sort-imports': 'off',
     'perfectionist/sort-named-imports': 'off',
+    'unicorn/number-literal-case': 'off',
   },
 })
 ```
