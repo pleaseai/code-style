@@ -22,7 +22,27 @@ interface Messages {
   bunLintPlugNPlay: string
   bunLintExistingSection: string
   bunLintNextToEslint: string
+  selectSetup: string
+  setupEslint: string
+  setupFast: string
+  leaveFastMode: string
+  fastStopped: string
+  fastNoPackageJson: string
+  fastPlugNPlay: string
+  fastBunMissing: (minimum: string) => string
+  fastBunBroken: (minimum: string) => string
+  fastBunOld: (version: string, minimum: string) => string
+  fastLintConflict: (path: string) => string
+  fastFormatConflict: (path: string) => string
+  fastOwnLintSettings: string
+  fastOutdatedConfig: string
+  fastFilesMissing: string
+  fastBunAfterInstall: (problem: string) => string
+  fastFormatFailed: (reason: string) => string
   doctorHeading: string
+  doctorFastHeading: string
+  doctorScriptDiffers: (command: string) => string
+  doctorConflict: (conflict: string) => string
   doctorOk: string
   doctorMissing: string
   guideSymlink: (path: string) => string
@@ -86,7 +106,27 @@ const messages: Record<Locale, Messages> = {
     bunLintPlugNPlay: 'Yarn Plug\'n\'Play has no node_modules, so bunfig.toml was not written from node_modules/@pleaseai/bun-lint-config. Set `nodeLinker: node-modules` in .yarnrc.yml, run yarn install, and run init again.',
     bunLintExistingSection: 'bunfig.toml already has lint settings outside the @pleaseai/bun-lint-config block, so it was left unchanged. Remove its [lint] tables and lint.* keys, then run init again.',
     bunLintNextToEslint: 'This project also uses ESLint. Next to an eslint.config.* file, `bun lint` reads that config and applies the bunfig.toml [lint] keys on top of it, so use one or the other.',
+    selectSetup: 'Select the lint and format setup',
+    setupEslint: 'ESLint (@pleaseai/eslint-config)',
+    setupFast: 'Fast lint mode (bun lint, ast-grep, and bun fmt, without ESLint)',
+    leaveFastMode: 'This project uses the fast lint mode. To switch to ESLint, remove the @pleaseai/bun-lint-config block from bunfig.toml and the lint and format scripts from package.json, then run init again.',
+    fastStopped: 'The fast lint mode cannot be set up yet. Nothing was installed or changed. Fix this first:',
+    fastNoPackageJson: 'There is no package.json, and the mode adds packages and scripts to it.',
+    fastPlugNPlay: 'Yarn Plug\'n\'Play has no node_modules, which the mode reads its settings and rules from. Set `nodeLinker: node-modules` in .yarnrc.yml and run yarn install.',
+    fastBunMissing: minimum => `There is no \`bun\` on PATH. Install Bun ${minimum} or later.`,
+    fastBunBroken: minimum => `The \`bun\` that package scripts run does not start. If it is the \`bun\` package in node_modules, run its postinstall script or remove the package. Otherwise, reinstall Bun ${minimum} or later.`,
+    fastBunOld: (version, minimum) => `Bun ${version} is too old: it runs a \`lint\` script that calls \`bun lint\` in an endless loop. Install Bun ${minimum} or later. A \`bun\` package in the project's dependencies takes precedence over \`PATH\`.`,
+    fastLintConflict: path => `${path}: \`bun lint\` reads this config too. Remove it.`,
+    fastFormatConflict: path => `${path}: \`bun fmt\` reads this config too. Remove it.`,
+    fastOwnLintSettings: 'bunfig.toml has its own lint settings. Remove its [lint] tables and lint.* keys. After the setup, add your own rules as [[lint.overrides]] tables after the managed block.',
+    fastOutdatedConfig: 'The installed @pleaseai/bun-lint-config is missing lint-fmt.toml or fmt.toml. Upgrade it to the latest version.',
+    fastFilesMissing: 'The packages were installed, but @pleaseai/bun-lint-config is missing lint-fmt.toml or fmt.toml, so no settings were written. Upgrade it to the latest version and run init again.',
+    fastBunAfterInstall: problem => `The packages were installed, but no settings were written. ${problem}`,
+    fastFormatFailed: reason => `\`bun fmt\` could not format the bunfig.toml settings: ${reason}`,
     doctorHeading: 'Project status',
+    doctorFastHeading: 'Fast lint mode',
+    doctorScriptDiffers: command => `differs from \`${command}\``,
+    doctorConflict: conflict => `Conflict: ${conflict}`,
     doctorOk: 'OK',
     doctorMissing: 'missing',
     guideSymlink: path => `${path} is a symlink; replace it with a regular file or directory so guides are not written outside the project.`,
@@ -125,6 +165,7 @@ Commands:
 
 Options:
   --yes, -y        Accept defaults, overwrite existing files
+  --fast           init: set up the fast lint mode (bun lint, ast-grep, bun fmt)
   --lang <list>    Languages for the rules block, comma-separated (default: detected)
   --locale <ko|en> Force CLI locale
   --help, -h       Show this message
@@ -165,7 +206,27 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     bunLintPlugNPlay: 'Yarn Plug\'n\'Play는 node_modules를 만들지 않아 node_modules/@pleaseai/bun-lint-config에서 bunfig.toml을 만들지 못했습니다. .yarnrc.yml에 `nodeLinker: node-modules`를 설정하고 yarn install 후 init을 다시 실행하세요.',
     bunLintExistingSection: 'bunfig.toml의 @pleaseai/bun-lint-config 블록 밖에 이미 lint 설정이 있어 파일을 그대로 두었습니다. [lint] 테이블과 lint.* 키를 지운 뒤 init을 다시 실행하세요.',
     bunLintNextToEslint: '이 프로젝트는 ESLint도 사용합니다. eslint.config.* 파일이 있으면 `bun lint`는 그 설정을 읽고 그 위에 bunfig.toml의 [lint] 키를 적용하므로, 둘 중 하나만 사용하세요.',
+    selectSetup: '린트와 포맷 구성을 선택하세요',
+    setupEslint: 'ESLint (@pleaseai/eslint-config)',
+    setupFast: '빠른 린트 모드 (ESLint 없이 bun lint, ast-grep, bun fmt)',
+    leaveFastMode: '이 프로젝트는 빠른 린트 모드를 사용합니다. ESLint로 바꾸려면 bunfig.toml의 @pleaseai/bun-lint-config 블록과 package.json의 린트·포맷 스크립트를 지운 뒤 init을 다시 실행하세요.',
+    fastStopped: '아직 빠른 린트 모드를 설정할 수 없습니다. 아무것도 설치하거나 바꾸지 않았습니다. 먼저 다음을 해결하세요:',
+    fastNoPackageJson: 'package.json이 없습니다. 이 모드는 package.json에 패키지와 스크립트를 추가합니다.',
+    fastPlugNPlay: 'Yarn Plug\'n\'Play는 node_modules를 만들지 않아 이 모드의 설정과 규칙을 읽을 수 없습니다. .yarnrc.yml에 `nodeLinker: node-modules`를 설정하고 yarn install을 실행하세요.',
+    fastBunMissing: minimum => `PATH에 \`bun\`이 없습니다. Bun ${minimum} 이상을 설치하세요.`,
+    fastBunBroken: minimum => `패키지 스크립트가 실행하는 \`bun\`이 시작되지 않습니다. node_modules의 \`bun\` 패키지라면 postinstall 스크립트를 실행하거나 패키지를 제거하세요. 그 외에는 Bun ${minimum} 이상을 다시 설치하세요.`,
+    fastBunOld: (version, minimum) => `Bun ${version}은(는) 너무 오래된 버전이라 \`bun lint\`를 부르는 \`lint\` 스크립트를 끝없이 반복 실행합니다. Bun ${minimum} 이상을 설치하세요. 프로젝트 의존성에 \`bun\` 패키지가 있으면 \`PATH\`보다 먼저 쓰입니다.`,
+    fastLintConflict: path => `${path}: \`bun lint\`가 이 설정도 읽습니다. 지우세요.`,
+    fastFormatConflict: path => `${path}: \`bun fmt\`가 이 설정도 읽습니다. 지우세요.`,
+    fastOwnLintSettings: 'bunfig.toml에 직접 추가한 lint 설정이 있습니다. [lint] 테이블과 lint.* 키를 지우세요. 설정이 끝나면 관리 블록 뒤에 [[lint.overrides]] 테이블로 원하는 규칙을 추가하세요.',
+    fastOutdatedConfig: '설치된 @pleaseai/bun-lint-config에 lint-fmt.toml이나 fmt.toml이 없습니다. 최신 버전으로 올리세요.',
+    fastFilesMissing: '패키지는 설치했지만 @pleaseai/bun-lint-config에 lint-fmt.toml이나 fmt.toml이 없어 설정을 쓰지 않았습니다. 최신 버전으로 올린 뒤 init을 다시 실행하세요.',
+    fastBunAfterInstall: problem => `패키지는 설치했지만 설정을 쓰지 않았습니다. ${problem}`,
+    fastFormatFailed: reason => `\`bun fmt\`가 bunfig.toml 설정을 포맷하지 못했습니다: ${reason}`,
     doctorHeading: '프로젝트 상태',
+    doctorFastHeading: '빠른 린트 모드',
+    doctorScriptDiffers: command => `\`${command}\`와 다름`,
+    doctorConflict: conflict => `충돌: ${conflict}`,
     doctorOk: '정상',
     doctorMissing: '없음',
     guideSymlink: path => `${path}이(가) 심볼릭 링크입니다. 가이드가 프로젝트 밖에 쓰이지 않도록 일반 파일이나 디렉터리로 바꾸세요.`,
@@ -204,6 +265,7 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
 
 옵션:
   --yes, -y        기본값 수락, 기존 파일 덮어쓰기
+  --fast           init: 빠른 린트 모드 설정 (bun lint, ast-grep, bun fmt)
   --lang <list>    룰 블록에 넣을 언어, 쉼표로 구분 (기본: 자동 감지)
   --locale <ko|en> CLI 로케일 강제 지정
   --help, -h       이 메시지 표시

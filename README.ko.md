@@ -88,6 +88,14 @@ bunx @pleaseai/code-style init   # bun-lint-config 선택
 
 `init`은 `bun lint`(Bun 1.5.0 이상)용으로 패키지의 `lint.toml`을 `bunfig.toml`에 씁니다. 포함 범위와 직접 복사하는 방법은 [bun lint Config 가이드](https://code-style.pages.dev/ko/bun-lint-config)를 참고하세요.
 
+## 빠른 린트 모드
+
+```sh
+bunx @pleaseai/code-style init --fast
+```
+
+ESLint와 Prettier 대신 `bun lint`, ast-grep, `bun fmt`를 설정합니다. Bun 1.5.0 이상이 필요하고, 훨씬 빠르지만 검사하는 규칙은 적습니다. 자세한 내용은 [빠른 린트 모드 가이드](https://code-style.pages.dev/ko/fast-lint-mode)를 참고하세요.
+
 ## 개발
 
 로컬에서 저장소를 설정하고 빌드·린트하는 방법은 [CONTRIBUTING.md의 Getting started](./CONTRIBUTING.md#getting-started)(영문)를 따르세요.

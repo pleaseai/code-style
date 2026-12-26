@@ -1,7 +1,6 @@
-import type { PackageJson } from './fs-utils.js'
 import { resolve } from 'node:path'
 import { TOOLS } from './appliers.js'
-import { isJsonObject, isPackageInstalled, readFileOrNull } from './fs-utils.js'
+import { isPackageInstalled, readFileOrNull, readPackageJsonOrNull } from './fs-utils.js'
 
 const ESLINT_CONFIG_NAMES = ['ts', 'mts', 'cts', 'js', 'mjs', 'cjs'].map(ext => `eslint.config.${ext}`)
 const ANTISLOP_OPT_OUT = /\bantislop\s*:\s*false\b/
@@ -21,20 +20,6 @@ const PLUGIN_OPT_OUT = new Map<string, RegExp>([
 
 function isPluginOptedOut(config: string, name: string): boolean {
   return PLUGIN_OPT_OUT.get(name)?.test(config) ?? false
-}
-
-function readPackageJsonOrNull(cwd: string): PackageJson | null {
-  const raw = readFileOrNull(resolve(cwd, 'package.json'))
-  if (raw === null) {
-    return null
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    return isJsonObject(parsed) ? parsed as PackageJson : null
-  }
-  catch {
-    return null
-  }
 }
 
 export function antislopStatus(cwd: string): AntislopStatus {

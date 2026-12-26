@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import process from 'node:process'
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
@@ -72,9 +72,27 @@ export function readPackageJson(cwd: string = process.cwd()): PackageJson {
   return parsed as PackageJson
 }
 
+/** Like `readPackageJson`, with null for a missing or invalid file. */
+export function readPackageJsonOrNull(cwd: string): PackageJson | null {
+  const raw = readFileOrNull(resolve(cwd, 'package.json'))
+  if (raw === null) {
+    return null
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return isJsonObject(parsed) ? parsed as PackageJson : null
+  }
+  catch {
+    return null
+  }
+}
+
 export function writePackageJson(pkg: PackageJson, cwd: string = process.cwd()): void {
   const pkgPath = resolve(cwd, 'package.json')
-  writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`)
+  const current = readFileOrNull(pkgPath)
+  const indent = /^([ \t]+)"/m.exec(current ?? '')?.[1] ?? 2
+  const text = `${JSON.stringify(pkg, null, indent)}\n`
+  writeFileSync(pkgPath, matchEol(text, current))
 }
 
 export function isPackageInstalled(pkg: PackageJson, name: string): boolean {
@@ -104,6 +122,17 @@ export function readMarkerBlock(content: string): string | undefined {
   return content.slice(begin + MARKDOWN_MARKERS.begin.length, end)
 }
 
+/** Splits `text` around the marker block; undefined when it has none. */
+export function splitMarkerBlock(text: string, markers: Markers): { before: string, block: string, after: string } | undefined {
+  const begin = text.indexOf(markers.begin)
+  const end = text.indexOf(markers.end)
+  if (begin === -1 || end < begin) {
+    return undefined
+  }
+  const blockEnd = end + markers.end.length
+  return { before: text.slice(0, begin), block: text.slice(begin, blockEnd), after: text.slice(blockEnd) }
+}
+
 /**
  * Writes `body` into the marker block of AGENTS.md (or any other
  * marker-managed file), appending a block when there is none. The CLI owns
@@ -111,20 +140,61 @@ export function readMarkerBlock(content: string): string | undefined {
  * content and is preserved verbatim.
  */
 export function upsertMarkerBlock(existing: string | null, body: string, markers: Markers = MARKDOWN_MARKERS): string {
-  const block = buildMarkerBlock(body, markers)
+  return upsertBlock(existing, buildMarkerBlock(body, markers), markers)
+}
+
+/** Like `upsertMarkerBlock`, for a `block` that already includes its markers and has its final layout. */
+export function upsertBlock(existing: string | null, block: string, markers: Markers = MARKDOWN_MARKERS): string {
   if (existing === null) {
     return `${block}\n`
   }
 
-  const begin = existing.indexOf(markers.begin)
-  const end = existing.indexOf(markers.end)
-  if (begin !== -1 && end !== -1 && end > begin) {
-    const before = existing.slice(0, begin)
-    const after = existing.slice(end + markers.end.length)
-    return `${before}${block}${after}`
+  const parts = splitMarkerBlock(existing, markers)
+  if (parts !== undefined) {
+    return `${parts.before}${block}${parts.after}`
   }
   const sep = existing.endsWith('\n') ? '\n' : '\n\n'
   return `${existing}${sep}${block}\n`
+}
+
+/** Whether every line ends with CRLF, so new content can follow without mixing line endings. */
+function usesCrlf(text: string | null): text is string {
+  return text !== null && text.includes('\r\n') && !text.replaceAll('\r\n', '').includes('\n')
+}
+
+function toCrlf(text: string): string {
+  return text.replaceAll(/\r?\n/g, '\r\n')
+}
+
+/** `text` with CRLF line endings when `like` uses them throughout. */
+export function matchEol(text: string, like: string | null): string {
+  return usesCrlf(like) ? toCrlf(text) : text
+}
+
+/** Like `upsertBlock`, keeping CRLF line endings in a file that uses them throughout. */
+export function upsertBlockKeepingEol(existing: string | null, block: string, markers: Markers = MARKDOWN_MARKERS): string {
+  return usesCrlf(existing)
+    ? toCrlf(upsertBlock(existing.replaceAll('\r\n', '\n'), block, markers))
+    : upsertBlock(existing, block, markers)
+}
+
+/**
+ * Whether two texts differ at most in line breaks, spacing, and the dash count of table delimiter rows, as after a
+ * formatter reflows Markdown.
+ */
+export function sameExceptWhitespace(a: string, b: string): boolean {
+  const collapse = (text: string): string => text
+    .replaceAll(/^[ \t]*\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t\r]*$/gm, row => row.replaceAll(/-+/g, '-'))
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+  return collapse(a) === collapse(b)
+}
+
+/** `dir` and every directory above it, nearest first. */
+export function selfAndAncestors(dir: string): string[] {
+  const current = resolve(dir)
+  const parent = dirname(current)
+  return parent === current ? [current] : [current, ...selfAndAncestors(parent)]
 }
 
 export function readFileOrNull(path: string): string | null {

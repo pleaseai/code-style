@@ -18,6 +18,7 @@ pubspec, Cargo 전용)에서는 `init`이 AGENTS.md 블록과 가이드만 제�
 ```bash
 bunx @pleaseai/code-style         # `init`과 동일
 bunx @pleaseai/code-style init    # 대화형 설정
+bunx @pleaseai/code-style init --fast  # ESLint 대신 빠른 린트 모드 설정
 bunx @pleaseai/code-style update  # AGENTS.md 규칙 블록과 가이드 다시 적용
 bunx @pleaseai/code-style doctor  # 현재 프로젝트 상태 확인
 bunx @pleaseai/code-style check   # 파일 이름과 테스트 경로 검사 (ADR-0022)
@@ -30,10 +31,12 @@ bunx @pleaseai/code-style check   # 파일 이름과 테스트 경로 검사 (AD
 `init` 명령은 다음을 수행합니다:
 
 1. 패키지 매니저를 자동 감지합니다 (lockfile 기준으로 bun → pnpm → yarn → npm).
-2. PleaseAI 코드 스타일 도구 목록을 체크박스 UI로 표시합니다. 이미 설치된
+2. `package.json`이 있는 프로젝트에서는 ESLint와 [빠른 린트 모드](#빠른-린트-모드) 가운데
+   무엇을 설정할지 묻습니다. 빠른 린트 모드는 설치할 도구가 정해져 있습니다.
+3. ESLint를 고르면 PleaseAI 코드 스타일 도구 목록을 체크박스 UI로 표시합니다. 이미 설치된
    항목은 `(installed)` / `(설치됨)`으로 표시됩니다.
-3. 선택한 패키지를 dev dependency로 설치합니다.
-4. 해당 설정 파일을 작성하거나 업데이트합니다.
+4. 패키지를 dev dependency로 설치합니다.
+5. 해당 설정 파일을 작성하거나 업데이트합니다.
 
 ### 지원 도구
 
@@ -48,7 +51,30 @@ bunx @pleaseai/code-style check   # 파일 이름과 테스트 경로 검사 (AD
 
 `init --yes`는 **bun-lint-config**를 뺀 모든 도구를 적용합니다. `bun lint`는
 ESLint에 더하는 도구가 아니라 ESLint를 대신하는 도구이므로, 대화형 `init`에서
-직접 선택해야 합니다. `bun lint`는 Bun 1.5.0 이상이 필요합니다.
+직접 선택해야 합니다. `bun lint`는 Bun 1.5.0 이상이 필요합니다. 이미
+[빠른 린트 모드](#빠른-린트-모드)를 쓰는 프로젝트에서 `init --yes`는
+bun-lint-config를 포함해 모드를 갱신하며, ESLint·Prettier 도구는 설치하지 않습니다.
+
+## 빠른 린트 모드
+
+`init --fast`는 ESLint와 Prettier 없이 `bun lint`와 `ast-grep scan`으로 린트하고
+`bun fmt`로 포맷하도록 설정합니다. 훨씬 빠르지만 검사하는 규칙은 적습니다.
+**editorconfig**, **agents-md**, **ast-grep**, **bun-lint-config** 도구를 설치하고, 린트와
+포맷 설정을 `bunfig.toml`의 관리 블록에 쓰고, `package.json`에 `lint`, `lint:fix`,
+`format`, `format:check` 스크립트를 추가합니다.
+
+- Bun 1.5.0 이상이 필요합니다. 더 오래된 Bun에서는 `lint` 스크립트가 자기 자신을 끝없이
+  다시 부르므로, 팀과 CI의 버전을 고정하세요.
+- Bun이 없거나 오래됐을 때, 프로젝트, 상위 디렉터리, 또는 git과 이 모드가 무시하지 않는 하위
+  디렉터리에 ESLint·Prettier·Oxlint·Oxfmt 설정이 있을 때, `bunfig.toml`에 직접 넣은 lint
+  설정이 있을 때, `package.json`이 없거나
+  Yarn Plug'n'Play를 쓸 때는 아무것도 바꾸지 않고 멈춥니다.
+- 직접 쓴 `[fmt]` 테이블과 블록 뒤의 `[[lint.overrides]]` 테이블은 그대로 둡니다.
+- 나중에 `init`이나 `update`를 실행해도 이 모드가 유지되고, `doctor`가 구성 요소를 하나씩
+  확인합니다.
+
+CI 설정, ESLint에서 옮기는 방법, 빠지는 규칙, 측정한 시간은
+[빠른 린트 모드 가이드](https://code-style.pages.dev/ko/fast-lint-mode)를 참고하세요.
 
 ## ast-grep 규칙
 
@@ -257,13 +283,14 @@ antislop을 켭니다. `init`이 두 플러그인을 설치하며, 기존 프로
 
 ## 옵션
 
-| 플래그              | 설명                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `--yes`, `-y`       | 기본값(opt-in인 bun-lint-config를 뺀 모든 도구)을 수락하고 기존 파일을 확인 없이 덮어씀                             |
-| `--lang <list>`     | AGENTS.md 룰 블록에 넣을 언어, 쉼표로 구분 (`init`/`doctor`: 자동 감지, `update`: 블록에 이미 있는 언어, 아래 참고) |
-| `--locale <ko\|en>` | CLI 언어 강제 지정 (기본값은 `$LANG`)                                                                               |
-| `--help`, `-h`      | 도움말 출력                                                                                                         |
-| `--version`, `-v`   | 버전 출력                                                                                                           |
+| 플래그              | 설명                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--yes`, `-y`       | 기본값(opt-in인 bun-lint-config를 뺀 모든 도구, 빠른 린트 모드 프로젝트는 그 모드 유지)을 수락하고 기존 파일을 확인 없이 덮어씀 |
+| `--fast`            | `init` 전용: 묻지 않고 [빠른 린트 모드](#빠른-린트-모드)를 설정                                                                 |
+| `--lang <list>`     | AGENTS.md 룰 블록에 넣을 언어, 쉼표로 구분 (`init`/`doctor`: 자동 감지, `update`: 블록에 이미 있는 언어, 아래 참고)             |
+| `--locale <ko\|en>` | CLI 언어 강제 지정 (기본값은 `$LANG`)                                                                                           |
+| `--help`, `-h`      | 도움말 출력                                                                                                                     |
+| `--version`, `-v`   | 버전 출력                                                                                                                       |
 
 ## 언어
 

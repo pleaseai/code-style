@@ -1,0 +1,192 @@
+---
+title: "Fast Lint Mode"
+description: "Lint with bun lint and ast-grep and format with bun fmt, without ESLint or Prettier."
+sidebar:
+  order: 7
+---
+
+The fast lint mode replaces ESLint and Prettier with three native tools: [`bun lint`](https://bun.com/docs/lint) and [ast-grep](https://ast-grep.github.io/) check the code, and [`bun fmt`](https://bun.com/docs/fmt) formats it. In [our measurements](#speed), a run takes well under a second where ESLint takes 8 to 24, but the mode checks fewer rules and changes the code style. [ESLint](/en/eslint-config) stays the default setup.
+
+Use it when lint time matters more than full coverage and the project is JavaScript or TypeScript. Keep ESLint when you need a rule from [What the mode drops](#what-the-mode-drops), or when the project has Vue, Svelte, or Astro files to lint.
+
+## Setup
+
+The mode needs Bun 1.5.0 or later on `PATH` and a `package.json`. Your package manager can still be pnpm, npm, or Yarn, but not Yarn Plug'n'Play, which has no `node_modules` directory.
+
+<CodeGroup titles={["bun", "pnpm", "npm"]}>
+
+```bash
+bunx @pleaseai/code-style init --fast
+```
+
+```bash
+pnpm dlx @pleaseai/code-style init --fast
+```
+
+```bash
+npx @pleaseai/code-style init --fast
+```
+
+</CodeGroup>
+
+Without `--fast`, the interactive `init` asks which setup you want. To set the mode up without questions, run `init --fast --yes`. `--yes` without `--fast` keeps the setup the project already has, which is ESLint for a new project.
+
+`init --fast` installs the packages and writes:
+
+| File            | Content                                                                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bunfig.toml`   | a managed block with the `[lint]` rules, and the `[fmt]` settings unless the project, or for a workspace package the root `bunfig.toml`, already has a `[fmt]` table |
+| `sgconfig.yml`  | the [ast-grep rules](/en/ast-grep-config)                                                                                                                            |
+| `package.json`  | the four scripts below. `init` asks before it replaces a script that differs                                                                                         |
+| `.editorconfig` | the [shared editor settings](/en/editorconfig)                                                                                                                       |
+| `AGENTS.md`     | the [rules block](/en/cli#the-agentsmd-rules-block), which names these tools instead of ESLint                                                                       |
+
+Then format and fix the project once:
+
+```bash
+bun run format
+bun run lint:fix
+bun run format
+```
+
+With Bun as the package manager, `ast-grep` prints a warning on every run until its postinstall script is allowed: `bun pm trust @ast-grep/cli`.
+
+## Scripts
+
+```json title="package.json"
+{
+  "scripts": {
+    "lint": "bun lint --no-script && ast-grep scan",
+    "lint:fix": "bun lint --no-script --fix",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --no-script --check"
+  }
+}
+```
+
+`--no-script` runs Bun's own command instead of a script with the same name. The ast-grep rules are warnings, so `lint` fails only on `bun lint` errors. To make them fail too, use `ast-grep scan --error`.
+
+## Pin Bun for the team and CI
+
+<Aside type="caution" title="Bun older than 1.5.0 never finishes">
+
+An older Bun has no `bun lint`. It runs the `lint` script instead, which calls itself without end. `init --fast` refuses to run on such a version, but it cannot stop a teammate who has an older Bun.
+
+</Aside>
+
+Pin the version in the repository, for example with [mise](https://mise.jdx.dev/):
+
+```toml title="mise.toml"
+[tools]
+bun = "1.5.0"
+```
+
+A `bun` package among the project's dependencies takes precedence over that version in package scripts, so it has to be 1.5.0 or later too.
+
+In CI, set the version and run the two checks. If you use another package manager, set it up as well and replace the `bun install` step with its own install command, such as `npm ci`:
+
+```yaml title=".github/workflows/lint.yml"
+name: Lint
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run format:check
+```
+
+`please-style doctor` reports the installed Bun version, each part of the mode, and any config that conflicts with it.
+
+## Move from ESLint
+
+`init --fast` stops, without changing anything, while the project, a directory above it, or a directory inside it has an ESLint, Prettier, Oxlint, or Oxfmt config. Directories that git or the mode ignores, such as `node_modules` and `dist`, do not count. `bun lint` and `bun fmt` read the other files too, so the result would be a mix of both setups. The message lists each file.
+
+1. Commit or stash your work, so the format change stays separate.
+2. Delete the listed config files, the `eslintConfig` and `prettier` keys in `package.json`, and the `prettier` key in `package.yaml`.
+3. Remove the packages, for example `bun remove eslint prettier @pleaseai/eslint-config @pleaseai/prettier-config`, and the ESLint plugins you installed.
+4. Run `init --fast`, then format and fix as in [Setup](#setup).
+5. Check the disable comments. `bun lint` reads `eslint-disable`, but some rules have another name: `antfu/no-top-level-await` is now `n/no-top-level-await`. ast-grep uses `// ast-grep-ignore`.
+
+Expect a large first format change: `bun fmt` follows Prettier, so it writes `} else {` on one line, puts `;` between type members, and wraps lines at 120 characters. Before the first `lint:fix`, read [the note on methods that use `super`](https://github.com/pleaseai/code-style/tree/main/packages/bun-lint-config#formatting-with-bun-fmt).
+
+## Change a rule
+
+Do not edit inside the managed block, because `init` rewrites it. Add an override after it:
+
+```toml title="bunfig.toml"
+# <<< @pleaseai/bun-lint-config
+
+[[lint.overrides]]
+files = [ "**/*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"unicorn/error-message" = "off"
+```
+
+To use your own format settings, write a `[fmt]` table above the block and run `init --fast` again. `init` then leaves formatting to your table. In a workspace package, a `[fmt]` table in the root `bunfig.toml` is kept too, while the `[lint]` settings written in the package replace the root's there. To change the shared settings for some files only, add `[[fmt.overrides]]` tables after the block; the block keeps its `[fmt]` settings.
+
+After you upgrade `@pleaseai/bun-lint-config`, run `init` again to refresh the block. It keeps the mode, also without `--fast`.
+
+## Turn on the `quality` rules
+
+The [`quality` rules](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/quality) reject types that carry little information and a few wasteful array and object patterns. They are off by default. Add their directory to turn them on:
+
+```yaml title="sgconfig.yml"
+ruleDirs:
+  - node_modules/@pleaseai/ast-grep-config/rules
+  - node_modules/@pleaseai/ast-grep-config/quality
+```
+
+Use the same prefix as the `rules` entry that `init` wrote, for example `../../node_modules/...` in a workspace package.
+
+## What the mode covers
+
+Of the 359 rules that `@pleaseai/eslint-config` turns on for JavaScript and TypeScript by default:
+
+| Covered by                                      | Rules |
+| ----------------------------------------------- | ----- |
+| `bun lint`, the same rule                       | 153   |
+| `bun lint`, a native rule that does the same    | 23    |
+| Layout rules (`style/*`), replaced by `bun fmt` | 54    |
+| Nothing                                         | 129   |
+
+The ast-grep rules come on top. ESLint does not have them. The opt-in `quality` rules replace the 12 rules of the ESLint config's `quality` option and find 109 of the 151 cases in their upstream tests.
+
+| Files            | Lint                    | Format |
+| ---------------- | ----------------------- | ------ |
+| JS, TS, JSX, TSX | `bun lint` and ast-grep | yes    |
+| JSON, YAML, TOML | no                      | yes    |
+| Markdown, MDX    | no                      | yes    |
+| Vue, Svelte      | no                      | yes    |
+| Astro            | no                      | no     |
+
+## What the mode drops
+
+- `regexp/*` (60 rules), `sonarjs/*` (19), and `jsdoc/*` (17)
+- most of the rules from `slop`, `antfu`, `e18e`, `perfectionist`, `eslint-comments`, and `node`
+- every check on JSON, YAML, TOML, and Markdown, such as duplicate keys and broken links
+- the fixes and editor messages of those rules
+
+[The tracking document](https://github.com/pleaseai/code-style/blob/main/docs/research/eslint-replacement.md) lists each gap and its state.
+
+## Speed
+
+Times on GitHub-hosted Linux runners with 4 CPUs. Each range covers three runners.
+
+| Command               | This repository (304 files) | [VueUse](https://github.com/vueuse/vueuse) (1192 files) |
+| --------------------- | --------------------------- | ------------------------------------------------------- |
+| `eslint --no-cache .` | 8.5 – 12.7 s                | 15.6 – 23.9 s                                           |
+| `bun lint`            | 0.02 s                      | 0.03 – 0.05 s                                           |
+| `ast-grep scan`       | 0.07 – 0.10 s               | 0.13 – 0.24 s                                           |
+| `bun fmt --check`     | 0.02 – 0.04 s               | 0.04 – 0.07 s                                           |
+
+ESLint does more work in that time: it runs more rules, and it also lints Markdown, JSON, YAML, and Vue files. On the JavaScript and TypeScript files alone, it took 4.4 – 7.1 s and 9.3 – 15.1 s. [The tracking document](https://github.com/pleaseai/code-style/blob/main/docs/research/eslint-replacement.md#speed) has the full results and how they were measured.

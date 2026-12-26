@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
@@ -135,6 +135,15 @@ describe('package.json I/O', () => {
     const reread = readPackageJson(dir)
     expect(reread.name).toBe('demo')
     expect(reread.prettier).toBe('@pleaseai/prettier-config')
+  })
+
+  test.each([
+    ['4 spaces', '{\n    "name": "demo"\n}\n'],
+    ['tabs and CRLF', '{\r\n\t"name": "demo"\r\n}\r\n'],
+  ])('keeps the indentation and line endings of a file with %s', (_name, content) => {
+    writeFileSync(join(dir, 'package.json'), content)
+    writePackageJson(readPackageJson(dir), dir)
+    expect(readFileSync(join(dir, 'package.json'), 'utf-8')).toBe(content)
   })
 
   test.each(['null', '[]', '"demo"'])('rejects a package.json whose content is %s', (content) => {

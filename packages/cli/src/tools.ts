@@ -18,6 +18,8 @@ export interface ToolContext {
   /** Tools chosen in this run; unset when the caller has no selection (the code-organization pointer is then kept). */
   selectedToolIds?: ToolId[]
   languages?: Language[]
+  /** Whether this run sets up the fast lint mode; unset when the caller does not know, then `bunfig.toml` decides. */
+  fast?: boolean
 }
 
 export interface ToolApplyResult {
@@ -27,6 +29,16 @@ export interface ToolApplyResult {
   updated: string[]
   /** Files skipped because the user declined overwrite. */
   skipped: string[]
+}
+
+export function mergeResults(results: ToolApplyResult[]): ToolApplyResult {
+  const merged: ToolApplyResult = { created: [], updated: [], skipped: [] }
+  for (const r of results) {
+    merged.created.push(...r.created)
+    merged.updated.push(...r.updated)
+    merged.skipped.push(...r.skipped)
+  }
+  return merged
 }
 
 export interface Tool {

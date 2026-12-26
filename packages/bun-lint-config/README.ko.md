@@ -117,8 +117,8 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 ```
 
 테이블은 `bunfig.toml`의 맨 끝에 두세요. 테이블 뒤에 오는 키는 마지막 테이블에
-속하게 됩니다. 업그레이드한 뒤에는 전에 복사한 테이블을 지우고 파일을 다시
-복사하거나, `please-style init`이 블록을 관리하게 하세요.
+속하게 됩니다. 업그레이드한 뒤에는 전에 복사한 테이블을 먼저 지우세요.
+그런 다음 파일을 다시 복사하거나, `please-style init`을 실행해 블록을 관리하게 하세요.
 
 `bun --config=node_modules/@pleaseai/bun-lint-config/lint.toml lint`는 같은 방법이
 아닙니다. `--config`는 `bunfig.toml`에 더하는 것이 아니라 `bunfig.toml`을
@@ -127,11 +127,23 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 ### `bun lint` 실행
 
 - `package.json`에 `lint` 스크립트가 있으면 `bun lint`가 그 스크립트를 실행합니다.
-  `bun lint --no-script`로 실행하거나 스크립트를 `bun lint`로 바꾸세요.
+  `bun lint --no-script`로 실행하세요. 실행하는 사람이 모두 Bun 1.5.0 이상을 쓴다면
+  스크립트를 `bun lint`로 바꿔도 됩니다. 더 오래된 Bun에서는 이 스크립트가 자기 자신을
+  끝없이 다시 부릅니다.
 - `eslint.config.*` 파일과 함께 쓰지 마세요. ESLint 설정이 있으면 `bun lint`는 그
   설정을 읽고 그 위에 `[lint]` 키를 적용하므로, 둘 중 하나만 사용하세요.
 
 ## `bun fmt`로 포맷하기
+
+`please-style init --fast`는 두 파일을 ast-grep 규칙, `package.json` 스크립트와 함께
+설정하고, 다시 실행하면 갱신합니다.
+
+```bash
+bunx @pleaseai/code-style init --fast
+```
+
+이 구성은 [빠른 린트 모드 가이드](https://code-style.pages.dev/ko/fast-lint-mode)에서
+설명합니다. 아래에서는 파일을 직접 복사하는 방법과 각 설정의 동작을 설명합니다.
 
 먼저 기존 설정을 정리합니다.
 
@@ -189,8 +201,8 @@ bun fmt --no-script
 `--no-script`를 붙이면 `package.json`에 `lint`나 `fmt` 스크립트가 있어도 Bun의 명령이
 실행됩니다.
 
-`please-style init`과 `doctor`는 아직 이 두 파일을 관리하지 않습니다. `init`은 직접 넣은
-`[lint]` 테이블이 있는 `bunfig.toml`을 그대로 두고, `doctor`는 블록이 없다고 표시합니다.
+`init`과 `doctor`는 직접 복사한 테이블을 알아보지 못합니다. `init --fast`는 그 테이블을
+먼저 지우라고 안내하고, `doctor`는 관리 블록이 없다고 표시합니다.
 
 ### 스타일
 

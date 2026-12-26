@@ -1,7 +1,9 @@
 import type { Language } from './languages.js'
+import { Buffer } from 'node:buffer'
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { matchEol, sameExceptWhitespace } from './fs-utils.js'
 import { t } from './i18n.js'
 import { GUIDES_DIR, LANGUAGES } from './languages.js'
 
@@ -36,7 +38,8 @@ export function assertGuidesWritable(cwd: string, languages: Language[]): void {
   }
 }
 
-export function syncGuides(cwd: string, languages: Language[]): GuidesResult {
+/** `keepReflowed` leaves a guide that differs only in whitespace, so what `bun fmt` wrapped stays wrapped. */
+export function syncGuides(cwd: string, languages: Language[], keepReflowed = false): GuidesResult {
   const result: GuidesResult = { created: [], updated: [] }
   assertGuidesWritable(cwd, languages)
   const names = guideNames(languages)
@@ -52,9 +55,13 @@ export function syncGuides(cwd: string, languages: Language[]): GuidesResult {
       writeFileSync(target, source)
       result.created.push(label)
     }
-    else if (!readFileSync(target).equals(source)) {
-      writeFileSync(target, source)
-      result.updated.push(label)
+    else {
+      const current = readFileSync(target)
+      const wanted = Buffer.from(matchEol(source.toString(), current.toString()))
+      if (!current.equals(wanted) && !(keepReflowed && sameExceptWhitespace(current.toString(), source.toString()))) {
+        writeFileSync(target, wanted)
+        result.updated.push(label)
+      }
     }
   }
 
