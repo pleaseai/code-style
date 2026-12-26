@@ -10,6 +10,7 @@ import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
 import { hasBunLintBlock, hasFormatSettings, usesFastMode } from './bunfig.js'
 import {
+  assertFastModeBun,
   assertFastModeFiles,
   assertFastModePossible,
   bunStatus,
@@ -220,6 +221,7 @@ export async function runInit(opts: CommandOptions): Promise<void> {
   }
   if (fast) {
     assertFastModeFiles(opts.cwd)
+    assertFastModeBun(opts.cwd)
   }
 
   // 2. Apply each tool's side-effects.

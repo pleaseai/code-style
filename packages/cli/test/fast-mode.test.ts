@@ -52,9 +52,10 @@ function installPackages(): void {
   }
 }
 
-/** Puts a `bun` that only answers `--version` before the real one. */
-function stubBun(version: string): void {
-  writeFileSync(join(bin, 'bun'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
+/** Puts a `bun` that only answers `--version` into `into`, by default before the real one on `PATH`. */
+function stubBun(version: string, into = bin): void {
+  mkdirSync(into, { recursive: true })
+  writeFileSync(join(into, 'bun'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
 }
 
 function run(args: string[], options: { cwd?: string, path?: string, bunArgs?: string[] } = {}) {
@@ -382,6 +383,18 @@ describe('init --fast stops before any change', () => {
     expectStop('Upgrade it to the latest version')
   })
 
+  test('writes no settings when the install brings an older Bun', () => {
+    const projectBin = join(dir, 'node_modules/.bin')
+    stubBun('1.4.4', join(root, 'old'))
+    writeFileSync(join(bin, 'pnpm'), `#!/bin/sh\nmkdir -p "${projectBin}"\ncp "${join(root, 'old/bun')}" "${projectBin}"\n`, { mode: 0o755 })
+    const before = snapshot(dir)
+    const res = run(['init', '--fast', '--yes'])
+    expect(res.stderr).toContain('no settings were written')
+    expect(res.stderr).toContain('Bun 1.4.4 is too old')
+    expect(res.status).toBe(1)
+    expect(snapshot(dir)).toEqual(before)
+  })
+
   test('writes no settings when the install brings such a version', () => {
     rmSync(join(dir, 'node_modules/@pleaseai/bun-lint-config'), { recursive: true })
     const before = snapshot()
@@ -456,6 +469,18 @@ describe.skipIf(!hasBunFmt)('update and doctor in a fast mode project', () => {
     expect(report).toContain('package.json#scripts.lint: differs from')
     expect(report).toContain('package.json#scripts.format: missing')
     expect(report).toContain('@pleaseai/bun-lint-config (bunfig.toml [lint]): missing')
+  })
+
+  test('init and doctor check the Bun of the dependencies, which package scripts run first', () => {
+    setUp()
+    stubBun('1.5.0')
+    stubBun('1.4.4', join(dir, 'node_modules/.bin'))
+    const before = snapshot()
+    const res = run(['init', '--fast', '--yes'])
+    expect(res.stderr).toContain('Bun 1.4.4 is too old')
+    expect(res.status).toBe(1)
+    expect(snapshot()).toEqual(before)
+    expect(problems().join('\n')).toContain('Bun 1.4.4 is too old')
   })
 
   test('doctor finishes with an old Bun and without one', () => {

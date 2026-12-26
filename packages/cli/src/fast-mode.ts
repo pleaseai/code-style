@@ -3,7 +3,8 @@ import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, relative, resolve } from 'node:path'
+import { delimiter, join, relative, resolve } from 'node:path'
+import process from 'node:process'
 import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
 import {
   BUN_LINT_PACKAGE,
@@ -97,9 +98,17 @@ export function fastModeConflicts(cwd: string): string[] {
   return conflicts
 }
 
-/** The version of the `bun` on `PATH`, or undefined when there is none. */
+/** The environment of a package script, where a `bun` among the dependencies comes before the one on `PATH`. */
+function scriptEnv(cwd: string): NodeJS.ProcessEnv {
+  // Windows ignores the case of the name and usually spells it `Path`.
+  const key = Object.keys(process.env).find(name => process.platform === 'win32' && name.toUpperCase() === 'PATH') ?? 'PATH'
+  const bins = selfAndAncestors(cwd).map(dir => join(dir, 'node_modules', '.bin'))
+  return { ...process.env, [key]: [...bins, process.env[key]].filter(Boolean).join(delimiter) }
+}
+
+/** The version of the `bun` that package scripts run, or undefined when there is none. */
 function bunVersion(cwd: string): string | undefined {
-  const res = spawnSync('bun', ['--version'], { cwd, encoding: 'utf-8' })
+  const res = spawnSync('bun', ['--version'], { cwd, env: scriptEnv(cwd), encoding: 'utf-8' })
   return res.status === 0 ? res.stdout.trim() : undefined
 }
 
@@ -146,12 +155,20 @@ export function assertFastModeFiles(cwd: string): void {
   }
 }
 
+/** Throws when the install brought a `bun` that the scripts of the mode cannot run on. */
+export function assertFastModeBun(cwd: string): void {
+  const bun = bunStatus(cwd)
+  if (!bun.ok) {
+    throw new Error(t('fastBunAfterInstall')(bun.problem))
+  }
+}
+
 /**
  * The `bun` the project selects. A version manager's shim picks one by directory, so running `bun` in a temporary
  * directory could start another version.
  */
 function projectBun(cwd: string): string {
-  const res = spawnSync('bun', ['-e', 'process.stdout.write(process.execPath)'], { cwd, encoding: 'utf-8' })
+  const res = spawnSync('bun', ['-e', 'process.stdout.write(process.execPath)'], { cwd, env: scriptEnv(cwd), encoding: 'utf-8' })
   return res.status === 0 && existsSync(res.stdout) ? res.stdout : 'bun'
 }
 

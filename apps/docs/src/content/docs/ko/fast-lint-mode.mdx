@@ -81,6 +81,8 @@ bun run format
 bun = "1.5.0"
 ```
 
+프로젝트 의존성에 `bun` 패키지가 있으면 패키지 스크립트에서는 그 버전이 먼저 쓰이므로, 이 패키지도 1.5.0 이상이어야 합니다.
+
 CI에서는 버전을 지정하고 두 가지 검사를 실행합니다.
 
 ```yaml title=".github/workflows/lint.yml"
