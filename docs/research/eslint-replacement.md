@@ -95,6 +95,8 @@ Measured on 2026-12-26 in [GitHub Actions](https://github.com/pleaseai/code-styl
   hyperfine -i -N -w 3 -r 30 'bun lint --no-script' 'node_modules/.bin/ast-grep scan' 'bun fmt --no-script --check'
   ```
 
+- **Versions:** Bun 1.5.0, ESLint 10.12.0, ast-grep 0.51.4, Node.js 24.20.0, hyperfine 1.19.0. ast-grep is the version that `init --fast` installed, not the older one in this repository's lockfile.
+- **Revision:** this repository at `927b637`, a commit of [#134](https://github.com/pleaseai/code-style/pull/134). The [script that prepared the copies and ran the commands](https://github.com/pleaseai/code-style/blob/dc900a4b19762b356343d15a395fedc56363036b/bench/run.sh) is in a temporary commit on top of it, which is not part of `main`.
 - **Files:** ESLint linted 304 files here (93 JS/TS) and 1192 in VueUse (651 JS/TS). `bun lint` linted 92 and 650; the difference is the ESLint config file, which the fast mode copies do not have.
 - **Setup:** the fast mode copies use the files `init --fast` writes, from packed packages, and were formatted with `bun fmt` first. Files that this repository's ESLint config ignores were left out of its copy. VueUse is commit `84d6a53b`, without `patches`, `playgrounds`, `skills`, and the SVG files, with `pleaseai({ vue: true })`.
 - **Not like for like:** ESLint runs the rules that have no replacement and lints Markdown, JSON, YAML, and Vue. This repository's config also turns on `quality` and `strict`; `ast-grep scan` ran without the `quality` rules.
