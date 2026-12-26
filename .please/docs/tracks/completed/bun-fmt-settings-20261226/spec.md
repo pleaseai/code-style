@@ -6,7 +6,7 @@
 
 The fast lint mode in [#127](https://github.com/pleaseai/code-style/issues/127) checks code with `bun lint` and ast-grep and loads no ESLint config, so nothing in it formats code yet. This track defines the shared `bun fmt` settings for that mode and a lint rule set that does not fight the formatter. It is step 2 of #127.
 
-Today, a project that formats with `bun fmt` and lints with the published `bun lint` settings can get stuck: the linter reports layout that the formatter just produced, and the lint fix and the formatter keep undoing each other. After this track, a project can copy matching format and lint settings and run both without that loop.
+Today, a project that formats with `bun fmt` and lints with the published `bun lint` settings can get stuck: the linter reports layout that the formatter just produced, and the lint fix and the formatter keep undoing each other. After this track, a project can copy matching format and lint settings and run both without that loop, except when the first statement after the imports starts with `;` (`import/newline-after-import`). The package README shows how to write that code instead.
 
 The formatter follows Prettier's style. [#59](https://github.com/pleaseai/code-style/issues/59) rejected it as a replacement for the ESLint formatting rules, and that decision stands. Projects that choose the fast mode accept the Prettier style. #59 was measured on a pre-release build, so its findings are checked again on stable Bun 1.5.0.
 

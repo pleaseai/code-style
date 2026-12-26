@@ -138,7 +138,22 @@ First clean up the old settings:
 
 - Remove every `lint` and `fmt` option from `bunfig.toml`: the `lint.toml`
   tables, the block that `please-style init` wrote, a `[fmt]` table, and keys
-  such as `lint.rules.curly`. TOML does not allow the same table twice.
+  such as `lint.rules.curly`. TOML does not allow the same table twice. If you
+  added settings of your own, keep a copy, and put them back after you copy the
+  files and before you run `bun fmt`. Change `[fmt]` options in
+  the copied table, and add your `ignorePatterns` to the copied lists. Do not
+  bring back the [rules left out of `lint-fmt.toml`](#rules-left-out-of-lint-fmttoml).
+  Put other lint rules in a `[[lint.overrides]]` block at the end of
+  `bunfig.toml`, because the copied overrides win over `[lint.rules]`:
+
+  ```toml
+  [[lint.overrides]]
+  files = [ "**/*.{js,jsx,ts,tsx}" ]
+
+  [lint.overrides.rules]
+  "unicorn/error-message" = "off"
+  ```
+
 - If the project has an ESLint or Prettier config, read
   [With an existing Prettier config](#with-an-existing-prettier-config) and
   [With an existing ESLint setup](#with-an-existing-eslint-setup).
