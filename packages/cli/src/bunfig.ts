@@ -1,6 +1,6 @@
 import type { Markers } from './fs-utils.js'
-import { dirname, resolve as joinPath } from 'node:path'
-import { readFileOrNull } from './fs-utils.js'
+import { resolve as joinPath } from 'node:path'
+import { readFileOrNull, selfAndAncestors, splitMarkerBlock } from './fs-utils.js'
 
 export const BUN_LINT_PACKAGE = 'node_modules/@pleaseai/bun-lint-config'
 
@@ -13,28 +13,16 @@ export const BUNFIG_NOTE = `# Managed by @pleaseai/code-style: do not edit insid
 # \`please-style init\` to refresh it. Keep it at the end of the file, since
 # keys after it would belong to its last table.`
 
-export const FAST_MODE_COMMENT = '# Mode: fast lint (bun lint, ast-grep scan, and bun fmt)'
+const FAST_MODE_COMMENT = '# Mode: fast lint (bun lint, ast-grep scan, and bun fmt)'
 
 export const FAST_MODE_NOTE = `${FAST_MODE_COMMENT}
 # Managed by @pleaseai/code-style: do not edit inside this block, run
 # \`please-style init --fast\` to refresh it. To change a rule, add a
 # [[lint.overrides]] table after the block.`
 
-interface BunfigParts {
-  before: string
-  block: string
-  after: string
-}
-
 /** Splits `bunfig.toml` around the managed block; without a block, everything is `before`. */
-function splitBunfig(text: string): BunfigParts {
-  const begin = text.indexOf(BUNFIG_MARKERS.begin)
-  const end = text.indexOf(BUNFIG_MARKERS.end)
-  if (begin === -1 || end < begin) {
-    return { before: text, block: '', after: '' }
-  }
-  const blockEnd = end + BUNFIG_MARKERS.end.length
-  return { before: text.slice(0, begin), block: text.slice(begin, blockEnd), after: text.slice(blockEnd) }
+function splitBunfig(text: string): { before: string, block: string, after: string } {
+  return splitMarkerBlock(text, BUNFIG_MARKERS) ?? { before: text, block: '', after: '' }
 }
 
 /** The `bunfig.toml` text without the managed block. */
@@ -67,7 +55,7 @@ export function definesTable(toml: string, name: 'lint' | 'fmt'): boolean {
  * `definesTable`, but `[[name.overrides]]` tables and their nested tables do not count: they extend the shared settings
  * instead of replacing them.
  */
-export function definesBeyondOverrides(toml: string, name: 'lint' | 'fmt'): boolean {
+function definesBeyondOverrides(toml: string, name: 'lint' | 'fmt'): boolean {
   const header = new RegExp(String.raw`^\s*\[\[?\s*["']?${name}["']?\s*\.\s*["']?overrides["']?\s*[.\]]`)
   return definesTable(toml.split(/\r?\n/).filter(line => !header.test(line)).join('\n'), name)
 }
@@ -94,8 +82,7 @@ export function inheritedFormatSettings(cwd: string): { dir: string, text: strin
   if (definesTable(outsideBunfigBlock(readBunfig(cwd) ?? ''), 'fmt')) {
     return undefined
   }
-  for (let dir = joinPath(cwd); dirname(dir) !== dir;) {
-    dir = dirname(dir)
+  for (const dir of selfAndAncestors(cwd).slice(1)) {
     const text = readBunfig(dir)
     if (text !== null && definesTable(text, 'fmt')) {
       return { dir, text }
@@ -104,11 +91,16 @@ export function inheritedFormatSettings(cwd: string): { dir: string, text: strin
   return undefined
 }
 
+/** Whether `bun fmt` finds `[fmt]` settings for the project: its own, the ones in the managed block, or inherited ones. */
+export function hasFormatSettings(cwd: string): boolean {
+  return definesBeyondOverrides(readBunfig(cwd) ?? '', 'fmt') || inheritedFormatSettings(cwd) !== undefined
+}
+
 /** `text` without the `[fmt]` tables of the managed block, which are the last tables in it. */
 export function withoutBlockFormatSettings(text: string): string {
   const { before, block, after } = splitBunfig(text)
-  const end = BUNFIG_MARKERS.end
-  return `${before}${block.replace(new RegExp(String.raw`^\[fmt[.\]][\s\S]*(?=${end})`, 'm'), '')}${after}`
+  const tables = new RegExp(String.raw`^\[fmt[.\]][\s\S]*(?=${BUNFIG_MARKERS.end})`, 'm')
+  return `${before}${block.replace(tables, '')}${after}`
 }
 
 export function readBunfig(cwd: string): string | null {
@@ -130,10 +122,11 @@ export function usesFastMode(cwd: string): boolean {
  * package finds the copy hoisted to the workspace root.
  */
 export function readBunLintFile(cwd: string, file: string): string | null {
-  for (let dir = joinPath(cwd); ; dir = dirname(dir)) {
+  for (const dir of selfAndAncestors(cwd)) {
     const text = readFileOrNull(joinPath(dir, BUN_LINT_PACKAGE, file))
-    if (text !== null || dirname(dir) === dir) {
+    if (text !== null) {
       return text
     }
   }
+  return null
 }

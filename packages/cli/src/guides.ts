@@ -3,7 +3,7 @@ import { Buffer } from 'node:buffer'
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sameExceptWhitespace, toCrlf, usesCrlf } from './fs-utils.js'
+import { matchEol, sameExceptWhitespace } from './fs-utils.js'
 import { t } from './i18n.js'
 import { GUIDES_DIR, LANGUAGES } from './languages.js'
 
@@ -57,7 +57,7 @@ export function syncGuides(cwd: string, languages: Language[], keepReflowed = fa
     }
     else {
       const current = readFileSync(target)
-      const wanted = usesCrlf(current.toString()) ? Buffer.from(toCrlf(source.toString())) : source
+      const wanted = Buffer.from(matchEol(source.toString(), current.toString()))
       if (!current.equals(wanted) && !(keepReflowed && sameExceptWhitespace(current.toString(), source.toString()))) {
         writeFileSync(target, wanted)
         result.updated.push(label)

@@ -31,6 +31,16 @@ export interface ToolApplyResult {
   skipped: string[]
 }
 
+export function mergeResults(results: ToolApplyResult[]): ToolApplyResult {
+  const merged: ToolApplyResult = { created: [], updated: [], skipped: [] }
+  for (const r of results) {
+    merged.created.push(...r.created)
+    merged.updated.push(...r.updated)
+    merged.skipped.push(...r.skipped)
+  }
+  return merged
+}
+
 export interface Tool {
   id: ToolId
   label: string

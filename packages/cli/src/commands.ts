@@ -1,4 +1,4 @@
-import type { PackageJson, PackageManager } from './fs-utils.js'
+import type { JsonValue, PackageJson, PackageManager } from './fs-utils.js'
 import type { Language } from './languages.js'
 import type { Tool, ToolApplyResult, ToolContext } from './tools.js'
 import { spawnSync } from 'node:child_process'
@@ -8,7 +8,7 @@ import process from 'node:process'
 import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
-import { definesBeyondOverrides, hasBunLintBlock, inheritedFormatSettings, readBunfig, usesFastMode } from './bunfig.js'
+import { hasBunLintBlock, hasFormatSettings, usesFastMode } from './bunfig.js'
 import {
   assertFastModeFiles,
   assertFastModePossible,
@@ -31,6 +31,7 @@ import {
 import { assertGuidesWritable } from './guides.js'
 import { t } from './i18n.js'
 import { detectLanguages, guidePathsFromAgentsBlock, LANGUAGES } from './languages.js'
+import { mergeResults } from './tools.js'
 
 export interface CommandOptions {
   cwd: string
@@ -42,16 +43,6 @@ export interface CommandOptions {
 
 function hasPackageJson(cwd: string): boolean {
   return existsSync(resolve(cwd, 'package.json'))
-}
-
-function mergeResults(results: ToolApplyResult[]): ToolApplyResult {
-  const merged: ToolApplyResult = { created: [], updated: [], skipped: [] }
-  for (const r of results) {
-    merged.created.push(...r.created)
-    merged.updated.push(...r.updated)
-    merged.skipped.push(...r.skipped)
-  }
-  return merged
 }
 
 function reportResults(result: ToolApplyResult): void {
@@ -264,6 +255,13 @@ function logPresence(cwd: string, path: string): void {
   log.info(`  ${path}: ${exists ? t('doctorOk') : t('doctorMissing')}`)
 }
 
+function toolStatus(tool: Tool, pkg: PackageJson, fast: boolean): string {
+  if (tool.packages.every(p => isPackageInstalled(pkg, p))) {
+    return t('doctorOk')
+  }
+  return tool.optIn === true && !fast ? t('doctorNotSelected') : t('doctorMissing')
+}
+
 function logPackageTools(cwd: string, fast: boolean): void {
   const pkg = readPackageJson(cwd)
   log.info(`  ${t('detectedPm')(detectPackageManager(cwd))}`)
@@ -272,9 +270,7 @@ function logPackageTools(cwd: string, fast: boolean): void {
     if (tool.packages.length === 0 || (fast && REPLACED_TOOL_IDS.includes(tool.id))) {
       continue
     }
-    const installed = tool.packages.every(p => isPackageInstalled(pkg, p))
-    const suffix = installed ? t('doctorOk') : tool.optIn === true && !fast ? t('doctorNotSelected') : t('doctorMissing')
-    log.info(`  ${tool.label}: ${suffix}`)
+    log.info(`  ${tool.label}: ${toolStatus(tool, pkg, fast)}`)
   }
 }
 
@@ -301,18 +297,23 @@ function logLanguages(opts: CommandOptions): void {
   log.info(`  ${languages.length > 0 ? t('doctorLanguages')(languages.join(', ')) : t('doctorNoLanguages')}`)
 }
 
+function scriptStatus(current: JsonValue | undefined, command: string): string {
+  if (current === command) {
+    return t('doctorOk')
+  }
+  return current === undefined ? t('doctorMissing') : t('doctorScriptDiffers')(command)
+}
+
 function logFastMode(cwd: string): void {
   log.info(`${t('doctorFastHeading')}:`)
   const bun = bunStatus(cwd)
-  log.info(`  ${bun.ok ? `Bun ${bun.version}: ${t('doctorOk')}` : bun.problem}`)
-  const hasFormat = definesBeyondOverrides(readBunfig(cwd) ?? '', 'fmt') || inheritedFormatSettings(cwd) !== undefined
-  log.info(`  bunfig.toml [fmt]: ${hasFormat ? t('doctorOk') : t('doctorMissing')}`)
+  const bunLine = bun.ok ? `Bun ${bun.version}: ${t('doctorOk')}` : bun.problem
+  log.info(`  ${bunLine}`)
+  log.info(`  bunfig.toml [fmt]: ${hasFormatSettings(cwd) ? t('doctorOk') : t('doctorMissing')}`)
 
   const scripts = readScripts(cwd)
   for (const [name, command] of Object.entries(FAST_MODE_SCRIPTS)) {
-    const current = scripts[name]
-    const status = current === command ? t('doctorOk') : current === undefined ? t('doctorMissing') : t('doctorScriptDiffers')(command)
-    log.info(`  package.json#scripts.${name}: ${status}`)
+    log.info(`  package.json#scripts.${name}: ${scriptStatus(scripts[name], command)}`)
   }
   for (const conflict of fastModeConflicts(cwd)) {
     log.warn(`  ${t('doctorConflict')(conflict)}`)

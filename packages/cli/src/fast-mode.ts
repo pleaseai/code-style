@@ -3,7 +3,7 @@ import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
 import {
   BUN_LINT_PACKAGE,
@@ -16,11 +16,21 @@ import {
   readBunLintFile,
   withoutBlockFormatSettings,
 } from './bunfig.js'
-import { buildMarkerBlock, isJsonObject, readFileOrNull, readPackageJson, upsertBlock, upsertBlockKeepingEol, writePackageJson } from './fs-utils.js'
+import {
+  buildMarkerBlock,
+  readFileOrNull,
+  readPackageJson,
+  readPackageJsonOrNull,
+  selfAndAncestors,
+  upsertBlock,
+  upsertBlockKeepingEol,
+  writePackageJson,
+} from './fs-utils.js'
 import { t } from './i18n.js'
+import { mergeResults } from './tools.js'
 
 /** An older Bun has no `bun lint`: it runs the `lint` script instead, which then calls itself without end. */
-export const FAST_MODE_BUN = '1.5.0'
+const FAST_MODE_BUN = '1.5.0'
 
 export const FAST_MODE_SCRIPTS = {
   'lint': 'bun lint --no-script && ast-grep scan',
@@ -49,37 +59,23 @@ function listFiles(dir: string): string[] {
   }
 }
 
-function packageJsonKeys(dir: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(readFileOrNull(join(dir, 'package.json')) ?? '{}')
-    return isJsonObject(parsed) ? Object.keys(parsed) : []
-  }
-  catch {
-    return []
-  }
-}
-
-function packageYamlKeys(dir: string): string[] {
-  return YAML_PRETTIER_KEY.test(readFileOrNull(join(dir, 'package.yaml')) ?? '') ? ['prettier'] : []
-}
-
 function configConflicts(cwd: string): string[] {
-  const conflicts: string[] = []
-  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+  return selfAndAncestors(cwd).flatMap((dir) => {
     const files = listFiles(dir)
-    const keys = packageJsonKeys(dir)
+    const pkg = readPackageJsonOrNull(dir) ?? {}
+    const yaml = readFileOrNull(join(dir, 'package.yaml')) ?? ''
     const label = (name: string): string => relative(cwd, join(dir, name))
-    const lint = [...files.filter(file => LINT_CONFIG.test(file)), ...keys.filter(key => key === 'eslintConfig').map(key => `package.json#${key}`)]
+    const lint = [
+      ...files.filter(file => LINT_CONFIG.test(file)),
+      ...('eslintConfig' in pkg ? ['package.json#eslintConfig'] : []),
+    ]
     const format = [
       ...files.filter(file => FORMAT_CONFIG.test(file)),
-      ...keys.filter(key => key === 'prettier').map(key => `package.json#${key}`),
-      ...packageYamlKeys(dir).map(key => `package.yaml#${key}`),
+      ...('prettier' in pkg ? ['package.json#prettier'] : []),
+      ...(YAML_PRETTIER_KEY.test(yaml) ? ['package.yaml#prettier'] : []),
     ]
-    conflicts.push(...lint.map(name => t('fastLintConflict')(label(name))), ...format.map(name => t('fastFormatConflict')(label(name))))
-    if (dirname(dir) === dir) {
-      return conflicts
-    }
-  }
+    return [...lint.map(name => t('fastLintConflict')(label(name))), ...format.map(name => t('fastFormatConflict')(label(name)))]
+  })
 }
 
 function hasFastModeFiles(cwd: string): boolean {
@@ -118,7 +114,7 @@ function isOlder(version: string, minimum: string): boolean {
   return false
 }
 
-export type BunStatus = { ok: true, version: string } | { ok: false, problem: string }
+type BunStatus = { ok: true, version: string } | { ok: false, problem: string }
 
 export function bunStatus(cwd: string): BunStatus {
   const version = bunVersion(cwd)
@@ -168,8 +164,9 @@ function formatBunfigBlock(cwd: string, existing: string | null, block: string, 
   const bun = projectBun(cwd)
   const dir = mkdtempSync(join(tmpdir(), 'please-style-'))
   try {
-    const project = inherited === undefined ? dir : join(dir, relative(inherited.dir, cwd))
+    let project = dir
     if (inherited !== undefined) {
+      project = join(dir, relative(inherited.dir, cwd))
       mkdirSync(project, { recursive: true })
       writeFileSync(join(dir, 'bunfig.toml'), inherited.text)
     }
@@ -209,13 +206,12 @@ function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
   const unformatted = buildMarkerBlock([FAST_MODE_NOTE, ...settings].join('\n\n'), BUNFIG_MARKERS)
   const block = formatBunfigBlock(ctx.cwd, existing, unformatted, inherited)
   const next = upsertBlockKeepingEol(existing, block, BUNFIG_MARKERS)
-  if (next === existing) {
-    return { created: [], updated: [], skipped: [] }
+  const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
+  if (next !== existing) {
+    writeFileSync(resolve(ctx.cwd, 'bunfig.toml'), next)
+    result[existing === null ? 'created' : 'updated'].push('bunfig.toml')
   }
-  writeFileSync(resolve(ctx.cwd, 'bunfig.toml'), next)
-  return existing === null
-    ? { created: ['bunfig.toml'], updated: [], skipped: [] }
-    : { created: [], updated: ['bunfig.toml'], skipped: [] }
+  return result
 }
 
 export function readScripts(cwd: string): { [key: string]: JsonValue } {
@@ -246,13 +242,7 @@ async function applyScripts(ctx: ToolContext): Promise<ToolApplyResult> {
 }
 
 async function applyFastSettings(ctx: ToolContext): Promise<ToolApplyResult> {
-  const bunfig = applyFastBunfig(ctx)
-  const scripts = await applyScripts(ctx)
-  return {
-    created: [...bunfig.created, ...scripts.created],
-    updated: [...bunfig.updated, ...scripts.updated],
-    skipped: [...bunfig.skipped, ...scripts.skipped],
-  }
+  return mergeResults([applyFastBunfig(ctx), await applyScripts(ctx)])
 }
 
 /**

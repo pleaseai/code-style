@@ -1,7 +1,7 @@
 import type { Language } from './languages.js'
 import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { copyFileSync, existsSync, readdirSync, writeFileSync } from 'node:fs'
-import { dirname, resolve as joinPath, relative, sep } from 'node:path'
+import { resolve as joinPath, relative, sep } from 'node:path'
 import { confirm, isCancel, log } from '@clack/prompts'
 import {
   BUN_LINT_PACKAGE,
@@ -19,6 +19,7 @@ import {
   readFileOrNull,
   readPackageJson,
   sameExceptWhitespace,
+  selfAndAncestors,
   upsertBlockKeepingEol,
   upsertMarkerBlock,
   writePackageJson,
@@ -100,14 +101,7 @@ export function usesPlugNPlay(cwd: string, installed: string): boolean {
   if (existsSync(joinPath(cwd, installed))) {
     return false
   }
-  for (let dir = joinPath(cwd); ; dir = dirname(dir)) {
-    if (existsSync(joinPath(dir, '.pnp.cjs')) || existsSync(joinPath(dir, '.pnp.js'))) {
-      return true
-    }
-    if (dirname(dir) === dir) {
-      return false
-    }
-  }
+  return selfAndAncestors(cwd).some(dir => existsSync(joinPath(dir, '.pnp.cjs')) || existsSync(joinPath(dir, '.pnp.js')))
 }
 
 /**
@@ -119,15 +113,7 @@ function findInstalled(cwd: string, installed: string): string {
   if (usesPlugNPlay(cwd, installed)) {
     return local
   }
-  for (let dir = joinPath(cwd); ; dir = dirname(dir)) {
-    const path = joinPath(dir, installed)
-    if (existsSync(path)) {
-      return path
-    }
-    if (dirname(dir) === dir) {
-      return local
-    }
-  }
+  return selfAndAncestors(cwd).map(dir => joinPath(dir, installed)).find(path => existsSync(path)) ?? local
 }
 
 const EDITORCONFIG_SOURCE = 'node_modules/@pleaseai/editorconfig/.editorconfig'
@@ -217,7 +203,8 @@ function agentsBody(ctx: ToolContext, languages: Language[], fast: boolean): str
   const pointer = guides.length > 1
     ? `${guides.slice(0, -1).join(', ')} and ${guides.at(-1)}`
     : guides[0]
-  const typescript = languages.includes('typescript') ? `${fast ? AGENTS_FAST_MODE : AGENTS_ESLINT}${AGENTS_TYPESCRIPT}` : ''
+  const linter = fast ? AGENTS_FAST_MODE : AGENTS_ESLINT
+  const typescript = languages.includes('typescript') ? `${linter}${AGENTS_TYPESCRIPT}` : ''
   return `${AGENTS_INTRO}${typescript}${AGENTS_GENERAL}${wantsCodeOrganization(ctx) ? AGENTS_CODE_ORGANIZATION : ''}- Conventional Commits for all commit messages
 
 For the full rules (what an AI coding assistant needs to know before writing code),
@@ -233,7 +220,9 @@ export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> 
   const fast = ctx.fast ?? usesFastMode(ctx.cwd)
   const block = buildMarkerBlock(agentsBody(ctx, languages, fast))
   // `bun fmt` puts an empty line between the start marker and the heading.
-  const next = upsertBlockKeepingEol(existing, fast ? block.replace('\n', '\n\n') : block)
+  const bodyStart = block.indexOf('\n') + 1
+  const spaced = `${block.slice(0, bodyStart)}\n${block.slice(bodyStart)}`
+  const next = upsertBlockKeepingEol(existing, fast ? spaced : block)
 
   const guides = syncGuides(ctx.cwd, languages, fast)
   result.created.push(...guides.created)
