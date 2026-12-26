@@ -140,6 +140,47 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
     })
   }
 
+  for (const { name, eol } of [{ name: 'LF', eol: '\n' }, { name: 'CRLF', eol: '\r\n' }]) {
+    test(`stays parseable and stable with endOfLine = "crlf" (${name} bunfig.toml)`, () => {
+      write('bunfig.toml', ['[fmt]', 'endOfLine = "crlf"', ''].join(eol))
+      setUp()
+      expect(read('bunfig.toml')).not.toContain('\r\r')
+      expect(read('bunfig.toml').split('\n').every(line => line === '' || line.endsWith('\r') === (eol === '\r\n'))).toBe(true)
+
+      expect(bun('fmt', '--no-script').status).toBe(0)
+      const formatted = read('bunfig.toml')
+      expect(run(['init', '--fast', '--yes']).status).toBe(0)
+      expect(read('bunfig.toml')).toBe(formatted)
+      expect(bun('lint', '--no-script').status).toBe(0)
+    })
+  }
+
+  test('formats the block with the bun the project directory selects', () => {
+    const shim = `#!/bin/sh\nif [ -f pnpm-lock.yaml ]; then exec "${process.execPath}" "$@"; fi\necho 'Script not found "fmt"' >&2\nexit 1\n`
+    writeFileSync(join(bin, 'bun'), shim, { mode: 0o755 })
+    setUp()
+    expect(read('bunfig.toml')).toContain('[lint.rules]')
+  })
+
+  test('points to the packages hoisted to the workspace root', () => {
+    installPackages()
+    const pkg = join(dir, 'packages/lib')
+    mkdirSync(pkg, { recursive: true })
+    writeFileSync(join(pkg, 'package.json'), '{}')
+    writeFileSync(join(pkg, 'pnpm-lock.yaml'), '')
+    const rules = join(dir, 'node_modules/@pleaseai/ast-grep-config/rules')
+    mkdirSync(rules, { recursive: true })
+    writeFileSync(join(pkg, 'sgconfig.yml'), 'ruleDirs:\n  - node_modules/@pleaseai/ast-grep-config/rules\n')
+
+    expect(run(['init', '--fast', '--yes'], { cwd: pkg }).status).toBe(0)
+    expect(readFileSync(join(pkg, 'sgconfig.yml'), 'utf-8')).toContain('  - ../../node_modules/@pleaseai/ast-grep-config/rules\n')
+    expect(readFileSync(join(pkg, '.editorconfig'), 'utf-8')).toBe(read('node_modules/@pleaseai/editorconfig/.editorconfig'))
+
+    const first = snapshot()
+    expect(run(['init', '--fast', '--yes'], { cwd: pkg }).stdout).not.toContain('sgconfig.yml')
+    expect(snapshot()).toEqual(first)
+  })
+
   test('keeps a [[lint.overrides]] table after the block', () => {
     setUp()
     const own = '\n[[lint.overrides]]\nfiles = ["*.test.ts"]\n\n[lint.overrides.rules]\nno-var = "off"\n'
@@ -194,7 +235,7 @@ describe('init --fast stops before any change', () => {
     stubBun('1.5.0')
   })
 
-  for (const name of ['eslint.config.mjs', '.eslintrc.json', '.oxlintrc.json', '.prettierrc', 'prettier.config.ts', '.oxfmtrc.json']) {
+  for (const name of ['eslint.config.mjs', '.eslintrc.json', '.oxlintrc.json', '.prettierrc', 'prettier.config.ts', '.oxfmtrc.json', 'oxlint.config.ts', 'oxlint.config.mts', 'oxfmt.config.ts', 'oxfmt.config.mts']) {
     test(`on ${name}`, () => {
       write(name, '')
       expectStop(`- ${name}: `)
@@ -205,6 +246,11 @@ describe('init --fast stops before any change', () => {
     write('package.json', '{ "prettier": "x", "eslintConfig": {} }')
     expectStop('- package.json#prettier: ')
     expectStop('- package.json#eslintConfig: ')
+  })
+
+  test('on the prettier key of package.yaml, also in a parent directory', () => {
+    writeFileSync(join(root, 'package.yaml'), 'name: root\n"prettier":\n  semi: false\n')
+    expectStop('- ../package.yaml#prettier: ')
   })
 
   test('on a config of the workspace root', () => {
@@ -294,6 +340,17 @@ describe.skipIf(!hasBunFmt)('update and doctor in a fast mode project', () => {
     expect(stdout).toContain('bunfig.toml [fmt]: OK')
     expect(stdout).not.toMatch(ESLINT_AND_PRETTIER)
     expect(problems()).toEqual([])
+  })
+
+  test('update and doctor ignore the ESLint plugins of a leftover @pleaseai/eslint-config', () => {
+    setUp()
+    declarePackages()
+    const pkg = JSON.parse(read('package.json')) as PackageJson
+    write('package.json', JSON.stringify({ ...pkg, devDependencies: { ...pkg.devDependencies, '@pleaseai/eslint-config': '*' } }))
+    const installs = readFileSync(join(root, 'install.txt'), 'utf-8')
+    expect(run(['update', '--yes']).status).toBe(0)
+    expect(readFileSync(join(root, 'install.txt'), 'utf-8')).toBe(installs)
+    expect(run(['doctor']).stdout).not.toMatch(ESLINT_AND_PRETTIER)
   })
 
   test('doctor reports conflicts and missing parts', () => {

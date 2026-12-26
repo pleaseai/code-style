@@ -1,7 +1,7 @@
 import type { JsonValue } from './fs-utils.js'
 import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
@@ -34,8 +34,10 @@ const FAST_MODE_TOOL_IDS: Set<ToolId> = new Set(['editorconfig', 'agents-md', 'a
 export const REPLACED_TOOL_IDS: ToolId[] = ['eslint-config', 'prettier-config']
 
 // Every config that `bun lint` or `bun fmt` 1.5.0 reads besides bunfig.toml, from the project or a directory above it.
-const LINT_CONFIG = /^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc(?:\.\w+)?|\.oxlintrc\.jsonc?)$/
-const FORMAT_CONFIG = /^(?:prettier\.config\.[cm]?[jt]s|\.prettierrc(?:\.\w+)?|\.oxfmtrc\.jsonc?)$/
+// Of the TypeScript Oxlint and Oxfmt configs, only .ts and .mts are read.
+const LINT_CONFIG = /^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc(?:\.\w+)?|\.oxlintrc\.jsonc?|oxlint\.config\.m?ts)$/
+const FORMAT_CONFIG = /^(?:prettier\.config\.[cm]?[jt]s|\.prettierrc(?:\.\w+)?|\.oxfmtrc\.jsonc?|oxfmt\.config\.m?ts)$/
+const YAML_PRETTIER_KEY = /^(?:prettier|"prettier"|'prettier')[ \t]*:/m
 
 function listFiles(dir: string): string[] {
   try {
@@ -56,6 +58,10 @@ function packageJsonKeys(dir: string): string[] {
   }
 }
 
+function packageYamlKeys(dir: string): string[] {
+  return YAML_PRETTIER_KEY.test(readFileOrNull(join(dir, 'package.yaml')) ?? '') ? ['prettier'] : []
+}
+
 function configConflicts(cwd: string): string[] {
   const conflicts: string[] = []
   for (let dir = resolve(cwd); ; dir = dirname(dir)) {
@@ -63,7 +69,11 @@ function configConflicts(cwd: string): string[] {
     const keys = packageJsonKeys(dir)
     const label = (name: string): string => relative(cwd, join(dir, name))
     const lint = [...files.filter(file => LINT_CONFIG.test(file)), ...keys.filter(key => key === 'eslintConfig').map(key => `package.json#${key}`)]
-    const format = [...files.filter(file => FORMAT_CONFIG.test(file)), ...keys.filter(key => key === 'prettier').map(key => `package.json#${key}`)]
+    const format = [
+      ...files.filter(file => FORMAT_CONFIG.test(file)),
+      ...keys.filter(key => key === 'prettier').map(key => `package.json#${key}`),
+      ...packageYamlKeys(dir).map(key => `package.yaml#${key}`),
+    ]
     conflicts.push(...lint.map(name => t('fastLintConflict')(label(name))), ...format.map(name => t('fastFormatConflict')(label(name))))
     if (dirname(dir) === dir) {
       return conflicts
@@ -140,18 +150,29 @@ export function assertFastModeFiles(cwd: string): void {
 }
 
 /**
- * Formats the managed block with the `[fmt]` settings the finished file will have, in a temporary directory, so the
- * project's file is written once and its own part is not reformatted.
+ * The `bun` the project selects. A version manager's shim picks one by directory, so running `bun` in a temporary
+ * directory could start another version.
  */
-function formatBunfigBlock(existing: string | null, block: string): string {
+function projectBun(cwd: string): string {
+  const res = spawnSync('bun', ['-e', 'process.stdout.write(process.execPath)'], { cwd, encoding: 'utf-8' })
+  return res.status === 0 && existsSync(res.stdout) ? res.stdout : 'bun'
+}
+
+/**
+ * Formats the managed block with the `[fmt]` settings the finished file will have, in a temporary directory, so the
+ * project's file is written once and its own part is not reformatted. Returns LF line endings, whatever
+ * `[fmt] endOfLine` says.
+ */
+function formatBunfigBlock(cwd: string, existing: string | null, block: string): string {
+  const bun = projectBun(cwd)
   const dir = mkdtempSync(join(tmpdir(), 'please-style-'))
   try {
     writeFileSync(join(dir, 'bunfig.toml'), upsertBlock(existing, block, BUNFIG_MARKERS))
-    const res = spawnSync('bun', ['fmt', '--no-script', '--stdin-filepath', 'bunfig.toml'], { cwd: dir, input: `${block}\n`, encoding: 'utf-8' })
+    const res = spawnSync(bun, ['fmt', '--no-script', '--stdin-filepath', 'bunfig.toml'], { cwd: dir, input: `${block}\n`, encoding: 'utf-8' })
     if (res.status !== 0) {
       throw new Error(t('fastFormatFailed')((res.stderr ?? '').trim()))
     }
-    return res.stdout.trimEnd()
+    return res.stdout.replaceAll('\r\n', '\n').trimEnd()
   }
   finally {
     rmSync(dir, { recursive: true, force: true })
@@ -168,7 +189,7 @@ function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
   const ownFormat = definesTable(outsideBunfigBlock(existing ?? ''), 'fmt')
   const files = ownFormat ? ['lint-fmt.toml'] : ['lint-fmt.toml', 'fmt.toml']
   const settings = files.map(file => readBunLintFile(ctx.cwd, file)?.trim() ?? '')
-  const block = formatBunfigBlock(existing, buildMarkerBlock([FAST_MODE_NOTE, ...settings].join('\n\n'), BUNFIG_MARKERS))
+  const block = formatBunfigBlock(ctx.cwd, existing, buildMarkerBlock([FAST_MODE_NOTE, ...settings].join('\n\n'), BUNFIG_MARKERS))
   const next = usesCrlf(existing)
     ? upsertBlock(existing.replaceAll('\r\n', '\n'), block, BUNFIG_MARKERS).replaceAll('\n', '\r\n')
     : upsertBlock(existing, block, BUNFIG_MARKERS)

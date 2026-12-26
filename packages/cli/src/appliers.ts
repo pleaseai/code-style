@@ -1,7 +1,7 @@
 import type { Language } from './languages.js'
 import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { copyFileSync, existsSync, readdirSync, writeFileSync } from 'node:fs'
-import { dirname, resolve as joinPath } from 'node:path'
+import { dirname, resolve as joinPath, relative, sep } from 'node:path'
 import { confirm, isCancel, log } from '@clack/prompts'
 import {
   BUN_LINT_PACKAGE,
@@ -109,12 +109,32 @@ export function usesPlugNPlay(cwd: string, installed: string): boolean {
   }
 }
 
+/**
+ * The path of `installed` in the project, or in the nearest directory above it that has it, for a `node_modules`
+ * hoisted to a workspace root. Without any copy, and under Plug'n'Play, it is the path in the project.
+ */
+function findInstalled(cwd: string, installed: string): string {
+  const local = joinPath(cwd, installed)
+  if (usesPlugNPlay(cwd, installed)) {
+    return local
+  }
+  for (let dir = joinPath(cwd); ; dir = dirname(dir)) {
+    const path = joinPath(dir, installed)
+    if (existsSync(path)) {
+      return path
+    }
+    if (dirname(dir) === dir) {
+      return local
+    }
+  }
+}
+
 const EDITORCONFIG_SOURCE = 'node_modules/@pleaseai/editorconfig/.editorconfig'
 
 async function applyEditorConfig(ctx: ToolContext): Promise<ToolApplyResult> {
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   const target = joinPath(ctx.cwd, '.editorconfig')
-  const source = joinPath(ctx.cwd, EDITORCONFIG_SOURCE)
+  const source = findInstalled(ctx.cwd, EDITORCONFIG_SOURCE)
   const label = '.editorconfig'
 
   if (!existsSync(source)) {
@@ -235,12 +255,14 @@ export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> 
 
 const AST_GREP_RULES = 'node_modules/@pleaseai/ast-grep-config/rules'
 
-const SGCONFIG_TEMPLATE = `# ast-grep config, managed by @pleaseai/code-style (ast-grep).
+function sgconfigTemplate(ruleDir: string): string {
+  return `# ast-grep config, managed by @pleaseai/code-style (ast-grep).
 # Run \`ast-grep scan\` for the structural rules and \`please-style check\`
 # for file-name and test-path rules. Every rule is a warning.
 ruleDirs:
-  - ${AST_GREP_RULES}
+  - ${ruleDir}
 `
+}
 
 function normalizeRuleDir(entry: string): string {
   return entry.trim().replace(/^(['"])(.*)\1$/, '$2').replace(/^\.\//, '').replace(/\/$/, '')
@@ -252,7 +274,7 @@ function normalizeRuleDir(entry: string): string {
  * Anything else (multi-line flow list, odd structure) counts as not listed so
  * the caller falls through to the overwrite confirmation.
  */
-function listsAstGrepRules(yaml: string): boolean {
+function listsAstGrepRules(yaml: string, ruleDir: string): boolean {
   const lines = yaml.split(/\r?\n/).map(l => l.replace(/(^|\s)#.*$/, ''))
   const start = lines.findIndex(l => l.startsWith('ruleDirs:'))
   if (start === -1) {
@@ -274,7 +296,7 @@ function listsAstGrepRules(yaml: string): boolean {
       }
     }
   }
-  return entries.some(e => normalizeRuleDir(e) === AST_GREP_RULES)
+  return entries.some(e => normalizeRuleDir(e) === ruleDir)
 }
 
 export async function applyAstGrep(ctx: ToolContext): Promise<ToolApplyResult> {
@@ -287,14 +309,16 @@ export async function applyAstGrep(ctx: ToolContext): Promise<ToolApplyResult> {
     return result
   }
   const existing = readFileOrNull(target)
+  // sgconfig.yml reads a relative rule directory from its own directory, with forward slashes on every platform.
+  const ruleDir = relative(ctx.cwd, findInstalled(ctx.cwd, AST_GREP_RULES)).split(sep).join('/')
 
   if (existing === null) {
-    writeFileSync(target, SGCONFIG_TEMPLATE)
+    writeFileSync(target, sgconfigTemplate(ruleDir))
     result.created.push(label)
     return result
   }
 
-  if (listsAstGrepRules(existing)) {
+  if (listsAstGrepRules(existing, ruleDir)) {
     return result
   }
 
@@ -303,7 +327,7 @@ export async function applyAstGrep(ctx: ToolContext): Promise<ToolApplyResult> {
     result.skipped.push(label)
     return result
   }
-  writeFileSync(target, SGCONFIG_TEMPLATE)
+  writeFileSync(target, sgconfigTemplate(ruleDir))
   result.updated.push(label)
   return result
 }

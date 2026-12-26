@@ -248,7 +248,9 @@ export async function runUpdate(opts: CommandOptions): Promise<void> {
   const result = await applyAgentsMd({ cwd: opts.cwd, autoAccept: true, selectedToolIds: [], languages: opts.languages })
   reportResults(result)
   log.success(t('agentsBlockUpdated'))
-  await offerAntislopInstall(opts)
+  if (!usesFastMode(opts.cwd)) {
+    await offerAntislopInstall(opts)
+  }
   outro(t('done'))
 }
 
@@ -318,7 +320,9 @@ export function runDoctor(opts: CommandOptions): void {
   const fast = packageBased && usesFastMode(opts.cwd)
   if (packageBased) {
     logPackageTools(opts.cwd, fast)
-    logAntislop(opts.cwd)
+    if (!fast) {
+      logAntislop(opts.cwd)
+    }
   }
 
   logLanguages(opts)

@@ -29,7 +29,7 @@ npx @pleaseai/code-style init --fast
 
 </CodeGroup>
 
-Without `--fast`, the interactive `init` asks which setup you want. Add `--yes` to accept every question.
+Without `--fast`, the interactive `init` asks which setup you want. To set the mode up without questions, run `init --fast --yes`. `--yes` without `--fast` keeps the setup the project already has, which is ESLint for a new project.
 
 `init --fast` installs the packages and writes:
 
@@ -109,7 +109,7 @@ jobs:
 `init --fast` stops, without changing anything, while the project or a directory above it has an ESLint, Prettier, Oxlint, or Oxfmt config. `bun lint` and `bun fmt` read those files too, so the result would be a mix of both setups. The message lists each file.
 
 1. Commit or stash your work, so the format change stays separate.
-2. Delete the listed config files, and the `eslintConfig` and `prettier` keys in `package.json`.
+2. Delete the listed config files, the `eslintConfig` and `prettier` keys in `package.json`, and the `prettier` key in `package.yaml`.
 3. Remove the packages, for example `bun remove eslint prettier @pleaseai/eslint-config @pleaseai/prettier-config`, and the ESLint plugins you installed.
 4. Run `init --fast`, then format and fix as in [Setup](#setup).
 5. Check the disable comments. `bun lint` reads `eslint-disable`, but some rules have another name: `antfu/no-top-level-await` is now `n/no-top-level-await`. ast-grep uses `// ast-grep-ignore`.
