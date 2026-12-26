@@ -50,8 +50,25 @@ export const REPLACED_TOOL_IDS: ToolId[] = ['eslint-config', 'prettier-config']
 
 // Every config that `bun lint` or `bun fmt` 1.5.0 reads besides bunfig.toml, from the project, a directory above it,
 // or a directory inside it. Of the TypeScript Oxlint and Oxfmt configs, only .ts and .mts are read.
-const LINT_CONFIG = /^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc(?:\.(?:json|ya?ml|c?js))?|\.oxlintrc\.jsonc?|oxlint\.config\.m?ts)$/
-const FORMAT_CONFIG = /^(?:prettier\.config\.[cm]?[jt]s|\.prettierrc(?:\.(?:json5?|ya?ml|toml|[cm]?[jt]s))?|\.oxfmtrc\.jsonc?|oxfmt\.config\.m?ts)$/
+const JS_AND_TS = ['js', 'mjs', 'cjs', 'ts', 'mts', 'cts']
+const LINT_CONFIGS = new Set([
+  ...JS_AND_TS.map(ext => `eslint.config.${ext}`),
+  '.eslintrc',
+  ...['json', 'yaml', 'yml', 'js', 'cjs'].map(ext => `.eslintrc.${ext}`),
+  '.oxlintrc.json',
+  '.oxlintrc.jsonc',
+  'oxlint.config.ts',
+  'oxlint.config.mts',
+])
+const FORMAT_CONFIGS = new Set([
+  ...JS_AND_TS.map(ext => `prettier.config.${ext}`),
+  '.prettierrc',
+  ...['json', 'json5', 'yaml', 'yml', 'toml', ...JS_AND_TS].map(ext => `.prettierrc.${ext}`),
+  '.oxfmtrc.json',
+  '.oxfmtrc.jsonc',
+  'oxfmt.config.ts',
+  'oxfmt.config.mts',
+])
 const YAML_PRETTIER_KEY = /^(?:prettier|"prettier"|'prettier')[ \t]*:/m
 
 // The directories in the `ignorePatterns` of the mode. Neither command loads a config from one.
@@ -109,11 +126,11 @@ function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
   const yaml = files.includes('package.yaml') ? readFileOrNull(join(dir, 'package.yaml')) ?? '' : ''
   const label = (name: string): string => relative(cwd, join(dir, name))
   const lint = [
-    ...files.filter(file => LINT_CONFIG.test(file)),
+    ...files.filter(file => LINT_CONFIGS.has(file)),
     ...('eslintConfig' in pkg ? ['package.json#eslintConfig'] : []),
   ]
   const format = [
-    ...files.filter(file => FORMAT_CONFIG.test(file)),
+    ...files.filter(file => FORMAT_CONFIGS.has(file)),
     ...('prettier' in pkg ? ['package.json#prettier'] : []),
     ...(YAML_PRETTIER_KEY.test(yaml) ? ['package.yaml#prettier'] : []),
   ]
