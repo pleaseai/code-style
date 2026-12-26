@@ -134,7 +134,16 @@ rest of your bunfig settings are not read.
 
 ## Formatting with `bun fmt`
 
-Copy both files into `bunfig.toml`:
+First clean up the old settings:
+
+- Remove every `lint` and `fmt` option from `bunfig.toml`: the `lint.toml`
+  tables, the block that `please-style init` wrote, a `[fmt]` table, and keys
+  such as `lint.rules.curly`. TOML does not allow the same table twice.
+- If the project has an ESLint or Prettier config, read
+  [With an existing Prettier config](#with-an-existing-prettier-config) and
+  [With an existing ESLint setup](#with-an-existing-eslint-setup).
+
+Then copy both files into `bunfig.toml`, format, and lint:
 
 ```bash
 bun add -D @pleaseai/bun-lint-config
@@ -153,9 +162,9 @@ bun lint --no-script --fix
 bun fmt --no-script
 ```
 
-If `bunfig.toml` already sets `lint` or `fmt` options, remove them first: the
-`lint.toml` tables, the block that `please-style init` wrote, a `[fmt]` table,
-and keys such as `lint.rules.curly`. TOML does not allow the same table twice.
+`--no-script` runs Bun's own command even if `package.json` has a `lint` or `fmt`
+script.
+
 `please-style init` and `doctor` do not manage these two files yet. `init` leaves
 a `bunfig.toml` with your own `[lint]` tables unchanged, and `doctor` reports its
 block as missing.
@@ -205,9 +214,9 @@ comment placements it never does. Set it to `"end"` for Prettier's default.
 
 Import sorting can merge two imports from the same module, so a
 `// @ts-expect-error` above one of them can stop working. If the module does
-not export a name, write one import and put the comment above that name. The comment then stays with that name.
-Import types in a separate `import type`, because `bun lint --fix` moves an inline
-`type` name there without its comment:
+not export a name, write one import and put the comment above that name. The
+comment then stays with that name. Import types in a separate `import type`,
+because `bun lint --fix` moves an inline `type` name there without its comment:
 
 ```ts
 import type {
@@ -223,7 +232,8 @@ import {
 
 TypeScript reports an error about the whole module, such as missing types, where
 the module is named. For such an error, write one import on a single line and keep
-the comment above it.
+the comment above it. If the line is longer than 120 characters, also put
+`// prettier-ignore` above the comment, so that `bun fmt` does not wrap it.
 
 ### Rules left out of `lint-fmt.toml`
 
@@ -240,7 +250,7 @@ With `lint.toml`, `bun lint --fix` and `bun fmt` can keep undoing each other.
   that the formatter decides
 
 `curly` stays on. Its fix can add braces that `bun fmt` then lays out, so run
-`bun lint --fix` before `bun fmt`. If `bun lint` still reports a fixable error
+`bun lint --no-script --fix` before `bun fmt --no-script`. If `bun lint` still reports a fixable error
 afterwards, run both once more.
 
 One case does not go away: `bun fmt` starts the first statement after the

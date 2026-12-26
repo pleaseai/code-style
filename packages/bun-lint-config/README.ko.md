@@ -133,7 +133,16 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 
 ## `bun fmt`로 포맷하기
 
-두 파일을 `bunfig.toml`에 복사합니다.
+먼저 기존 설정을 정리합니다.
+
+- `bunfig.toml`에서 `lint`와 `fmt` 설정을 모두 지우세요. `lint.toml`의 테이블,
+  `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가 모두
+  해당합니다. TOML은 같은 테이블을 두 번 쓸 수 없습니다.
+- ESLint나 Prettier 설정이 있으면
+  [Prettier 설정이 이미 있는 경우](#prettier-설정이-이미-있는-경우)와
+  [ESLint를 이미 쓰는 경우](#eslint를-이미-쓰는-경우)를 읽으세요.
+
+그런 다음 두 파일을 `bunfig.toml`에 복사하고, 포맷과 lint를 실행합니다.
 
 ```bash
 bun add -D @pleaseai/bun-lint-config
@@ -152,11 +161,11 @@ bun lint --no-script --fix
 bun fmt --no-script
 ```
 
-`bunfig.toml`에 이미 `lint`나 `fmt` 설정이 있으면 먼저 지우세요. `lint.toml`의
-테이블, `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가
-모두 해당합니다. TOML은 같은 테이블을 두 번 쓸 수 없습니다. `please-style init`과
-`doctor`는 아직 이 두 파일을 관리하지 않습니다. `init`은 직접 넣은 `[lint]` 테이블이 있는 `bunfig.toml`을 그대로 두고,
-`doctor`는 블록이 없다고 표시합니다.
+`--no-script`를 붙이면 `package.json`에 `lint`나 `fmt` 스크립트가 있어도 Bun의 명령이
+실행됩니다.
+
+`please-style init`과 `doctor`는 아직 이 두 파일을 관리하지 않습니다. `init`은 직접 넣은
+`[lint]` 테이블이 있는 `bunfig.toml`을 그대로 두고, `doctor`는 블록이 없다고 표시합니다.
 
 ### 스타일
 
@@ -219,7 +228,8 @@ import {
 ```
 
 타입이 없는 모듈처럼 모듈 전체에 대한 오류는 TypeScript가 모듈 이름이 있는 줄에
-보고합니다. 이때는 import 하나를 한 줄로 쓰고 주석을 그 위에 두세요.
+보고합니다. 이때는 import 하나를 한 줄로 쓰고 주석을 그 위에 두세요. 그 줄이
+120자를 넘으면 `bun fmt`가 줄을 나누지 않도록 주석 위에 `// prettier-ignore`도 넣으세요.
 
 ### `lint-fmt.toml`에서 뺀 규칙
 
@@ -234,7 +244,7 @@ import {
   `max-props-per-line`, `tag-spacing`: 포매터가 정하는 레이아웃만 검사합니다.
 
 `curly`는 켜져 있습니다. 이 규칙이 추가한 중괄호는 `bun fmt`가 다시 배치하므로
-`bun lint --fix`를 먼저, `bun fmt`를 나중에 실행하세요. 그 뒤에도 `bun lint`가 자동으로
+`bun lint --no-script --fix`를 먼저, `bun fmt --no-script`를 나중에 실행하세요. 그 뒤에도 `bun lint`가 자동으로
 고칠 수 있는 오류를 보고하면 둘을 한 번 더 실행하세요.
 
 한 가지 경우는 다시 실행해도 없어지지 않습니다. `;(async () => { ... })()`처럼

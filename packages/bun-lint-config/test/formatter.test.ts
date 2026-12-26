@@ -168,6 +168,19 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     expect(readFileSync(join(dir, 'method.ts'), 'utf-8')).toBe(samples['method.ts'])
   })
 
+  test('bun lint reports a method whose name needs quotes, and the lint fix keeps the README form', () => {
+    const quoted = 'export const handlers = {\n  \'user-created\'() {\n    return super.toString()\n  },\n}\n'
+    const constant = `const userCreated = 'user-created'\n\n${quoted.replace('\'user-created\'', '[userCreated]')}`
+    const dir = project({ 'quoted.ts': quoted, 'constant.ts': constant })
+    expect(bun(dir, 'fmt').exitCode).toBe(0)
+    const lint = bun(dir, 'lint', 'quoted.ts')
+    expect(lint.exitCode).toBe(1)
+    expect(lint.output).toContain('object-shorthand')
+    const { exitCode, output } = bun(dir, 'lint', '--fix', 'constant.ts')
+    expect(exitCode, output).toBe(0)
+    expect(readFileSync(join(dir, 'constant.ts'), 'utf-8')).toBe(constant)
+  })
+
   test('the lint fix does not undo the formatter with lint-fmt.toml, but does with lint.toml', () => {
     expect(changedAgain('lint-fmt.toml')).toEqual([])
     expect(changedAgain('lint.toml')).toContain('number.ts')
