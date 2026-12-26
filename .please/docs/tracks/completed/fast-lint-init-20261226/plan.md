@@ -136,6 +136,7 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
       Evidence: https://github.com/pleaseai/code-style/actions/runs/51942945370, six jobs (two repositories on three runners each), all passed; results in `docs/research/eslint-replacement.md`
 - [x] (2026-12-26 20:54 KST) T005 Document the mode on the docs site and in the READMEs
       Evidence: in `apps/docs` `bun run typecheck` 0 errors, `bun run build` exit 0, `bun run lint:docs` 26 files clean; browser check of both pages: no broken anchors, console errors, or horizontal overflow, and the language switch, code tabs, in-page links, and dark mode work; the documented steps followed in an empty project, including the rule override, `bun pm trust`, the `quality` rules, and `doctor`
+- [x] (2026-12-27 03:32 KST) Review-stage commits (SHA: `d2f1729`, `5f599c7`, `5a83240`, `ee8f551`, `992b9bb`, `97a4b8e`, `f29f08e`, `d6d539a`, `9d56e3c`, `076c843`, `996a89b`, `e8735d0`, `0e46b63`, `18656fc`)
 
 ## Decision Log
 
@@ -174,3 +175,26 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
 
 - Observation: `ast-grep scan` prints a warning that its postinstall script did not run, because Bun blocks it by default. The scan still works
   Evidence: the run of the built CLI in an empty project; `bun pm trust @ast-grep/cli` removes the warning
+
+## Outcomes & Retrospective
+
+### What Was Shipped
+
+- `please-style init --fast` sets up `bun lint`, ast-grep, and `bun fmt` with four `package.json` scripts, and no ESLint or Prettier. Without `--fast`, `init` asks which setup to use, with ESLint preselected.
+- `init --fast` changes nothing when it finds a conflicting config or a Bun older than 1.5.0. `update` and `doctor` recognize the mode.
+- The docs site describes the mode in English and Korean, with its rule coverage and times measured on GitHub Actions runners.
+
+### What Went Well
+
+- The checks ran against the real Bun 1.5.0, which showed behavior its docs do not mention, such as `bun lint` reading an ESLint config from a parent directory.
+- Measuring on GitHub Actions runners gave stable times. The load on the development machine made its times unusable.
+
+### What Could Improve
+
+- Most confirmed review findings were about finding conflicting configs: symlinks, submodules, ignored directories, and worktrees. The plan had only the parent directory case. A list of repository layouts in the plan would have found them earlier.
+- The fix for ignored directories in `e8735d0` was itself wrong for a repository root whose `.gitignore` matches everything, and needed `0e46b63`. A fix to git path handling needs a test at the repository root and one below it.
+
+### Tech Debt Created
+
+- TD-008 to TD-012 in the [tech debt tracker](../../tech-debt-tracker.md)
+- Not tracked, because Bun behaves this way: in a project that its own repository ignores, `bun fmt --check` passes without checking a file
