@@ -143,8 +143,10 @@ bun lint --no-script --fix
 bun fmt --no-script
 ```
 
-첫 lint 자동 수정 전에도 `bun fmt`를 실행하세요. `bun fmt`는 메서드 이름의 따옴표를
-없앱니다. 따옴표가 남아 있으면 자동 수정이 `super`를 쓰는 메서드를 깨뜨립니다.
+첫 lint 자동 수정 전에도 `bun fmt`를 실행하세요. `object-shorthand` 자동 수정은
+ESLint에서와 마찬가지로, 이름에 따옴표가 있고 `super`를 쓰는 메서드를 깨뜨립니다.
+`bun fmt`는 필요 없는 따옴표를 없앱니다. `'user-created'() {}`처럼 따옴표가 꼭 필요한
+이름은 lint 자동 수정 전에 상수로 빼고 `[userCreated]() {}`로 쓰세요.
 
 `bunfig.toml`에 이미 `lint`나 `fmt` 설정이 있으면 먼저 지우세요. `lint.toml`의
 테이블, `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가
@@ -191,8 +193,8 @@ ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이 바뀝니
 
 연산자 설정(`experimentalOperatorPosition`)은 Prettier에서 실험적 옵션입니다.
 드물게 교차 타입의 구성 요소 사이에 주석이 있는 코드는 `bun fmt`를 한 번 더 실행해야
-`bun fmt --check`를 통과하며, 주석 위치에 따라서는 끝내 통과하지 못합니다. 기본값으로
-돌아가려면 그 줄을 지우세요.
+`bun fmt --check`를 통과하며, 주석 위치에 따라서는 끝내 통과하지 못합니다. Prettier의
+기본값을 쓰려면 `"end"`로 바꾸세요.
 
 import 정렬은 같은 모듈에서 가져오는 import 두 개를 하나로 합칩니다. 그래서 그중 하나에
 붙인 `// @ts-expect-error`가 효과를 잃을 수 있습니다. import를 하나로 쓰고, 주석을 해당

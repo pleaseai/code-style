@@ -144,8 +144,11 @@ bun lint --no-script --fix
 bun fmt --no-script
 ```
 
-Run `bun fmt` before the first lint fix too. It removes quotes from method names,
-and the lint fix breaks a quoted method that uses `super`.
+Run `bun fmt` before the first lint fix too. The `object-shorthand` fix, in ESLint
+as well, breaks a method that has a quoted name and uses `super`, and `bun fmt`
+removes the quotes that are not needed. If the name needs its quotes, as in
+`'user-created'() {}`, put it in a constant before the lint fix and write
+`[userCreated]() {}`.
 
 If `bunfig.toml` already sets `lint` or `fmt` options, remove them first: the
 `lint.toml` tables, the block that `please-style init` wrote, a `[fmt]` table,
@@ -194,7 +197,7 @@ Expect a large first change in a project that used the ESLint config:
 The operator setting (`experimentalOperatorPosition`) is experimental in
 Prettier. In rare code, a comment between the parts of an intersection type,
 `bun fmt` needs a second run before `bun fmt --check` passes, and with some
-comment placements it never does. Delete the line to go back to the default.
+comment placements it never does. Set it to `"end"` for Prettier's default.
 
 Import sorting merges two imports from the same module, so a
 `// @ts-expect-error` above one of them can stop working. Write one import and

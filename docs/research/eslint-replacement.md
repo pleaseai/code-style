@@ -138,7 +138,7 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
    ast-grep scan -c <sgconfig with the quality/ directories>
    ```
 
-4. For the formatting table, append `packages/bun-lint-config/fmt.toml` to `bunfig.toml` in a second copy that still has `eslint.config.ts`. Run `bun fmt --no-script` on the JS/TS files, then `eslint --no-cache` on the same files. For the Markdown row, format one copy of the `.md` and `.mdx` files with `bun fmt` and one with Prettier, using the same options and no `ignorePatterns`, and compare them with `diff -r`.
+4. For the formatting table, append `packages/bun-lint-config/fmt.toml` to `bunfig.toml` in a second copy that still has `eslint.config.ts`. Run `bun fmt --no-script` on the JS/TS files, then `eslint --no-cache` on the same files. For the Markdown row, format one copy of the `.md` and `.mdx` files with `bun fmt` and one with Prettier, using the same options but `sortImports = false` and no `ignorePatterns`, and compare them with `diff -r`. Then format a third copy with `bun fmt` and `sortImports = true`, and compare it with the Prettier copy.
 5. Lint one file of each type in the file type table that contains a `debugger` statement, a duplicate key, or a broken link.
 6. Update the tables, the gap states, "Last measured", and the log.
 
