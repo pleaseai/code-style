@@ -154,9 +154,14 @@ tables unchanged, and `doctor` reports its block as missing.
 `bun fmt` follows Prettier. `fmt.toml` sets the options closest to
 `@pleaseai/eslint-config`: 2 spaces, single quotes, no semicolons, lines up to
 120 characters, no parentheses around a single arrow function parameter, and
-sorted imports. It skips the same generated files as `lint-fmt.toml`, such as
-`CHANGELOG.md`. The rest is Prettier's style and cannot be changed, so expect a
-large first change in a project that used the ESLint config:
+sorted imports. It also quotes object keys consistently and puts wrapped
+operators at the start of the line. It skips the same generated files as
+`lint-fmt.toml`, such as `CHANGELOG.md`.
+
+Some differences from the ESLint config have no option: `} else {` on one line,
+`;` between type members, double quotes around a string that contains `'`, and
+no parentheses around a single parameter of an arrow function with a block body.
+Expect a large first change in a project that used the ESLint config:
 
 ```diff
  import { join } from 'node:path'
@@ -177,6 +182,11 @@ large first change in a project that used the ESLint config:
  }
 ```
 
+The operator setting (`experimentalOperatorPosition`) is experimental in
+Prettier. In rare code, a comment between the parts of an intersection type,
+`bun fmt` needs a second run before `bun fmt --check` passes, and with some
+comment placements it never does. Delete the line to go back to the default.
+
 ### Rules left out of `lint-fmt.toml`
 
 With `lint.toml`, `bun lint --fix` and `bun fmt` can keep undoing each other.
@@ -194,6 +204,12 @@ With `lint.toml`, `bun lint --fix` and `bun fmt` can keep undoing each other.
 `curly` stays on. Its fix can add braces that `bun fmt` then lays out, so run
 `bun lint --fix` before `bun fmt`. If `bun lint` still reports a fixable error
 afterwards, run both once more.
+
+One case does not go away: the first statement after the imports starts with
+`;(` or `;[`, such as `;(async () => { ... })()`. `bun lint --fix` moves the `;`
+to its own line for `import/newline-after-import`, `bun fmt` joins it again, and
+`bun lint` keeps reporting it, however often you run both. Write
+`void (async () => { ... })()` instead, or call a named function.
 
 ### With an existing Prettier config
 

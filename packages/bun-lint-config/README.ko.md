@@ -152,10 +152,14 @@ bun fmt --no-script
 
 `bun fmt`는 Prettier를 따릅니다. `fmt.toml`은 `@pleaseai/eslint-config`에 가장
 가까운 옵션을 씁니다. 2칸 들여쓰기, 작은따옴표, 세미콜론 없음, 한 줄 최대 120자,
-매개변수가 하나인 화살표 함수의 괄호 생략, import 정렬입니다. `CHANGELOG.md`처럼
-`lint-fmt.toml`이 건너뛰는 생성 파일은 `fmt.toml`도 건너뜁니다. 나머지는 Prettier
-스타일이고 바꿀 수 없으므로, ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이
-바뀝니다.
+매개변수가 하나인 화살표 함수의 괄호 생략, import 정렬입니다. 객체 키의 따옴표는
+일관되게 맞추고, 줄이 바뀌는 곳의 연산자는 줄 앞에 둡니다. `CHANGELOG.md`처럼
+`lint-fmt.toml`이 건너뛰는 생성 파일은 `fmt.toml`도 건너뜁니다.
+
+ESLint 설정과 다른 점 가운데 옵션이 없는 것도 있습니다. `} else {`를 한 줄에 쓰고,
+타입 멤버 사이에 `;`를 넣고, `'`가 들어 있는 문자열은 큰따옴표로 감싸고, 블록 본문이
+있는 화살표 함수도 매개변수가 하나면 괄호를 생략합니다. ESLint 설정을 쓰던 프로젝트는
+첫 포맷에서 많은 줄이 바뀝니다.
 
 ```diff
  import { join } from 'node:path'
@@ -176,6 +180,11 @@ bun fmt --no-script
  }
 ```
 
+연산자 설정(`experimentalOperatorPosition`)은 Prettier에서 실험적 옵션입니다.
+드물게 교차 타입의 구성 요소 사이에 주석이 있는 코드는 `bun fmt`를 한 번 더 실행해야
+`bun fmt --check`를 통과하며, 주석 위치에 따라서는 끝내 통과하지 못합니다. 기본값으로
+돌아가려면 그 줄을 지우세요.
+
 ### `lint-fmt.toml`에서 뺀 규칙
 
 `lint.toml`을 쓰면 `bun lint --fix`와 `bun fmt`가 서로의 결과를 계속 되돌릴 수
@@ -191,6 +200,12 @@ bun fmt --no-script
 `curly`는 켜져 있습니다. 이 규칙이 추가한 중괄호는 `bun fmt`가 다시 배치하므로
 `bun lint --fix`를 먼저, `bun fmt`를 나중에 실행하세요. 그 뒤에도 `bun lint`가 자동으로
 고칠 수 있는 오류를 보고하면 둘을 한 번 더 실행하세요.
+
+한 가지 경우는 다시 실행해도 없어지지 않습니다. import 다음의 첫 문장이
+`;(async () => { ... })()`처럼 `;(`나 `;[`로 시작하는 경우입니다.
+`bun lint --fix`는 `import/newline-after-import` 때문에 `;`를 별도의 줄로 옮기고,
+`bun fmt`는 다시 붙이며, 둘을 몇 번 실행해도 `bun lint`는 계속 보고합니다. 대신
+`void (async () => { ... })()`로 쓰거나 이름 있는 함수를 호출하세요.
 
 ### Prettier 설정이 이미 있는 경우
 

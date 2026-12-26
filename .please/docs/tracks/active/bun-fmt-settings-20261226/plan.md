@@ -107,6 +107,14 @@ Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is 
   Rationale: small tasks that build on the same measurements
   Date/Author: 2026-12-26 / agent
 
+- Decision: set `quoteProps = "consistent"` and `experimentalOperatorPosition = "start"`, found in review round 3
+  Rationale: both match the ESLint config and take its reports after `bun fmt` from 520 to 471. The second is experimental and does not settle on some comments inside intersection types, which the README says
+  Date/Author: 2026-12-26 / agent
+
+- Decision: keep `import/newline-after-import` in `lint-fmt.toml` and document its loop with `;(` after the imports
+  Rationale: `bun fmt` does not add the blank line after imports, so leaving the rule out would lose a check on ordinary code
+  Date/Author: 2026-12-26 / agent
+
 ## Surprises & Discoveries
 
 - `sortImports` also sorts named imports, in a different order than `perfectionist/sort-named-imports`. A project that keeps ESLint must turn off both that rule and `perfectionist/sort-imports`; with only the second one off, 2 of 141 TSX files kept changing

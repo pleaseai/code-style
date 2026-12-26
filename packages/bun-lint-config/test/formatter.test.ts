@@ -71,6 +71,11 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     const line = `const value = [${Array.from({ length: 10 }).fill('\'abcdef\'').join(', ')}]\n`
     expect(line.length).toBeGreaterThan(100)
     expect(format('a.ts', line)).toBe(line)
+    expect(format('a.ts', 'const o = { \'a-b\': 1, c: 2 }\n')).toBe('const o = { \'a-b\': 1, \'c\': 2 }\n')
+    const names = ['first', 'second', 'third', 'fourth'].map(name => `${name}ConditionWithAVeryLongName`)
+    const condition = `const all = ${names.join(' && ')} || fallback\n`
+    expect(condition.length).toBeGreaterThan(120)
+    expect(format('a.ts', condition)).toMatch(/\n\s+(?:&&|\|\|) /)
   })
 
   test('fmt.toml sorts imports and keeps a side-effect import in place', () => {
@@ -134,5 +139,18 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   test('the lint fix does not undo the formatter with lint-fmt.toml, but does with lint.toml', () => {
     expect(changedAgain('lint-fmt.toml')).toEqual([])
     expect(changedAgain('lint.toml')).toContain('number.ts')
+  })
+
+  test('the lint fix keeps a `void` function call after the imports as bun fmt wrote it', () => {
+    const source = 'import { run } from \'./run\'\n\nvoid (async () => {\n  await run()\n})()\n'
+    const dir = project({ 'a.ts': source, 'run.ts': 'export async function run() {}\n' })
+    expect(bun(dir, 'fmt', 'a.ts').exitCode).toBe(0)
+    const formatted = readFileSync(join(dir, 'a.ts'), 'utf-8')
+    expect(formatted).toBe(source)
+    const lint = bun(dir, 'lint', 'a.ts')
+    expect(lint.exitCode, lint.output).toBe(0)
+    const fix = bun(dir, 'lint', '--fix', 'a.ts')
+    expect(fix.exitCode, fix.output).toBe(0)
+    expect(readFileSync(join(dir, 'a.ts'), 'utf-8')).toBe(formatted)
   })
 })

@@ -45,28 +45,30 @@ The table compares rule names, not behavior. Known differences:
 
 ### Formatting
 
-`bun fmt` follows Prettier, so it changes the code style. With `fmt.toml` from `@pleaseai/bun-lint-config`, it rewrote 70 of this repo's 90 linted JS/TS files (3,930 lines added, 2,563 removed). ESLint then reported 520 problems, up from none:
+`bun fmt` follows Prettier, so it changes the code style. With `fmt.toml` from `@pleaseai/bun-lint-config`, it rewrote 70 of this repo's 90 linted JS/TS files (3,917 lines added, 2,550 removed). ESLint then reported 471 problems, up from none:
 
 | Rule                           | Reports |
 | ------------------------------ | ------- |
 | `style/quotes`                 | 228     |
 | `style/brace-style`            | 86      |
 | `perfectionist/sort-imports`   | 69      |
-| `style/operator-linebreak`     | 55      |
 | `style/arrow-parens`           | 36      |
 | `style/member-delimiter-style` | 29      |
-| Five other rules               | 17      |
+| `style/operator-linebreak`     | 17      |
+| Four other rules               | 6       |
 
 [#59](https://github.com/pleaseai/code-style/issues/59) evaluated `bun fmt` on a canary build. Its findings, checked again on stable 1.5.0:
 
 | Finding in #59                                                                                                            | Still holds | Result on 1.5.0                                                                                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No option for five rule families: `brace-style`, `operator-linebreak`, `arrow-parens`, `member-delimiter-style`, `quotes` | yes         | 434 of the 520 reports above                                                                                                                                                                                   |
+| No option for five rule families: `brace-style`, `operator-linebreak`, `arrow-parens`, `member-delimiter-style`, `quotes` | for four    | `experimentalOperatorPosition = "start"` covers `operator-linebreak` except for a line break around `=`: 17 reports, 55 without it. No option matches the other four, which give 379 of the 471 reports above  |
 | TOML files are skipped next to a Prettier config                                                                          | yes         | Naming the file fails with "No parser could be inferred" and exit code 2. Formatting or checking a directory skips the file without a message and exits with 0. A `[fmt]` table does not change this           |
 | Markdown output is the same as Prettier's                                                                                 | yes         | 108 `.md` and `.mdx` files are byte-identical to Prettier 3.9.10. With `sortImports`, which Prettier does not have, 4 files differ: Bun also sorts imports in code blocks and puts a blank line between groups |
-| JSX layout was not verified                                                                                               | now checked | Conflicts. On 141 formatted TSX files from installed packages, `style/jsx-one-expression-per-line` reports 86 times and four other `style/jsx-*` rules 7 times                                                 |
+| JSX layout was not verified                                                                                               | now checked | Conflicts. On 843 formatted TSX files from installed packages, `style/jsx-one-expression-per-line` reports 566 times and four other `style/jsx-*` rules 168 times                                              |
 
-`lint.toml` maps the `style/jsx-*` rules onto native ones, so it fights `bun fmt` too. After `bun lint --fix` and `bun fmt` on 1,008 source files (this repo and 843 TSX files from installed packages), running the lint fix again changed 82 files with `lint.toml` and none with `lint-fmt.toml`, which leaves out eleven rules.
+`lint.toml` maps the `style/jsx-*` rules onto native ones, so it fights `bun fmt` too. After `bun lint --fix` and `bun fmt` on 1,010 source files (this repo and 843 TSX files from installed packages), running the lint fix again changed 82 files with `lint.toml` and one with `lint-fmt.toml`, which leaves out eleven rules. That file stopped changing after a second round.
+
+One loop is left with `lint-fmt.toml`: `import/newline-after-import` splits a statement that starts with `;(` or `;[` right after the imports, and `bun fmt` joins it again. The rule stays because `bun fmt` does not add the blank line after imports itself; the package README has the workaround.
 
 ### Speed
 
@@ -102,7 +104,7 @@ The routes are candidates, not decisions. "Drop" means accepting the loss.
 | `quality/*` cases the ast-grep ports miss | –     | Accepted per rule in #127 step 1, documented in each guide                                                                                                                                                    | accepted      |
 | JSON, YAML, TOML, Markdown rules          | 91    | `bun fmt` for layout. Checks such as `jsonc/no-dupe-keys` and `markdown/no-missing-link-fragments` need another tool or stay in ESLint                                                                        | open          |
 | Astro, Vue, Svelte files                  | –     | Wait for Bun; until then these projects keep ESLint                                                                                                                                                           | open          |
-| Code style of `bun fmt`                   | 54    | Accepted for the fast mode in #127 step 2: `fmt.toml` sets the Prettier style closest to ours, and `lint-fmt.toml` does not contradict it                                                                     | accepted      |
+| Code style of `bun fmt`                   | 54    | Accepted for the fast mode in #127 step 2: `fmt.toml` sets the Prettier style closest to ours, and `lint-fmt.toml` does not contradict it, except for one import case described above                         | accepted      |
 | Disable comments                          | –     | Mapped rules need the native name: `eslint-disable antfu/no-top-level-await` does not silence `n/no-top-level-await`. ast-grep uses `ast-grep-ignore`                                                         | open          |
 
 Until these close, a project that needs a rule from this table keeps `@pleaseai/eslint-config`.
