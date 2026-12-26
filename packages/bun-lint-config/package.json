@@ -1,7 +1,7 @@
 {
   "name": "@pleaseai/bun-lint-config",
   "type": "module",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Shared bun lint and bun fmt settings for PleaseAI projects, to add to bunfig.toml",
   "author": "PleaseAI",
   "license": "MIT",
