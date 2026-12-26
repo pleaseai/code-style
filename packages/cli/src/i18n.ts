@@ -30,6 +30,7 @@ interface Messages {
   fastNoPackageJson: string
   fastPlugNPlay: string
   fastBunMissing: (minimum: string) => string
+  fastBunBroken: (minimum: string) => string
   fastBunOld: (version: string, minimum: string) => string
   fastLintConflict: (path: string) => string
   fastFormatConflict: (path: string) => string
@@ -113,6 +114,7 @@ const messages: Record<Locale, Messages> = {
     fastNoPackageJson: 'There is no package.json, and the mode adds packages and scripts to it.',
     fastPlugNPlay: 'Yarn Plug\'n\'Play has no node_modules, which the mode reads its settings and rules from. Set `nodeLinker: node-modules` in .yarnrc.yml and run yarn install.',
     fastBunMissing: minimum => `There is no \`bun\` on PATH. Install Bun ${minimum} or later.`,
+    fastBunBroken: minimum => `The \`bun\` that package scripts run does not start. If it is the \`bun\` package in node_modules, run its postinstall script or remove the package. Otherwise, reinstall Bun ${minimum} or later.`,
     fastBunOld: (version, minimum) => `Bun ${version} is too old: it runs a \`lint\` script that calls \`bun lint\` in an endless loop. Install Bun ${minimum} or later. A \`bun\` package in the project's dependencies takes precedence over \`PATH\`.`,
     fastLintConflict: path => `${path}: \`bun lint\` reads this config too. Remove it.`,
     fastFormatConflict: path => `${path}: \`bun fmt\` reads this config too. Remove it.`,
@@ -212,6 +214,7 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     fastNoPackageJson: 'package.json이 없습니다. 이 모드는 package.json에 패키지와 스크립트를 추가합니다.',
     fastPlugNPlay: 'Yarn Plug\'n\'Play는 node_modules를 만들지 않아 이 모드의 설정과 규칙을 읽을 수 없습니다. .yarnrc.yml에 `nodeLinker: node-modules`를 설정하고 yarn install을 실행하세요.',
     fastBunMissing: minimum => `PATH에 \`bun\`이 없습니다. Bun ${minimum} 이상을 설치하세요.`,
+    fastBunBroken: minimum => `패키지 스크립트가 실행하는 \`bun\`이 시작되지 않습니다. node_modules의 \`bun\` 패키지라면 postinstall 스크립트를 실행하거나 패키지를 제거하세요. 그 외에는 Bun ${minimum} 이상을 다시 설치하세요.`,
     fastBunOld: (version, minimum) => `Bun ${version}은(는) 너무 오래된 버전이라 \`bun lint\`를 부르는 \`lint\` 스크립트를 끝없이 반복 실행합니다. Bun ${minimum} 이상을 설치하세요. 프로젝트 의존성에 \`bun\` 패키지가 있으면 \`PATH\`보다 먼저 쓰입니다.`,
     fastLintConflict: path => `${path}: \`bun lint\`가 이 설정도 읽습니다. 지우세요.`,
     fastFormatConflict: path => `${path}: \`bun fmt\`가 이 설정도 읽습니다. 지우세요.`,

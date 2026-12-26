@@ -98,18 +98,41 @@ export function fastModeConflicts(cwd: string): string[] {
   return conflicts
 }
 
+// Windows ignores the case of the name and usually spells it `Path`.
+function pathKey(): string {
+  return Object.keys(process.env).find(name => process.platform === 'win32' && name.toUpperCase() === 'PATH') ?? 'PATH'
+}
+
+/** The directories whose `node_modules/.bin` package scripts search. pnpm adds only the package's and the workspace root's. */
+function binOwners(cwd: string): string[] {
+  const dirs = selfAndAncestors(cwd)
+  const workspace = dirs.find(dir => existsSync(join(dir, 'pnpm-workspace.yaml')))
+  return workspace === undefined ? dirs : [...new Set([resolve(cwd), workspace])]
+}
+
 /** The environment of a package script, where a `bun` among the dependencies comes before the one on `PATH`. */
 function scriptEnv(cwd: string): NodeJS.ProcessEnv {
-  // Windows ignores the case of the name and usually spells it `Path`.
-  const key = Object.keys(process.env).find(name => process.platform === 'win32' && name.toUpperCase() === 'PATH') ?? 'PATH'
-  const bins = selfAndAncestors(cwd).map(dir => join(dir, 'node_modules', '.bin'))
+  const key = pathKey()
+  const bins = binOwners(cwd).map(dir => join(dir, 'node_modules', '.bin'))
   return { ...process.env, [key]: [...bins, process.env[key]].filter(Boolean).join(delimiter) }
 }
 
-/** The version of the `bun` that package scripts run, or undefined when there is none. */
-function bunVersion(cwd: string): string | undefined {
-  const res = spawnSync('bun', ['--version'], { cwd, env: scriptEnv(cwd), encoding: 'utf-8' })
-  return res.status === 0 ? res.stdout.trim() : undefined
+/** Runs the `bun` that package scripts run. `args` must be fixed strings, as Windows passes them through a shell. */
+function spawnBun(cwd: string, args: string[]) {
+  const options = { cwd, env: scriptEnv(cwd), encoding: 'utf-8' as const }
+  // Only a shell runs `bun.cmd`, the shim that npm and pnpm put in `node_modules/.bin` on Windows.
+  return process.platform === 'win32'
+    ? spawnSync(['bun', ...args.map(arg => `"${arg}"`)].join(' '), { ...options, shell: true })
+    : spawnSync('bun', args, options)
+}
+
+function isBunMissing(cwd: string, error: NodeJS.ErrnoException | undefined): boolean {
+  if (process.platform !== 'win32') {
+    return error?.code === 'ENOENT'
+  }
+  // A shell reports a missing command like a failing one, so look for the file.
+  const dirs = [cwd, ...(scriptEnv(cwd)[pathKey()] ?? '').split(delimiter)]
+  return !dirs.some(dir => ['.com', '.exe', '.bat', '.cmd'].some(ext => existsSync(join(dir, `bun${ext}`))))
 }
 
 function isOlder(version: string, minimum: string): boolean {
@@ -126,10 +149,12 @@ function isOlder(version: string, minimum: string): boolean {
 type BunStatus = { ok: true, version: string } | { ok: false, problem: string }
 
 export function bunStatus(cwd: string): BunStatus {
-  const version = bunVersion(cwd)
-  if (version === undefined) {
-    return { ok: false, problem: t('fastBunMissing')(FAST_MODE_BUN) }
+  const res = spawnBun(cwd, ['--version'])
+  if (res.status !== 0) {
+    const problem = isBunMissing(cwd, res.error) ? t('fastBunMissing') : t('fastBunBroken')
+    return { ok: false, problem: problem(FAST_MODE_BUN) }
   }
+  const version = res.stdout.trim()
   return isOlder(version, FAST_MODE_BUN)
     ? { ok: false, problem: t('fastBunOld')(version, FAST_MODE_BUN) }
     : { ok: true, version }
@@ -168,7 +193,7 @@ export function assertFastModeBun(cwd: string): void {
  * directory could start another version.
  */
 function projectBun(cwd: string): string {
-  const res = spawnSync('bun', ['-e', 'process.stdout.write(process.execPath)'], { cwd, env: scriptEnv(cwd), encoding: 'utf-8' })
+  const res = spawnBun(cwd, ['-e', 'process.stdout.write(process.execPath)'])
   return res.status === 0 && existsSync(res.stdout) ? res.stdout : 'bun'
 }
 

@@ -367,6 +367,25 @@ describe('init --fast stops before any change', () => {
     expectStop('- eslint.config.mjs: ')
   })
 
+  test('on a bun of the dependencies that does not start', () => {
+    // The `bun` package without its postinstall script leaves a placeholder without a shebang.
+    mkdirSync(join(dir, 'node_modules/.bin'), { recursive: true })
+    writeFileSync(join(dir, 'node_modules/.bin/bun'), 'exit 1\n', { mode: 0o755 })
+    expectStop('The `bun` that package scripts run does not start')
+  })
+
+  test('without the Bun of a directory that pnpm leaves off PATH', () => {
+    write('pnpm-workspace.yaml', '')
+    stubBun('1.4.4', join(dir, 'packages/node_modules/.bin'))
+    const pkg = join(dir, 'packages/lib')
+    mkdirSync(pkg, { recursive: true })
+    writeFileSync(join(pkg, 'package.json'), '{}')
+    write('eslint.config.js', '')
+    const res = run(['init', '--fast', '--yes'], { cwd: pkg })
+    expect(res.stderr).toContain('- ../../eslint.config.js: ')
+    expect(res.stderr).not.toContain('too old')
+  })
+
   test('without a package.json', () => {
     rmSync(join(dir, 'package.json'))
     expectStop('There is no package.json')
