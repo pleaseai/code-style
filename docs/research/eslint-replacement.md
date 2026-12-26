@@ -88,6 +88,13 @@ Measured on 2026-12-26 in [GitHub Actions](https://github.com/pleaseai/code-styl
 | `bun fmt --check`, JS/TS files           | 0.009 – 0.014   | 0.020 – 0.041 |
 
 - **Method:** `hyperfine -N`, five runs after one warm-up for the rows that load the ESLint config, 30 runs after three warm-ups for the others. The largest standard deviation on one runner was 1.1 s for `eslint --no-cache .` on VueUse and 0.4 s or less elsewhere.
+- **Commands:** in the ESLint copy, `node_modules/.bin/eslint --no-cache .` and `bun lint --no-script`; in the fast mode copy, `bun lint --no-script`, `node_modules/.bin/ast-grep scan`, and `bun fmt --no-script --check`. The JS/TS rows add the pattern `**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}`, quoted, in place of `.`. For example:
+
+  ```bash
+  hyperfine -i -N -w 1 -r 5 'node_modules/.bin/eslint --no-cache .' 'bun lint --no-script'
+  hyperfine -i -N -w 3 -r 30 'bun lint --no-script' 'node_modules/.bin/ast-grep scan' 'bun fmt --no-script --check'
+  ```
+
 - **Files:** ESLint linted 304 files here (93 JS/TS) and 1192 in VueUse (651 JS/TS). `bun lint` linted 92 and 650; the difference is the ESLint config file, which the fast mode copies do not have.
 - **Setup:** the fast mode copies use the files `init --fast` writes, from packed packages, and were formatted with `bun fmt` first. Files that this repository's ESLint config ignores were left out of its copy. VueUse is commit `84d6a53b`, without `patches`, `playgrounds`, `skills`, and the SVG files, with `pleaseai({ vue: true })`.
 - **Not like for like:** ESLint runs the rules that have no replacement and lints Markdown, JSON, YAML, and Vue. This repository's config also turns on `quality` and `strict`; `ast-grep scan` ran without the `quality` rules.
