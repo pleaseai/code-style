@@ -189,7 +189,8 @@ bun fmt --no-script
   `max-props-per-line`, `tag-spacing`: 포매터가 정하는 레이아웃만 검사합니다.
 
 `curly`는 켜져 있습니다. 이 규칙이 추가한 중괄호는 `bun fmt`가 다시 배치하므로
-`bun lint --fix`를 먼저, `bun fmt`를 나중에 실행하세요.
+`bun lint --fix`를 먼저, `bun fmt`를 나중에 실행하세요. 그 뒤에도 `bun lint`가 자동으로
+고칠 수 있는 오류를 보고하면 둘을 한 번 더 실행하세요.
 
 ### Prettier 설정이 이미 있는 경우
 
@@ -213,6 +214,8 @@ export default pleaseai({
     'perfectionist/sort-imports': 'off',
     'perfectionist/sort-named-imports': 'off',
     'unicorn/number-literal-case': 'off',
+    'yaml/block-mapping': 'off',
+    'yaml/block-sequence': 'off',
   },
 })
 ```

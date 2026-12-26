@@ -192,7 +192,8 @@ With `lint.toml`, `bun lint --fix` and `bun fmt` can keep undoing each other.
   that the formatter decides
 
 `curly` stays on. Its fix can add braces that `bun fmt` then lays out, so run
-`bun lint --fix` before `bun fmt`.
+`bun lint --fix` before `bun fmt`. If `bun lint` still reports a fixable error
+afterwards, run both once more.
 
 ### With an existing Prettier config
 
@@ -219,6 +220,8 @@ export default pleaseai({
     'perfectionist/sort-imports': 'off',
     'perfectionist/sort-named-imports': 'off',
     'unicorn/number-literal-case': 'off',
+    'yaml/block-mapping': 'off',
+    'yaml/block-sequence': 'off',
   },
 })
 ```

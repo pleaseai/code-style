@@ -118,10 +118,15 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   function changedAgain(lintToml: string): string[] {
     const dir = project(samples, lintToml)
     const contents = () => Object.keys(samples).map(name => readFileSync(join(dir, name), 'utf-8'))
-    bun(dir, 'lint', '--fix')
-    bun(dir, 'fmt')
+    const run = (...args: string[]) => {
+      const { exitCode, output } = bun(dir, ...args)
+      expect(exitCode, output).toBe(0)
+    }
+    run('lint', '--fix')
+    expect(readFileSync(join(dir, 'branch.ts'), 'utf-8')).toContain('{go()}')
+    run('fmt')
     const before = contents()
-    bun(dir, 'lint', '--fix')
+    run('lint', '--fix')
     const after = contents()
     return Object.keys(samples).filter((_, i) => before[i] !== after[i])
   }
