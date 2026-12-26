@@ -109,7 +109,7 @@ The scripts are `lint` (`bun lint --no-script && ast-grep scan`), `lint:fix` (`b
 
 ### Automated Tests
 
-- [ ] `bun run lint`, `bun run test`, and `bun run build` pass at the root on Bun 1.5.0
+- [x] `bun run lint`, `bun run test`, and `bun run build` pass at the root on Bun 1.5.0
 
 ### Observable Outcomes
 
