@@ -18,6 +18,7 @@ import {
   isPackageInstalled,
   readFileOrNull,
   readPackageJson,
+  sameExceptWhitespace,
   upsertBlockKeepingEol,
   upsertMarkerBlock,
   writePackageJson,
@@ -234,7 +235,7 @@ export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> 
   // `bun fmt` puts an empty line between the start marker and the heading.
   const next = upsertBlockKeepingEol(existing, fast ? block.replace('\n', '\n\n') : block)
 
-  const guides = syncGuides(ctx.cwd, languages)
+  const guides = syncGuides(ctx.cwd, languages, fast)
   result.created.push(...guides.created)
   result.updated.push(...guides.updated)
 
@@ -244,7 +245,8 @@ export async function applyAgentsMd(ctx: ToolContext): Promise<ToolApplyResult> 
     return result
   }
 
-  if (existing === next) {
+  // In fast mode `bun fmt` may wrap the block by the project's own `[fmt]`, which the next run has to keep.
+  if (existing === next || (fast && sameExceptWhitespace(existing, next))) {
     return result
   }
 

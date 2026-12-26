@@ -155,6 +155,23 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
     })
   }
 
+  test('keeps the AGENTS.md block and guides that `bun fmt` wrapped by the project\'s own [fmt] table', () => {
+    write('bunfig.toml', '[fmt]\nproseWrap = "always"\nprintWidth = 60\n')
+    setUp()
+    const unwrapped = read('AGENTS.md')
+    expect(bun('fmt', '--no-script').status).toBe(0)
+    expect(read('AGENTS.md')).not.toBe(unwrapped)
+    const formatted = snapshot()
+    expect(run(['init', '--fast', '--yes']).status).toBe(0)
+    expect(snapshot()).toEqual(formatted)
+
+    write('AGENTS.md', read('AGENTS.md').replace('Conventional', 'Unconventional'))
+    write('.agents/code-style/general.md', `${read('.agents/code-style/general.md')}stale\n`)
+    expect(run(['init', '--fast', '--yes']).status).toBe(0)
+    expect(read('AGENTS.md')).toContain('- Conventional Commits')
+    expect(read('.agents/code-style/general.md')).not.toContain('stale')
+  })
+
   test('formats the block with the bun the project directory selects', () => {
     const shim = `#!/bin/sh\nif [ -f pnpm-lock.yaml ]; then exec "${process.execPath}" "$@"; fi\necho 'Script not found "fmt"' >&2\nexit 1\n`
     writeFileSync(join(bin, 'bun'), shim, { mode: 0o755 })

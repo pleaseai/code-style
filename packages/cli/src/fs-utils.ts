@@ -74,7 +74,10 @@ export function readPackageJson(cwd: string = process.cwd()): PackageJson {
 
 export function writePackageJson(pkg: PackageJson, cwd: string = process.cwd()): void {
   const pkgPath = resolve(cwd, 'package.json')
-  writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`)
+  const current = readFileOrNull(pkgPath)
+  const indent = /^([ \t]+)"/m.exec(current ?? '')?.[1] ?? 2
+  const text = `${JSON.stringify(pkg, null, indent)}\n`
+  writeFileSync(pkgPath, usesCrlf(current) ? toCrlf(text) : text)
 }
 
 export function isPackageInstalled(pkg: PackageJson, name: string): boolean {
@@ -145,6 +148,12 @@ export function upsertBlockKeepingEol(existing: string | null, block: string, ma
   return usesCrlf(existing)
     ? toCrlf(upsertBlock(existing.replaceAll('\r\n', '\n'), block, markers))
     : upsertBlock(existing, block, markers)
+}
+
+/** Whether two texts differ at most in line breaks and spacing, as after a formatter reflows Markdown. */
+export function sameExceptWhitespace(a: string, b: string): boolean {
+  const collapse = (text: string): string => text.replaceAll(/\s+/g, ' ').trim()
+  return collapse(a) === collapse(b)
 }
 
 export function readFileOrNull(path: string): string | null {
