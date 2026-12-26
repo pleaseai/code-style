@@ -139,9 +139,13 @@ Copy both files into `bunfig.toml`:
 ```bash
 bun add -D @pleaseai/bun-lint-config
 cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
+bun fmt --no-script
 bun lint --no-script --fix
 bun fmt --no-script
 ```
+
+Run `bun fmt` before the first lint fix too. It removes quotes from method names,
+and the lint fix breaks a quoted method that uses `super`.
 
 If `bunfig.toml` already sets `lint` or `fmt` options, remove them first: the
 `lint.toml` tables, the block that `please-style init` wrote, a `[fmt]` table,

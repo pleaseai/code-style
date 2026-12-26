@@ -138,9 +138,13 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 ```bash
 bun add -D @pleaseai/bun-lint-config
 cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
+bun fmt --no-script
 bun lint --no-script --fix
 bun fmt --no-script
 ```
+
+첫 lint 자동 수정 전에도 `bun fmt`를 실행하세요. `bun fmt`는 메서드 이름의 따옴표를
+없앱니다. 따옴표가 남아 있으면 자동 수정이 `super`를 쓰는 메서드를 깨뜨립니다.
 
 `bunfig.toml`에 이미 `lint`나 `fmt` 설정이 있으면 먼저 지우세요. `lint.toml`의
 테이블, `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가

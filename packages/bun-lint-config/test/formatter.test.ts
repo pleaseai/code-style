@@ -155,6 +155,19 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     expect(readFileSync(join(dir, 'method.ts'), 'utf-8')).toBe(source)
   })
 
+  test('the README commands keep a quoted method that uses super', () => {
+    const quoted = samples['method.ts'].replace('async load()', 'async \'load\'()')
+    expect(quoted).not.toBe(samples['method.ts'])
+    const dir = project({ 'method.ts': quoted })
+    const commands = [...read('README.md').matchAll(/^bun ((?:fmt|lint) --no-script.*)$/gm)].map(([, args]) => args!.split(' '))
+    expect(commands.length).toBeGreaterThan(1)
+    for (const args of commands) {
+      const { exitCode, output } = bun(dir, ...args)
+      expect(exitCode, output).toBe(0)
+    }
+    expect(readFileSync(join(dir, 'method.ts'), 'utf-8')).toBe(samples['method.ts'])
+  })
+
   test('the lint fix does not undo the formatter with lint-fmt.toml, but does with lint.toml', () => {
     expect(changedAgain('lint-fmt.toml')).toEqual([])
     expect(changedAgain('lint.toml')).toContain('number.ts')
