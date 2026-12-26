@@ -7,5 +7,9 @@ import { loadBuiltinRules, loadEslintConfigs } from '../src/sources'
 const configs = await loadEslintConfigs()
 const builtinRules = loadBuiltinRules()
 
-writeFileSync(new URL('../lint.toml', import.meta.url), generateLintToml(configs, builtinRules))
-writeFileSync(new URL('../lint-fmt.toml', import.meta.url), generateLintToml(configs, withoutFormatterRules(builtinRules), undefined, FMT_HEADER))
+// Generate both before writing either, so an error does not leave one of them stale.
+const lint = generateLintToml(configs, builtinRules)
+const lintFmt = generateLintToml(configs, withoutFormatterRules(builtinRules), undefined, FMT_HEADER)
+
+writeFileSync(new URL('../lint.toml', import.meta.url), lint)
+writeFileSync(new URL('../lint-fmt.toml', import.meta.url), lintFmt)

@@ -139,14 +139,18 @@ cat node_modules/@pleaseai/bun-lint-config/lint.toml >> bunfig.toml
 bun add -D @pleaseai/bun-lint-config
 cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
 bun fmt --no-script
+bun lint --no-script
+```
+
+첫 lint 자동 수정 전에, `super`를 쓰는 메서드에 `object-shorthand` 보고가 있는지
+확인하세요. `'user-created'() {}`처럼 메서드 이름이 문자열이면 자동 수정이 그 메서드를
+깨뜨립니다. ESLint에서도 마찬가지입니다. 이름을 상수로 빼고 `[userCreated]() {}`로
+쓰세요. 그런 다음 자동 수정을 실행하고 다시 포맷합니다.
+
+```bash
 bun lint --no-script --fix
 bun fmt --no-script
 ```
-
-첫 lint 자동 수정 전에도 `bun fmt`를 실행하세요. `object-shorthand` 자동 수정은
-ESLint에서와 마찬가지로, 이름에 따옴표가 있고 `super`를 쓰는 메서드를 깨뜨립니다.
-`bun fmt`는 필요 없는 따옴표를 없앱니다. `'user-created'() {}`처럼 따옴표가 꼭 필요한
-이름은 lint 자동 수정 전에 상수로 빼고 `[userCreated]() {}`로 쓰세요.
 
 `bunfig.toml`에 이미 `lint`나 `fmt` 설정이 있으면 먼저 지우세요. `lint.toml`의
 테이블, `please-style init`이 쓴 블록, `[fmt]` 테이블, `lint.rules.curly` 같은 키가
@@ -157,7 +161,7 @@ ESLint에서와 마찬가지로, 이름에 따옴표가 있고 `super`를 쓰는
 ### 스타일
 
 `bun fmt`는 Prettier를 따릅니다. `fmt.toml`은 `@pleaseai/eslint-config`에 가장
-가까운 옵션을 씁니다. 2칸 들여쓰기, 작은따옴표, 세미콜론 없음, 한 줄 최대 120자,
+가까운 옵션을 씁니다. 2칸 들여쓰기, 작은따옴표, 세미콜론 없음, 120자 기준 줄바꿈,
 매개변수가 하나인 화살표 함수의 괄호 생략, import 정렬입니다. 줄이 바뀌는 곳의
 연산자는 줄 앞에 둡니다. `CHANGELOG.md`처럼 `lint-fmt.toml`이 건너뛰는 생성 파일은
 `fmt.toml`도 건너뜁니다.
@@ -196,9 +200,9 @@ ESLint 설정을 쓰던 프로젝트는 첫 포맷에서 많은 줄이 바뀝니
 `bun fmt --check`를 통과하며, 주석 위치에 따라서는 끝내 통과하지 못합니다. Prettier의
 기본값을 쓰려면 `"end"`로 바꾸세요.
 
-import 정렬은 같은 모듈에서 가져오는 import 두 개를 하나로 합칩니다. 그래서 그중 하나에
-붙인 `// @ts-expect-error`가 효과를 잃을 수 있습니다. import를 하나로 쓰고, 주석을 해당
-이름 바로 위에 두세요. 그러면 주석이 그 이름을 따라다닙니다. 타입은 별도의
+import 정렬은 같은 모듈에서 가져오는 import 두 개를 하나로 합칠 수 있습니다. 그래서 그중 하나에
+붙인 `// @ts-expect-error`가 효과를 잃을 수 있습니다. 모듈이 내보내지 않는 이름이
+있다면 import를 하나로 쓰고, 주석을 그 이름 바로 위에 두세요. 그러면 주석이 그 이름을 따라다닙니다. 타입은 별도의
 `import type`으로 가져오세요. `bun lint --fix`가 인라인 `type` 이름을 주석 없이
 그쪽으로 옮기기 때문입니다.
 
@@ -213,6 +217,9 @@ import {
   present,
 } from './module'
 ```
+
+타입이 없는 모듈처럼 모듈 전체에 대한 오류는 TypeScript가 모듈 이름이 있는 줄에
+보고합니다. 이때는 import 하나를 한 줄로 쓰고 주석을 그 위에 두세요.
 
 ### `lint-fmt.toml`에서 뺀 규칙
 

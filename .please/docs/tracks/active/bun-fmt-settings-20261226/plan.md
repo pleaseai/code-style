@@ -15,7 +15,7 @@
 
 ## Purpose
 
-After this change, a project can append `fmt.toml` and `lint-fmt.toml` to its `bunfig.toml` and run `bun fmt` and `bun lint --fix` in any order without one undoing the other.
+After this change, a project can append `fmt.toml` and `lint-fmt.toml` to its `bunfig.toml` and run `bun fmt` and `bun lint --fix` without one undoing the other, except for the `import/newline-after-import` case in the Decision Log. The README gives the order for the first run.
 
 ## Context
 
@@ -38,7 +38,7 @@ Considered and not built:
 
 Both files go in `packages/bun-lint-config`, next to `lint.toml`. `fmt.toml` is written by hand, because no source in this repository has these values: the ESLint config has no Prettier options, and `@pleaseai/prettier-config` differs on purpose (NFR-3).
 
-`lint-fmt.toml` comes from the same generator run as `lint.toml`, minus a list of rules kept in the source with a reason for each. The generator fails when a listed rule is no longer in `lint.toml`, so the list cannot go stale unnoticed. A complete second file was chosen over a small file that turns the rules off, because `bunfig.toml` has no `extends` and TOML does not allow a table to be defined twice.
+`lint-fmt.toml` comes from the same generator run as `lint.toml`, minus a list of rules kept in the source with a reason for each. The generator fails when Bun does not run a listed rule natively, and a test fails when a listed rule is no longer in `lint.toml`, so the list cannot go stale unnoticed. A complete second file was chosen over a small file that turns the rules off, because `bunfig.toml` has no `extends` and TOML does not allow a table to be defined twice.
 
 ## Tasks
 

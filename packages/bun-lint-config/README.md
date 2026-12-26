@@ -140,27 +140,31 @@ Copy both files into `bunfig.toml`:
 bun add -D @pleaseai/bun-lint-config
 cat node_modules/@pleaseai/bun-lint-config/fmt.toml node_modules/@pleaseai/bun-lint-config/lint-fmt.toml >> bunfig.toml
 bun fmt --no-script
+bun lint --no-script
+```
+
+Before the first lint fix, look for `object-shorthand` reports on methods that use
+`super`. When the method name is a string, as in `'user-created'() {}`, the fix
+breaks the method, in ESLint as well. Put the name in a constant and write
+`[userCreated]() {}`. Then run the fix and format again:
+
+```bash
 bun lint --no-script --fix
 bun fmt --no-script
 ```
 
-Run `bun fmt` before the first lint fix too. The `object-shorthand` fix, in ESLint
-as well, breaks a method that has a quoted name and uses `super`, and `bun fmt`
-removes the quotes that are not needed. If the name needs its quotes, as in
-`'user-created'() {}`, put it in a constant before the lint fix and write
-`[userCreated]() {}`.
-
 If `bunfig.toml` already sets `lint` or `fmt` options, remove them first: the
 `lint.toml` tables, the block that `please-style init` wrote, a `[fmt]` table,
 and keys such as `lint.rules.curly`. TOML does not allow the same table twice.
-`please-style init` and `doctor` do not manage these two files yet. `init` leaves a `bunfig.toml` with your own `[lint]`
-tables unchanged, and `doctor` reports its block as missing.
+`please-style init` and `doctor` do not manage these two files yet. `init` leaves
+a `bunfig.toml` with your own `[lint]` tables unchanged, and `doctor` reports its
+block as missing.
 
 ### The style
 
 `bun fmt` follows Prettier. `fmt.toml` sets the options closest to
-`@pleaseai/eslint-config`: 2 spaces, single quotes, no semicolons, lines up to
-120 characters, no parentheses around a single arrow function parameter, and
+`@pleaseai/eslint-config`: 2 spaces, single quotes, no semicolons, lines wrapped
+at 120 characters, no parentheses around a single arrow function parameter, and
 sorted imports. It also puts wrapped operators at the start of the line. It
 skips the same generated files as `lint-fmt.toml`, such as `CHANGELOG.md`.
 
@@ -199,9 +203,9 @@ Prettier. In rare code, a comment between the parts of an intersection type,
 `bun fmt` needs a second run before `bun fmt --check` passes, and with some
 comment placements it never does. Set it to `"end"` for Prettier's default.
 
-Import sorting merges two imports from the same module, so a
-`// @ts-expect-error` above one of them can stop working. Write one import and
-put the comment above the name it covers. The comment then stays with that name.
+Import sorting can merge two imports from the same module, so a
+`// @ts-expect-error` above one of them can stop working. If the module does
+not export a name, write one import and put the comment above that name. The comment then stays with that name.
 Import types in a separate `import type`, because `bun lint --fix` moves an inline
 `type` name there without its comment:
 
@@ -216,6 +220,10 @@ import {
   present,
 } from './module'
 ```
+
+TypeScript reports an error about the whole module, such as missing types, where
+the module is named. For such an error, write one import on a single line and keep
+the comment above it.
 
 ### Rules left out of `lint-fmt.toml`
 
