@@ -108,7 +108,7 @@ jobs:
 
 ## Move from ESLint
 
-`init --fast` stops, without changing anything, while the project or a directory above it has an ESLint, Prettier, Oxlint, or Oxfmt config. `bun lint` and `bun fmt` read those files too, so the result would be a mix of both setups. The message lists each file.
+`init --fast` stops, without changing anything, while the project, a directory above it, or a directory inside it has an ESLint, Prettier, Oxlint, or Oxfmt config. Directories that git or the mode ignores, such as `node_modules` and `dist`, do not count. `bun lint` and `bun fmt` read the other files too, so the result would be a mix of both setups. The message lists each file.
 
 1. Commit or stash your work, so the format change stays separate.
 2. Delete the listed config files, the `eslintConfig` and `prettier` keys in `package.json`, and the `prettier` key in `package.yaml`.

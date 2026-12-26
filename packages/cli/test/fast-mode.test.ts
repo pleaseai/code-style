@@ -1,90 +1,16 @@
 import type { PackageJson } from '../src/fs-utils.js'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
 import * as prompts from '@clack/prompts'
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { FAST_MODE_SCRIPTS, FAST_MODE_TOOLS } from '../src/fast-mode.js'
-
-const CLI = fileURLToPath(new URL('../src/index.ts', import.meta.url))
-const PACKAGES = fileURLToPath(new URL('../..', import.meta.url))
-const hasBunFmt = Bun.semver.satisfies(Bun.version, '>=1.5.0')
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { FAST_MODE_SCRIPTS, FAST_MODE_TOOLS, fastModeConflicts } from '../src/fast-mode.js'
+import { bin, bun, dir, hasBunFmt, installPackages, read, root, run, setUp, snapshot, stubBun, useFastProject, write } from './test-utils/fast-project.js'
 
 const ESLINT_AND_PRETTIER = /eslint|prettier/
 
-let root: string
-let dir: string
-let bin: string
-
-beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'pleaseai-cli-fast-'))
-  dir = join(root, 'app')
-  bin = join(root, 'bin')
-  mkdirSync(dir)
-  mkdirSync(bin)
-  // The package manager only records its arguments; the packages are copied in by `installPackages`.
-  writeFileSync(join(bin, 'pnpm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
-  write('pnpm-lock.yaml', '')
-  write('package.json', '{\n  "name": "app"\n}\n')
-  write('index.ts', 'export const answer = 42\n')
-  write('.gitignore', 'node_modules\n')
-})
-
-afterEach(() => {
-  rmSync(root, { recursive: true, force: true })
-})
-
-function write(name: string, content: string): void {
-  writeFileSync(join(dir, name), content)
-}
-
-function read(name: string): string {
-  return readFileSync(join(dir, name), 'utf-8')
-}
-
-function installPackages(): void {
-  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'editorconfig/.editorconfig']
-  for (const file of files) {
-    cpSync(join(PACKAGES, file), join(dir, 'node_modules/@pleaseai', file))
-  }
-}
-
-/** Puts a `bun` that only answers `--version` into `into`, by default before the real one on `PATH`. */
-function stubBun(version: string, into = bin): void {
-  mkdirSync(into, { recursive: true })
-  writeFileSync(join(into, 'bun'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
-}
-
-function run(args: string[], options: { cwd?: string, path?: string, bunArgs?: string[] } = {}) {
-  const env = { ...process.env, LC_ALL: 'en_US.UTF-8', PATH: options.path ?? `${bin}:${process.env.PATH}` }
-  const res = spawnSync(process.execPath, [...options.bunArgs ?? [], CLI, ...args], { cwd: options.cwd ?? dir, encoding: 'utf-8', env, stdio: ['ignore', 'pipe', 'pipe'] })
-  return { status: res.status, stdout: res.stdout, stderr: res.stderr }
-}
-
-function bun(...args: string[]) {
-  return spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf-8', timeout: 20_000 })
-}
-
-function snapshot(path = root) {
-  const files = new Map<string, string>()
-  for (const name of readdirSync(path, { recursive: true, encoding: 'utf-8' })) {
-    const file = join(path, name)
-    if (!name.includes('node_modules') && !name.endsWith('install.txt') && statSync(file).isFile()) {
-      files.set(name, readFileSync(file, 'utf-8'))
-    }
-  }
-  return files
-}
-
-function setUp(): void {
-  installPackages()
-  const res = run(['init', '--fast', '--yes'])
-  expect(res.stderr).toBe('')
-  expect(res.status).toBe(0)
-}
+useFastProject()
 
 describe.skipIf(!hasBunFmt)('init --fast', () => {
   test('sets up a project whose lint and format check pass, without ESLint or Prettier', () => {
@@ -277,6 +203,29 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
     expect(snapshot()).toEqual(before)
   })
 
+  test('formats the block by a kept .editorconfig, which a second run keeps', async () => {
+    installPackages()
+    write('.editorconfig', 'root = true\n\n[*]\nindent_style = tab\n')
+    write('bunfig.toml', '[fmt]\nprintWidth = 80\n')
+    const confirm = spyOn(prompts, 'confirm').mockResolvedValue(false)
+    async function apply(): Promise<void> {
+      for (const tool of FAST_MODE_TOOLS.filter(({ id }) => id === 'editorconfig' || id === 'bun-lint-config')) {
+        await tool.apply({ cwd: dir, autoAccept: false, fast: true })
+      }
+    }
+    try {
+      await apply()
+      const first = snapshot()
+      expect(read('bunfig.toml')).toContain('\n\t')
+      expect(bun('fmt', '--no-script', '--check', 'bunfig.toml').status).toBe(0)
+      await apply()
+      expect(snapshot()).toEqual(first)
+    }
+    finally {
+      confirm.mockRestore()
+    }
+  })
+
   test('keeps a declined script and adds the missing ones', async () => {
     installPackages()
     write('package.json', '{\n  "scripts": {\n    "lint": "my-lint"\n  }\n}\n')
@@ -348,6 +297,35 @@ describe('init --fast stops before any change', () => {
     writeFileSync(join(pkg, 'package.json'), '{}')
     expectStop('- ../../eslint.config.js: ', pkg)
     expectStop('- ../../package.json#prettier: ', pkg)
+  })
+
+  test('on a config inside the project', () => {
+    mkdirSync(join(dir, 'src'))
+    mkdirSync(join(dir, 'packages/a'), { recursive: true })
+    write('src/eslint.config.mjs', '')
+    write('packages/a/package.json', '{ "prettier": {} }')
+    expectStop('- src/eslint.config.mjs: ')
+    expectStop('- packages/a/package.json#prettier: ')
+  })
+
+  test('but not on a config that Bun does not load', () => {
+    spawnSync('git', ['init', '-q'], { cwd: dir })
+    write('.gitignore', 'node_modules\nignored\n')
+    // The directory patterns of the mode, without the ones for files.
+    const patterns = [...read('node_modules/@pleaseai/bun-lint-config/fmt.toml').matchAll(/"\*\*\/([^"]+)"/g)]
+      .flatMap((match) => {
+        const pattern = match[1]!.replace('.*', '.x')
+        return /\*|lock|\.ts$/.test(pattern) ? [] : [pattern]
+      })
+    expect(patterns).toContain('.x/skills')
+    for (const path of ['ignored', ...patterns]) {
+      mkdirSync(join(dir, path), { recursive: true })
+      write(join(path, 'eslint.config.js'), '')
+    }
+    mkdirSync(join(dir, 'src'))
+    write('src/.eslintrc.bak', '')
+    write('src/.prettierrc.jsonc', '')
+    expect(fastModeConflicts(dir)).toEqual([])
   })
 
   test('on lint settings outside the managed block', () => {
@@ -481,10 +459,13 @@ describe.skipIf(!hasBunFmt)('update and doctor in a fast mode project', () => {
   test('doctor reports conflicts and missing parts', () => {
     setUp()
     write('eslint.config.ts', '')
+    mkdirSync(join(dir, 'src'))
+    write('src/.prettierrc', '{}')
     const pkg = JSON.parse(read('package.json')) as PackageJson
     write('package.json', JSON.stringify({ ...pkg, scripts: { lint: 'eslint .' } }))
     const report = problems().join('\n')
     expect(report).toContain('Conflict: eslint.config.ts')
+    expect(report).toContain('Conflict: src/.prettierrc')
     expect(report).toContain('package.json#scripts.lint: differs from')
     expect(report).toContain('package.json#scripts.format: missing')
     expect(report).toContain('@pleaseai/bun-lint-config (bunfig.toml [lint]): missing')

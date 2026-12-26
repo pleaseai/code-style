@@ -25,7 +25,7 @@ const IGNORED_DIRS = new Set([
   ...IGNORED_THIRD_PARTY,
 ])
 
-function walk(root: string, dir: string, out: string[]): void {
+function walk(root: string, dir: string, out: string[], skipped: Set<string>): void {
   let entries: Dirent[]
   try {
     entries = readdirSync(dir, { withFileTypes: true })
@@ -36,8 +36,8 @@ function walk(root: string, dir: string, out: string[]): void {
   }
   for (const entry of entries) {
     if (entry.isDirectory()) {
-      if (!IGNORED_DIRS.has(entry.name)) {
-        walk(root, join(dir, entry.name), out)
+      if (!skipped.has(entry.name)) {
+        walk(root, join(dir, entry.name), out, skipped)
       }
     }
     else if (entry.isFile()) {
@@ -50,8 +50,10 @@ function walk(root: string, dir: string, out: string[]): void {
  * Lists files under `root`, relative and `/`-separated. Inside a git work tree
  * this is tracked plus untracked-but-not-ignored files (what ast-grep scans);
  * elsewhere it walks the tree, skipping build and dependency directories.
+ * `skipped` replaces the directory names left out in both cases.
  */
-export function listFiles(root: string): string[] {
+export function listFiles(root: string, skipped?: Set<string>): string[] {
+  const inGit = skipped ?? IGNORED_THIRD_PARTY
   const git = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     cwd: root,
     encoding: 'utf-8',
@@ -60,9 +62,9 @@ export function listFiles(root: string): string[] {
   if (git.status === 0) {
     // `--cached` still lists tracked files deleted from the work tree.
     // An unmerged path is listed once per index stage.
-    return [...new Set(git.stdout.split('\0'))].filter(f => f !== '' && !f.split('/').slice(0, -1).some(seg => IGNORED_THIRD_PARTY.has(seg)) && existsSync(join(root, f))).sort()
+    return [...new Set(git.stdout.split('\0'))].filter(f => f !== '' && !f.split('/').slice(0, -1).some(seg => inGit.has(seg)) && existsSync(join(root, f))).sort()
   }
   const out: string[] = []
-  walk(root, root, out)
+  walk(root, root, out, skipped ?? IGNORED_DIRS)
   return out.sort()
 }

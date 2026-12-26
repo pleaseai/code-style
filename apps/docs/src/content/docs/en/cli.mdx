@@ -106,7 +106,7 @@ An optional `code-organization.json` can only **add** names — extra TypeScript
 | ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                                |
 | bun-lint-config | `@pleaseai/bun-lint-config`                  | `bunfig.toml` `[lint]` (marker-managed block) |
 
-`init --yes` applies every tool except **bun-lint-config**, which is opt-in: `bun lint` is an alternative to ESLint, not an addition to it, so select it yourself in the interactive `init`. `bun lint` needs Bun 1.5.0 or later. To replace Prettier as well, use the [fast lint mode](/en/fast-lint-mode).
+`init --yes` applies every tool except **bun-lint-config**, which is opt-in: `bun lint` is an alternative to ESLint, not an addition to it, so select it yourself in the interactive `init`. `bun lint` needs Bun 1.5.0 or later. To replace Prettier as well, use the [fast lint mode](/en/fast-lint-mode). In a project that already uses that mode, `init --yes` refreshes it, bun-lint-config included, and installs no ESLint or Prettier tools.
 
 ## The `AGENTS.md` Rules Block
 
@@ -160,14 +160,14 @@ project:
 
 ## Options
 
-| Flag                | Description                                                                                                                                   |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config) and overwrite existing files without prompting                                 |
-| `--fast`            | `init` only: set up the [fast lint mode](/en/fast-lint-mode) without asking                                                                   |
-| `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below) |
-| `--locale <ko\|en>` | Force the CLI locale (defaults to `$LC_ALL` / `$LANG`)                                                                                        |
-| `--help`, `-h`      | Print help                                                                                                                                    |
-| `--version`, `-v`   | Print the CLI version                                                                                                                         |
+| Flag                | Description                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config; a fast lint mode project keeps its mode) and overwrite existing files without prompting |
+| `--fast`            | `init` only: set up the [fast lint mode](/en/fast-lint-mode) without asking                                                                            |
+| `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below)          |
+| `--locale <ko\|en>` | Force the CLI locale (defaults to `$LC_ALL` / `$LANG`)                                                                                                 |
+| `--help`, `-h`      | Print help                                                                                                                                             |
+| `--version`, `-v`   | Print the CLI version                                                                                                                                  |
 
 ## Languages
 

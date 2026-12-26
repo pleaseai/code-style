@@ -1,0 +1,82 @@
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach, expect } from 'bun:test'
+
+const CLI = fileURLToPath(new URL('../../src/index.ts', import.meta.url))
+const PACKAGES = fileURLToPath(new URL('../../..', import.meta.url))
+export const hasBunFmt = Bun.semver.satisfies(Bun.version, '>=1.5.0')
+
+export const root = join(tmpdir(), `pleaseai-cli-fast-${crypto.randomUUID()}`)
+export const dir = join(root, 'app')
+export const bin = join(root, 'bin')
+
+/** Gives each test a fresh project `dir` inside `root`, with a `pnpm` stub in `bin`. */
+export function useFastProject(): void {
+  beforeEach(() => {
+    mkdirSync(dir, { recursive: true })
+    mkdirSync(bin)
+    // The package manager only records its arguments; the packages are copied in by `installPackages`.
+    writeFileSync(join(bin, 'pnpm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
+    write('pnpm-lock.yaml', '')
+    write('package.json', '{\n  "name": "app"\n}\n')
+    write('index.ts', 'export const answer = 42\n')
+    write('.gitignore', 'node_modules\n')
+  })
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true })
+  })
+}
+
+export function write(name: string, content: string): void {
+  writeFileSync(join(dir, name), content)
+}
+
+export function read(name: string): string {
+  return readFileSync(join(dir, name), 'utf-8')
+}
+
+export function installPackages(): void {
+  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'editorconfig/.editorconfig']
+  for (const file of files) {
+    cpSync(join(PACKAGES, file), join(dir, 'node_modules/@pleaseai', file))
+  }
+}
+
+/** Puts a `bun` that only answers `--version` into `into`, by default before the real one on `PATH`. */
+export function stubBun(version: string, into = bin): void {
+  mkdirSync(into, { recursive: true })
+  writeFileSync(join(into, 'bun'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
+}
+
+export function run(args: string[], options: { cwd?: string, path?: string, bunArgs?: string[] } = {}) {
+  const env = { ...process.env, LC_ALL: 'en_US.UTF-8', PATH: options.path ?? `${bin}:${process.env.PATH}` }
+  const res = spawnSync(process.execPath, [...options.bunArgs ?? [], CLI, ...args], { cwd: options.cwd ?? dir, encoding: 'utf-8', env, stdio: ['ignore', 'pipe', 'pipe'] })
+  return { status: res.status, stdout: res.stdout, stderr: res.stderr }
+}
+
+export function bun(...args: string[]) {
+  return spawnSync(process.execPath, args, { cwd: dir, encoding: 'utf-8', timeout: 20_000 })
+}
+
+export function snapshot(path = root) {
+  const files = new Map<string, string>()
+  for (const name of readdirSync(path, { recursive: true, encoding: 'utf-8' })) {
+    const file = join(path, name)
+    if (!name.includes('node_modules') && !name.endsWith('install.txt') && statSync(file).isFile()) {
+      files.set(name, readFileSync(file, 'utf-8'))
+    }
+  }
+  return files
+}
+
+export function setUp(): void {
+  installPackages()
+  const res = run(['init', '--fast', '--yes'])
+  expect(res.stderr).toBe('')
+  expect(res.status).toBe(0)
+}

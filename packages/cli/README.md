@@ -51,7 +51,9 @@ The `init` command:
 
 `init --yes` applies every tool except **bun-lint-config**, which is opt-in:
 `bun lint` is an alternative to ESLint, not an addition to it, so select it
-yourself in the interactive `init`. `bun lint` needs Bun 1.5.0 or later.
+yourself in the interactive `init`. `bun lint` needs Bun 1.5.0 or later. In a
+project that already uses the [fast lint mode](#fast-lint-mode), `init --yes`
+refreshes it, bun-lint-config included, and installs no ESLint or Prettier tools.
 
 ## Fast lint mode
 
@@ -65,8 +67,9 @@ to `package.json`.
 - It needs Bun 1.5.0 or later. On an older Bun, the `lint` script calls itself
   without end, so pin the version for your team and CI.
 - It stops without changing anything when Bun is missing or too old, when an
-  ESLint, Prettier, Oxlint, or Oxfmt config exists in the project or above it,
-  when `bunfig.toml` has its own lint settings, or when the project has no
+  ESLint, Prettier, Oxlint, or Oxfmt config exists in the project, above it, or
+  in a directory inside it that git and the mode do not ignore, when
+  `bunfig.toml` has its own lint settings, or when the project has no
   `package.json` or uses Yarn Plug'n'Play.
 - Your own `[fmt]` table and `[[lint.overrides]]` tables after the block are kept.
 - A later `init` or `update` keeps the mode, and `doctor` checks each part of it.
@@ -469,14 +472,14 @@ project:
 
 ## Options
 
-| Flag                | Description                                                                                                                                   |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config), overwrite existing files without prompting                                    |
-| `--fast`            | `init` only: set up the [fast lint mode](#fast-lint-mode) without asking                                                                      |
-| `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below) |
-| `--locale <ko\|en>` | Force the CLI locale (defaults to `$LANG`)                                                                                                    |
-| `--help`, `-h`      | Print help                                                                                                                                    |
-| `--version`, `-v`   | Print version                                                                                                                                 |
+| Flag                | Description                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config; a fast lint mode project keeps its mode), overwrite existing files without prompting |
+| `--fast`            | `init` only: set up the [fast lint mode](#fast-lint-mode) without asking                                                                            |
+| `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below)       |
+| `--locale <ko\|en>` | Force the CLI locale (defaults to `$LANG`)                                                                                                          |
+| `--help`, `-h`      | Print help                                                                                                                                          |
+| `--version`, `-v`   | Print version                                                                                                                                       |
 
 ## Languages
 

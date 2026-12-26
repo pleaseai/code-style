@@ -3,7 +3,7 @@ import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { delimiter, join, relative, resolve } from 'node:path'
+import { delimiter, join, posix, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
 import {
@@ -17,6 +17,7 @@ import {
   readBunLintFile,
   withoutBlockFormatSettings,
 } from './bunfig.js'
+import { listFiles } from './check/list-files.js'
 import {
   buildMarkerBlock,
   readFileOrNull,
@@ -40,18 +41,49 @@ export const FAST_MODE_SCRIPTS = {
   'format:check': 'bun fmt --no-script --check',
 } as const
 
-const FAST_MODE_TOOL_IDS: Set<ToolId> = new Set(['editorconfig', 'agents-md', 'ast-grep', 'bun-lint-config'])
+/** In the order they apply. */
+const FAST_MODE_ORDER: ToolId[] = ['editorconfig', 'bun-lint-config', 'agents-md', 'ast-grep']
+const FAST_MODE_TOOL_IDS = new Set(FAST_MODE_ORDER)
 
 /** Tools of the ESLint setup that the fast mode replaces. */
 export const REPLACED_TOOL_IDS: ToolId[] = ['eslint-config', 'prettier-config']
 
-// Every config that `bun lint` or `bun fmt` 1.5.0 reads besides bunfig.toml, from the project or a directory above it.
-// Of the TypeScript Oxlint and Oxfmt configs, only .ts and .mts are read.
-const LINT_CONFIG = /^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc(?:\.\w+)?|\.oxlintrc\.jsonc?|oxlint\.config\.m?ts)$/
-const FORMAT_CONFIG = /^(?:prettier\.config\.[cm]?[jt]s|\.prettierrc(?:\.\w+)?|\.oxfmtrc\.jsonc?|oxfmt\.config\.m?ts)$/
+// Every config that `bun lint` or `bun fmt` 1.5.0 reads besides bunfig.toml, from the project, a directory above it,
+// or a directory inside it. Of the TypeScript Oxlint and Oxfmt configs, only .ts and .mts are read.
+const LINT_CONFIG = /^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc(?:\.(?:json|ya?ml|c?js))?|\.oxlintrc\.jsonc?|oxlint\.config\.m?ts)$/
+const FORMAT_CONFIG = /^(?:prettier\.config\.[cm]?[jt]s|\.prettierrc(?:\.(?:json5?|ya?ml|toml|[cm]?[jt]s))?|\.oxfmtrc\.jsonc?|oxfmt\.config\.m?ts)$/
 const YAML_PRETTIER_KEY = /^(?:prettier|"prettier"|'prettier')[ \t]*:/m
 
-function listFiles(dir: string): string[] {
+// The directories in the `ignorePatterns` of the mode. Neither command loads a config from one.
+const UNCHECKED_DIRS = new Set([
+  '.git',
+  'node_modules',
+  'dist',
+  'output',
+  'coverage',
+  'temp',
+  '.temp',
+  'tmp',
+  '.tmp',
+  '.history',
+  '.nuxt',
+  '.next',
+  '.svelte-kit',
+  '.vercel',
+  '.changeset',
+  '.idea',
+  '.cache',
+  '.output',
+  '.vite-inspect',
+  '.yarn',
+  '__snapshots__',
+  '.context',
+  '.claude',
+  '.agents',
+])
+const UNCHECKED_PATH = /(?:^|\/)(?:\.vitepress\/cache|\.[^/]*\/skills)\//
+
+function readDir(dir: string): string[] {
   try {
     return readdirSync(dir)
   }
@@ -60,23 +92,37 @@ function listFiles(dir: string): string[] {
   }
 }
 
+/** The files of each directory inside the project that `bun lint` and `bun fmt` reach. Git-ignored ones are left out. */
+function nestedDirs(cwd: string): [string, string[]][] {
+  const dirs = new Map<string, string[]>()
+  for (const file of listFiles(cwd, UNCHECKED_DIRS)) {
+    const dir = posix.dirname(file)
+    if (dir !== '.' && !UNCHECKED_PATH.test(file)) {
+      dirs.set(dir, [...dirs.get(dir) ?? [], posix.basename(file)])
+    }
+  }
+  return [...dirs].map(([dir, files]) => [join(cwd, dir), files])
+}
+
+function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
+  const pkg = files.includes('package.json') ? readPackageJsonOrNull(dir) ?? {} : {}
+  const yaml = files.includes('package.yaml') ? readFileOrNull(join(dir, 'package.yaml')) ?? '' : ''
+  const label = (name: string): string => relative(cwd, join(dir, name))
+  const lint = [
+    ...files.filter(file => LINT_CONFIG.test(file)),
+    ...('eslintConfig' in pkg ? ['package.json#eslintConfig'] : []),
+  ]
+  const format = [
+    ...files.filter(file => FORMAT_CONFIG.test(file)),
+    ...('prettier' in pkg ? ['package.json#prettier'] : []),
+    ...(YAML_PRETTIER_KEY.test(yaml) ? ['package.yaml#prettier'] : []),
+  ]
+  return [...lint.map(name => t('fastLintConflict')(label(name))), ...format.map(name => t('fastFormatConflict')(label(name)))]
+}
+
 function configConflicts(cwd: string): string[] {
-  return selfAndAncestors(cwd).flatMap((dir) => {
-    const files = listFiles(dir)
-    const pkg = readPackageJsonOrNull(dir) ?? {}
-    const yaml = readFileOrNull(join(dir, 'package.yaml')) ?? ''
-    const label = (name: string): string => relative(cwd, join(dir, name))
-    const lint = [
-      ...files.filter(file => LINT_CONFIG.test(file)),
-      ...('eslintConfig' in pkg ? ['package.json#eslintConfig'] : []),
-    ]
-    const format = [
-      ...files.filter(file => FORMAT_CONFIG.test(file)),
-      ...('prettier' in pkg ? ['package.json#prettier'] : []),
-      ...(YAML_PRETTIER_KEY.test(yaml) ? ['package.yaml#prettier'] : []),
-    ]
-    return [...lint.map(name => t('fastLintConflict')(label(name))), ...format.map(name => t('fastFormatConflict')(label(name)))]
-  })
+  const around = selfAndAncestors(cwd).map((dir): [string, string[]] => [dir, readDir(dir)])
+  return [...around, ...nestedDirs(cwd)].flatMap(([dir, files]) => dirConflicts(cwd, dir, files))
 }
 
 function hasFastModeFiles(cwd: string): boolean {
@@ -197,20 +243,43 @@ function projectBun(cwd: string): string {
   return res.status === 0 && existsSync(res.stdout) ? res.stdout : 'bun'
 }
 
+/** The `.editorconfig` files `bun fmt` reads for the project: from there up to the first with `root = true`. */
+function editorConfigs(cwd: string): { dir: string, text: string }[] {
+  const found: { dir: string, text: string }[] = []
+  for (const dir of selfAndAncestors(cwd)) {
+    const text = readFileOrNull(join(dir, '.editorconfig'))
+    if (text === null) {
+      continue
+    }
+    found.push({ dir, text })
+    // `root` counts only before the first section.
+    if (/^[ \t]*root[ \t]*=[ \t]*true[ \t]*$/im.test(text.split(/^[ \t]*\[/m)[0] ?? '')) {
+      break
+    }
+  }
+  return found
+}
+
 /**
- * Formats the managed block with the `[fmt]` settings the finished file will have, in a temporary directory, so the
- * project's file is written once and its own part is not reformatted. An `inherited` `bunfig.toml` goes into a parent
- * of that directory, where Bun finds it. Returns LF line endings, whatever `[fmt] endOfLine` says.
+ * Formats the managed block with the `[fmt]` and `.editorconfig` settings the finished file will have, in a temporary
+ * directory, so the project's file is written once and its own part is not reformatted. The `.editorconfig` files and
+ * an `inherited` `bunfig.toml` keep their places relative to the project, where Bun finds them. Returns LF line
+ * endings, whatever `[fmt] endOfLine` says.
  */
 function formatBunfigBlock(cwd: string, existing: string | null, block: string, inherited?: { dir: string, text: string }): string {
   const bun = projectBun(cwd)
+  const copies = [
+    ...editorConfigs(cwd).map(file => ({ ...file, name: '.editorconfig' })),
+    ...(inherited === undefined ? [] : [{ ...inherited, name: 'bunfig.toml' }]),
+  ]
+  // Every one is the project or a directory above it, so the shortest path is the topmost.
+  const top = copies.reduce((path, copy) => copy.dir.length < path.length ? copy.dir : path, resolve(cwd))
   const dir = mkdtempSync(join(tmpdir(), 'please-style-'))
   try {
-    let project = dir
-    if (inherited !== undefined) {
-      project = join(dir, relative(inherited.dir, cwd))
-      mkdirSync(project, { recursive: true })
-      writeFileSync(join(dir, 'bunfig.toml'), inherited.text)
+    const project = join(dir, relative(top, cwd))
+    mkdirSync(project, { recursive: true })
+    for (const copy of copies) {
+      writeFileSync(join(dir, relative(top, copy.dir), copy.name), copy.text)
     }
     writeFileSync(join(project, 'bunfig.toml'), upsertBlock(existing, block, BUNFIG_MARKERS))
     const res = spawnSync(bun, ['fmt', '--no-script', '--stdin-filepath', 'bunfig.toml'], { cwd: project, input: `${block}\n`, encoding: 'utf-8' })
@@ -239,14 +308,24 @@ export function dropReplacedFormatSettings(cwd: string): void {
   }
 }
 
-function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
-  const existing = readBunfig(ctx.cwd)
-  const inherited = inheritedFormatSettings(ctx.cwd)
+interface FastBlock {
+  existing: string | null
+  block: string
+}
+
+/** The `bunfig.toml` of the project and the formatted block that goes into it. Writes nothing. */
+function formatFastBlock(cwd: string): FastBlock {
+  const existing = readBunfig(cwd)
+  const inherited = inheritedFormatSettings(cwd)
   const keepsFormat = inherited !== undefined || hasOwnFormatSettings(existing ?? '')
   const files = keepsFormat ? ['lint-fmt.toml'] : ['lint-fmt.toml', 'fmt.toml']
-  const settings = files.map(file => readBunLintFile(ctx.cwd, file)?.trim() ?? '')
+  const settings = files.map(file => readBunLintFile(cwd, file)?.trim() ?? '')
   const unformatted = buildMarkerBlock([FAST_MODE_NOTE, ...settings].join('\n\n'), BUNFIG_MARKERS)
-  const block = formatBunfigBlock(ctx.cwd, existing, unformatted, inherited)
+  return { existing, block: formatBunfigBlock(cwd, existing, unformatted, inherited) }
+}
+
+function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
+  const { existing, block } = formatFastBlock(ctx.cwd)
   const next = upsertBlockKeepingEol(existing, block, BUNFIG_MARKERS)
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   if (next !== existing) {
@@ -288,10 +367,22 @@ async function applyFastSettings(ctx: ToolContext): Promise<ToolApplyResult> {
 }
 
 /**
- * The tools `init --fast` applies: the existing ones, with the fast mode settings in place of plain `lint.toml`. Those
- * come first, so a `[fmt]` value that `bun fmt` rejects stops the run before any file of the mode is written.
+ * The tools `init --fast` applies: the existing ones, with the fast mode settings in place of plain `lint.toml`.
+ * `editorconfig` comes first, since `bun fmt` formats those settings by its file. It formats them once before it writes,
+ * so a `[fmt]` value that `bun fmt` rejects stops the run before any file of the mode is written.
  */
 export const FAST_MODE_TOOLS: Tool[] = TOOLS
   .filter(tool => FAST_MODE_TOOL_IDS.has(tool.id))
-  .map(tool => tool.id === 'bun-lint-config' ? { ...tool, apply: applyFastSettings } : tool)
-  .sort((a, b) => Number(b.id === 'bun-lint-config') - Number(a.id === 'bun-lint-config'))
+  .map((tool): Tool => {
+    if (tool.id === 'editorconfig') {
+      return {
+        ...tool,
+        apply: async (ctx) => {
+          formatFastBlock(ctx.cwd)
+          return tool.apply(ctx)
+        },
+      }
+    }
+    return tool.id === 'bun-lint-config' ? { ...tool, apply: applyFastSettings } : tool
+  })
+  .sort((a, b) => FAST_MODE_ORDER.indexOf(a.id) - FAST_MODE_ORDER.indexOf(b.id))
