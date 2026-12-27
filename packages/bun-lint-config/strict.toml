@@ -1,0 +1,17 @@
+# Generated from @pleaseai/eslint-config by `bun run generate` in
+# packages/bun-lint-config. Do not edit it by hand.
+#
+# These are the rules of the `strict` option. Copy them into a project's
+# bunfig.toml after the managed block of `please-style init`, or after the
+# [lint] tables, with or without the plugin rules.
+
+[[lint.overrides]]
+files = ["**/*.{,[cm]}[jt]s{,x}"]
+excludeFiles = ["**/*.md/**/*.{,[cm]}[jt]s{,x}"]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-confusing-non-null-assertion" = "error"
+eqeqeq = ["error", "always"]
+"import/no-self-import" = "error"
+no-promise-executor-return = "error"
+"unicorn/prefer-set-has" = "error"

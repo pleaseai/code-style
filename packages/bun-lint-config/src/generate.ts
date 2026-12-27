@@ -49,6 +49,17 @@ export const PLUGINS_HEADER = `# Generated from @pleaseai/eslint-config by \`bun
 ${[...PLUGINS.map(plugin => plugin.package), ...PLUGIN_PEERS].map(name => `#   ${name}`).join('\n')}
 `
 
+export const STRICT_HEADER = `# Generated from @pleaseai/eslint-config by \`bun run generate\` in
+# packages/bun-lint-config. Do not edit it by hand.
+#
+# These are the rules of the \`strict\` option. Copy them into a project's
+# bunfig.toml after the managed block of \`please-style init\`, or after the
+# [lint] tables, with or without the plugin rules.
+`
+
+/** The config of @pleaseai/eslint-config that holds the rules of its \`strict\` option. */
+const STRICT_CONFIG = 'pleaseai/strict/rules'
+
 const SEVERITIES: Severity[] = ['off', 'warn', 'error']
 
 const LINTED_EXTENSIONS = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.mts', '.cts']
@@ -508,4 +519,26 @@ export function generateLintToml(configs: Linter.Config[], builtinRules: Builtin
     .filter(override => override.rules.size > 0)
     .map(({ rules, ...override }) => ({ ...override, rules: sortedRules(rules) }))
   return `${header}\n${stringify({ lint })}`
+}
+
+/**
+ * Maps the `strict` config among `configs` to a `[[lint.overrides]]` table to
+ * add after other `[lint]` tables: its options then win over theirs. Throws
+ * when `bun lint` cannot run one of its rules.
+ */
+export function generateStrictToml(configs: Linter.Config[], builtinRules: BuiltinRules): string {
+  const item = configs.find(config => config.name === STRICT_CONFIG)
+  if (item === undefined) {
+    throw new Error(`The ESLint config has no "${STRICT_CONFIG}" config`)
+  }
+  const rules = collectRules(item, indexRules(builtinRules, RULE_MAP))
+  const missing = Object.keys(item.rules ?? {}).filter(id => !rules.has(id))
+  if (missing.length > 0) {
+    throw new Error(`Bun has no built-in version of the strict rules ${missing.join(', ')}`)
+  }
+  const excludeFiles = toGlobs(item.ignores ?? [])
+  const override = { files: scopeOf(item, excludeFiles) ?? ['**/*'], excludeFiles, rules: sortedRules(rules) }
+  // `bun fmt` puts no spaces inside an array, and the file has to pass its check.
+  const toml = stringify({ lint: { overrides: [override] } }).replace(/= \[ (.*) \]$/gm, '= [$1]')
+  return `${STRICT_HEADER}\n${toml}`
 }
