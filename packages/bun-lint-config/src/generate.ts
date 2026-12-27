@@ -307,7 +307,7 @@ function intersectGlobs(patterns: string[]): string[] {
       return [a]
     }
     return b.endsWith(a) ? [b] : []
-  })))
+  })), [''])
   return [...new Set(suffixes)].map(suffix => `**/*${suffix}`)
 }
 

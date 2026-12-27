@@ -207,8 +207,8 @@ function agentsBody(ctx: ToolContext, languages: Language[], fast: boolean): str
   const pointer = guides.length > 1
     ? `${guides.slice(0, -1).join(', ')} and ${guides.at(-1)}`
     : guides[0]
-  const plugins = fast && (ctx.plugins ?? usesPluginRules(ctx.cwd))
-  const linter = fast ? `${AGENTS_FAST_MODE}${plugins ? AGENTS_PLUGIN_RULES : ''}` : AGENTS_ESLINT
+  const plugins = fast && (ctx.plugins ?? usesPluginRules(ctx.cwd)) ? AGENTS_PLUGIN_RULES : ''
+  const linter = fast ? `${AGENTS_FAST_MODE}${plugins}` : AGENTS_ESLINT
   const typescript = languages.includes('typescript') ? `${linter}${AGENTS_TYPESCRIPT}` : ''
   return `${AGENTS_INTRO}${typescript}${AGENTS_GENERAL}${wantsCodeOrganization(ctx) ? AGENTS_CODE_ORGANIZATION : ''}- Conventional Commits for all commit messages
 
