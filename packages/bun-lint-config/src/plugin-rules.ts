@@ -22,7 +22,12 @@ export const PLUGINS = [
   { package: 'eslint-plugin-n', eslintPrefix: 'node', prefix: 'n-js', spec: { name: 'n-js', specifier: 'eslint-plugin-n' } },
 ]
 
-/** What the plugins need installed next to them: their own required peers. */
+/**
+ * What the plugins need installed next to them: their own required peers. These
+ * and `PLUGINS` are the packages of `pluginPackages` in package.json, with the
+ * ranges the CLI installs. They are not `peerDependencies`: npm also checks
+ * optional peers against the versions a project already has.
+ */
 export const PLUGIN_PEERS = ['eslint', 'typescript', '@typescript-eslint/typescript-estree', '@typescript-eslint/utils']
 
 /**

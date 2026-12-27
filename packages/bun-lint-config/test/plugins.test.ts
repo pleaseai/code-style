@@ -16,8 +16,17 @@ import { CODE_PATHS, loadBuiltinRules, loadEslintConfigs } from '../src/sources'
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf-8')
 
 interface Manifest {
+  version: string
+  dependencies?: Record<string, string>
+  optionalDependencies?: Record<string, string>
+  pluginPackages?: Record<string, string>
   peerDependencies?: Record<string, string>
   peerDependenciesMeta?: Record<string, { optional?: boolean }>
+}
+
+interface Installed {
+  path: string
+  manifest: Manifest
 }
 
 interface LintToml {
@@ -82,19 +91,26 @@ describe('lint-plugins.toml', () => {
     expect(() => generate({ ...LEFT_OUT_PLUGIN_RULES, [id]: 'stale' })).toThrow(id)
   })
 
-  test('declares every plugin it loads and their required peers as optional peers', () => {
-    const manifest = JSON.parse(read('package.json')) as Manifest
+  const manifest = JSON.parse(read('package.json')) as Manifest
+  const pluginPackages = Object.entries(manifest.pluginPackages ?? {})
+
+  /** The manifest of the package `name` as a file in `from` resolves it. */
+  function installed(name: string, from: string): Installed {
+    const path = createRequire(from).resolve.paths(name)!.map(dir => join(dir, name, 'package.json')).find(existsSync)!
+    return { path, manifest: JSON.parse(readFileSync(path, 'utf-8')) as Manifest }
+  }
+
+  test('lists every plugin it loads and their required peers in pluginPackages', () => {
     const required = new Set<string>()
     const add = (name: string, from: string): void => {
       if (required.has(name)) {
         return
       }
       required.add(name)
-      const dir = createRequire(from).resolve.paths(name)!.map(path => join(path, name)).find(path => existsSync(join(path, 'package.json')))!
-      const { peerDependencies = {}, peerDependenciesMeta = {} } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf-8')) as Manifest
+      const { path, manifest: { peerDependencies = {}, peerDependenciesMeta = {} } } = installed(name, from)
       Object.keys(peerDependencies)
         .filter(peer => !peerDependenciesMeta[peer]?.optional)
-        .forEach(peer => add(peer, join(dir, 'package.json')))
+        .forEach(peer => add(peer, path))
     }
     const { lint } = Bun.TOML.parse(read('lint-plugins.toml')) as { lint: { plugins: Array<string | { specifier: string }> } }
     const plugins = lint.plugins.map(plugin => typeof plugin === 'string' ? plugin : plugin.specifier)
@@ -102,10 +118,20 @@ describe('lint-plugins.toml', () => {
     // eslint-plugin-jsdoc and eslint-plugin-unused-imports import `eslint`.
     required.add('eslint')
 
-    const peers = Object.keys(manifest.peerDependencies ?? {})
-    expect(peers.sort()).toEqual([...required].sort())
-    expect(peers.sort()).toEqual([...PLUGINS.map(plugin => plugin.package), ...PLUGIN_PEERS].sort())
-    expect(peers.filter(peer => !manifest.peerDependenciesMeta?.[peer]?.optional)).toEqual([])
+    const listed = pluginPackages.map(([name]) => name)
+    expect(listed.sort()).toEqual([...required].sort())
+    expect(listed.sort()).toEqual([...PLUGINS.map(plugin => plugin.package), ...PLUGIN_PEERS].sort())
+  })
+
+  test('has ranges that hold the versions the rules are tested with', () => {
+    const outside = pluginPackages.filter(([name, range]) => !Bun.semver.satisfies(installed(name, fileURLToPath(import.meta.url)).manifest.version, range))
+    expect(outside).toEqual([])
+  })
+
+  test('keeps pluginPackages out of the fields a package manager resolves', () => {
+    // npm checks even optional peers against the versions a project has.
+    const resolved = { ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies }
+    expect(pluginPackages.filter(([name]) => Object.hasOwn(resolved, name))).toEqual([])
   })
 })
 
