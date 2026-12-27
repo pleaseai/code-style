@@ -1,0 +1,143 @@
+# Plan: Add an opt-in plugin mode to the fast lint setup
+
+> Track: bun-lint-plugins-20261227
+> Spec: [spec.md](./spec.md)
+
+## Overview
+
+- **Source**: /please:plan
+- **Track**: bun-lint-plugins-20261227
+- **Issue**: #136
+- **Created**: 2026-12-27
+- **Approach**: Generate a second complete lint settings file that also loads the ESLint plugins, and let `init` put it in the managed `bunfig.toml` block in place of `lint-fmt.toml`
+- **Plan Depth**: standard
+- **Planned At**: b976b77
+
+## Purpose
+
+`please-style init --fast --plugins` gives a project most of the 129 rules that the fast mode drops, run by `bun lint` through the original ESLint plugins. Projects that do not ask for it notice nothing.
+
+## Context
+
+### Problem
+
+The fast mode has no way to turn the 129 rules on, and `lint-fmt.toml` can hold only rules that Bun has built in. Facts checked on Bun 1.5.0 that the implementation depends on:
+
+- `plugins` is a key of the top-level `[lint]` table only. `[lint.overrides]` rejects it, so the plugins cannot come in tables after the managed block.
+- Plugins resolve from the directory of `bunfig.toml` upward, so a workspace package finds hoisted ones.
+- `eslint-plugin-jsdoc` and `eslint-plugin-unused-imports` do not load without the `eslint` package. The other nine do.
+- The plugin named `jsdoc` clashes with a built-in one. `{ name = "jsdoc-js", specifier = "eslint-plugin-jsdoc" }` works.
+- The rule prefix is the plugin's own name, not always the one in the ESLint config: `e18e` becomes `@e18e`, `eslint-comments` becomes `@eslint-community/eslint-comments`, and `node` becomes `n`.
+- `generateLintToml` writes 127 of the 129 rules with their options and file scopes when it is told that they exist. It stops at `files` entries that are lists (all globs must match). They come from the `antislop` configs for data files and cannot match a file that `bun lint` reads.
+- In the first comparison `bun lint` reported nothing that ESLint did not, but only 34 of the 129 rules reported anything at all.
+
+### Non-Goals
+
+- Everything under Out of Scope in the spec.
+
+Considered and not built:
+
+- A new package that depends on all the plugins. With pnpm, `bun lint` would not find the plugins of a dependency from the project's `bunfig.toml`. Reconsider if Bun resolves plugins from another package.
+- One option per plugin. A project can turn a rule off in a `[[lint.overrides]]` table after the block. Reconsider if a project needs only one plugin for its speed.
+
+## Architecture Decision
+
+`@pleaseai/bun-lint-config` gets `lint-plugins.toml`, a complete file like `lint-fmt.toml` and not an addition to it, because a TOML table can be defined only once and `plugins` must be in it. The same generator writes it, so options and file scopes follow `@pleaseai/eslint-config`. A list in the source names each rule that stays out, with the reason, as `FORMATTER_RULES` already does for layout rules. A rule that is new in the ESLint config and in neither place fails the tests.
+
+The plugins and `eslint` become optional `peerDependencies` of `@pleaseai/bun-lint-config`, with the ranges the rules were tested with. The CLI installs the ranges it reads from the installed package, so a CLI release and a settings release cannot disagree, and a new major version of a plugin cannot remove a rule that the settings name. A list of names in the CLI was rejected for that reason.
+
+In the managed block, a second comment line under the mode comment marks the plugin rules. `init`, `update`, and `doctor` read the choice from it, so a project has no other settings file.
+
+`strict.toml` holds one `[[lint.overrides]]` table generated from the `strict` option of the ESLint config. A project pastes it after the managed block, which `init` already allows and keeps.
+
+`eslint-plugin-sonarjs` is loaded, never copied. The comparison cases for its rules are written for this repository, not taken from its tests.
+
+## Tasks
+
+- [ ] T001 Generate the plugin settings (file: packages/bun-lint-config/src/generate.ts) [FR-3, FR-6, NFR-1, AC-004, AC-007]
+      Validation: `bun run generate` writes a `lint-plugins.toml` that Bun 1.5.0 loads and that has every rule of the 129 except the listed ones, with the options and file scopes of the ESLint config; `lint.toml` and `lint-fmt.toml` do not change; the tests fail when the file is stale, when a rule is in neither place, and when a plugin or a peer it needs is missing from `peerDependencies`.
+      Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and `git diff` of the two existing files
+- [ ] T002 Compare every plugin rule with ESLint (depends on T001, file: packages/bun-lint-config/test/plugins.test.ts) [FR-4, FR-5, FR-6, NFR-3, AC-005, AC-006]
+      Validation: every rule in the settings has a case that ESLint reports, and `bun lint` reports the same rule on the same lines; each difference leads to a listed exclusion or a documented difference; after `bun fmt` and `bun lint --fix`, a second round on the cases and on this repository's source files changes nothing because of a plugin rule; no case is copied from `eslint-plugin-sonarjs`.
+      Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and the two commands on a copy of this repository
+      STOP: more than ten of the 127 rules differ from ESLint. The benefit the user chose this approach for is then in doubt.
+- [ ] T003 Provide the strict settings (file: packages/bun-lint-config/src/generate.ts) [FR-10, AC-012, AC-013]
+      Validation: `strict.toml` has the five rules of the `strict` option; pasted after either managed block, it reports `== null` as `eqeqeq`, `init --fast` keeps it, and `bun fmt --check` passes.
+      Method: `bun run test` in `packages/bun-lint-config` and `packages/cli`
+- [ ] T004 Turn the plugin rules on and off in `init` (depends on T001, file: packages/cli/src/commands.ts) [FR-1, FR-2, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-008, AC-009, AC-010, AC-014, AC-015]
+      Validation: in an empty TypeScript project, `init --fast --plugins --yes` leads to passing lint and format check commands without an ESLint config, and a second run changes nothing; a later run without the option keeps the choice; declining in the interactive `init` restores the default settings and names the leftover packages; an install that fails or an installed `@pleaseai/bun-lint-config` without the new file stops before `bunfig.toml` changes; the option outside the fast mode changes nothing; all other runs give the same result as before.
+      Method: `bun run test` in `packages/cli` on Bun 1.5.0, plus the built CLI with packed workspace packages in empty projects with Bun, pnpm, and Yarn (`nodeLinker: node-modules`)
+- [ ] T005 Report the plugin rules in `doctor` and `AGENTS.md` (depends on T004, file: packages/cli/src/commands.ts) [FR-8, FR-9, NFR-1, NFR-2, AC-011]
+      Validation: `doctor` says whether the plugin rules are on, names each missing package, and counts one that is installed in the workspace root as present; the `AGENTS.md` block names the plugin rules only when they are on and is the same after `update`.
+      Method: `bun run test` in `packages/cli`
+- [ ] T006 Measure and document both opt-ins (depends on T002, T003, T004, T005, file: docs/research/eslint-replacement.md) [FR-11, FR-12]
+      Validation: the research document has the new coverage and gaps from `bun run coverage`, and the times of the fast mode with and without the plugin rules, of `bun lint` with the ESLint config, and of ESLint, with versions, machine, and commands; both languages of the docs pages and the READMEs cover setup, turning off, remaining gaps, packages, times, rule prefixes in disable comments, and `strict.toml`; `AGENTS.md` describes the new files.
+      Method: `hyperfine` with a warmup, one command at a time; `bun run typecheck`, `bun run lint:docs`, and `bun run build` in `apps/docs`; a browser check of both pages with `Skill("please:test-browser")`
+
+## Key Files
+
+### Create
+
+- `packages/bun-lint-config/lint-plugins.toml`
+- `packages/bun-lint-config/strict.toml`
+- `packages/bun-lint-config/src/plugin-rules.ts`
+- `packages/bun-lint-config/test/plugins.test.ts`
+
+### Modify
+
+- `packages/bun-lint-config/src/generate.ts`
+- `packages/bun-lint-config/scripts/generate.ts`
+- `packages/bun-lint-config/scripts/coverage.ts`
+- `packages/bun-lint-config/package.json`
+- `packages/bun-lint-config/README.md`
+- `packages/bun-lint-config/README.ko.md`
+- `packages/cli/src/index.ts`
+- `packages/cli/src/commands.ts`
+- `packages/cli/src/fast-mode.ts`
+- `packages/cli/src/bunfig.ts`
+- `packages/cli/src/appliers.ts`
+- `packages/cli/src/i18n.ts`
+- `packages/cli/test/fast-mode.test.ts`
+- `packages/cli/README.md`
+- `packages/cli/README.ko.md`
+- `apps/docs/src/content/docs/en/fast-lint-mode.mdx`
+- `apps/docs/src/content/docs/ko/fast-lint-mode.mdx`
+- `apps/docs/src/content/docs/en/bun-lint-config.mdx`
+- `apps/docs/src/content/docs/ko/bun-lint-config.mdx`
+- `apps/docs/src/content/docs/en/cli.mdx`
+- `apps/docs/src/content/docs/ko/cli.mdx`
+- `docs/research/eslint-replacement.md`
+- `AGENTS.md`
+
+### Reuse
+
+- `packages/bun-lint-config/src/formatter-rules.ts`: the pattern for a list of excluded rules with reasons
+- `packages/eslint-config/src/strict.ts`: the source of `strict.toml`
+
+## Verification
+
+### Automated Tests
+
+- [ ] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
+- [ ] `bun run generate` leaves no diff
+
+### Manual Checks
+
+- [ ] The documented steps work in an empty project outside this repository
+- [ ] The fast mode without the plugin rules takes the same time as before
+
+## Review Focus
+
+- A package manager that does not install peers → the packages that the plugins need are installed by name, or the run stops with a message (T004)
+- A plugin package hoisted to the workspace root → `doctor` counts it as installed (T005)
+- An installed `@pleaseai/bun-lint-config` from before this change → the run asks for an upgrade and leaves `bunfig.toml` as it is (T004)
+- The plugin install fails after the first install → `bunfig.toml` does not name plugins that are missing (T004)
+
+## Progress
+
+## Decision Log
+
+- 2026-12-27: The user chose loading the plugins over porting rules to ast-grep, `--plugins` plus a question, installing `eslint`, and a separate strict file.
+- 2026-12-27: `init --plugins` works without `--fast` in a project that already uses the fast mode, and `init --fast` asks no question about plugins. Chosen while applying the spec review.
+
+## Surprises & Discoveries
