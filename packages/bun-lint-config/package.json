@@ -22,12 +22,14 @@
   "exports": {
     "./fmt.toml": "./fmt.toml",
     "./lint-fmt.toml": "./lint-fmt.toml",
+    "./lint-plugins.toml": "./lint-plugins.toml",
     "./lint.toml": "./lint.toml",
     "./package.json": "./package.json"
   },
   "files": [
     "fmt.toml",
     "lint-fmt.toml",
+    "lint-plugins.toml",
     "lint.toml"
   ],
   "scripts": {
@@ -35,6 +37,70 @@
     "coverage": "bun scripts/coverage.ts",
     "update-rules": "bun scripts/update-rules.ts",
     "test": "bun test"
+  },
+  "peerDependencies": {
+    "@e18e/eslint-plugin": "^0.8.1",
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@typescript-eslint/typescript-estree": "^8.76.0",
+    "@typescript-eslint/utils": "^8.71.1",
+    "eslint": "^10.12.0",
+    "eslint-plugin-antfu": "^3.3.2",
+    "eslint-plugin-command": "^4.0.0",
+    "eslint-plugin-jsdoc": "^65.8.7",
+    "eslint-plugin-n": "^18.6.0",
+    "eslint-plugin-perfectionist": "^5.14.0",
+    "eslint-plugin-regexp": "^3.3.1",
+    "eslint-plugin-slop": "^0.1.3",
+    "eslint-plugin-sonarjs": "^4.2.2",
+    "eslint-plugin-unused-imports": "^4.4.1",
+    "typescript": "^6.0.3"
+  },
+  "peerDependenciesMeta": {
+    "@e18e/eslint-plugin": {
+      "optional": true
+    },
+    "@eslint-community/eslint-plugin-eslint-comments": {
+      "optional": true
+    },
+    "@typescript-eslint/typescript-estree": {
+      "optional": true
+    },
+    "@typescript-eslint/utils": {
+      "optional": true
+    },
+    "eslint": {
+      "optional": true
+    },
+    "eslint-plugin-antfu": {
+      "optional": true
+    },
+    "eslint-plugin-command": {
+      "optional": true
+    },
+    "eslint-plugin-jsdoc": {
+      "optional": true
+    },
+    "eslint-plugin-n": {
+      "optional": true
+    },
+    "eslint-plugin-perfectionist": {
+      "optional": true
+    },
+    "eslint-plugin-regexp": {
+      "optional": true
+    },
+    "eslint-plugin-slop": {
+      "optional": true
+    },
+    "eslint-plugin-sonarjs": {
+      "optional": true
+    },
+    "eslint-plugin-unused-imports": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@pleaseai/eslint-config": "workspace:*",

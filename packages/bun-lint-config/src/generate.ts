@@ -1,5 +1,6 @@
 import type { Linter } from 'eslint'
 import { stringify } from 'smol-toml'
+import { PLUGIN_PEERS, PLUGINS } from './plugin-rules'
 import { OPTION_VALUE_MAP, RULE_MAP } from './rule-map'
 
 export interface BuiltinRule {
@@ -36,6 +37,16 @@ export const FMT_HEADER = `# Generated from @pleaseai/eslint-config by \`bun run
 # These are the [lint] tables of a project's bunfig.toml for projects that
 # format with \`bun fmt\` and fmt.toml: lint.toml without the rules that
 # contradict the formatter or only check its layout. Copy them in yourself.
+`
+
+export const PLUGINS_HEADER = `# Generated from @pleaseai/eslint-config by \`bun run generate\` in
+# packages/bun-lint-config. Do not edit it by hand.
+#
+# These are the [lint] tables of a project's bunfig.toml for projects that
+# format with \`bun fmt\` and fmt.toml and also run ESLint plugins:
+# lint-fmt.toml with the plugins and their rules. Copy them in yourself in place
+# of lint-fmt.toml, and install these packages:
+${[...PLUGINS.map(plugin => plugin.package), ...PLUGIN_PEERS].map(name => `#   ${name}`).join('\n')}
 `
 
 const SEVERITIES: Severity[] = ['off', 'warn', 'error']
@@ -264,10 +275,37 @@ function collectRules(item: Linter.Config, index: RuleIndex): Map<string, RuleEn
   return rules
 }
 
+/** The suffixes of `**\/*<suffix>` globs; throws on a glob that is not made of them. */
+function suffixesOf(glob: string): string[] {
+  return expandBraces(toBunGlob(glob)).flatMap(expandClasses).map((alternative) => {
+    const suffix = /^\*\*\/\*([^*?[\]{}\\/]*)$/.exec(alternative)?.[1]
+    if (suffix === undefined) {
+      throw new Error(`Cannot intersect the files glob "${glob}": only **/*<suffix> globs are supported`)
+    }
+    return suffix
+  })
+}
+
+/**
+ * The globs for a `files` entry that is a list, which matches the files that
+ * match all of its globs: none when no file can.
+ */
+function intersectGlobs(patterns: string[]): string[] {
+  const suffixes = patterns.map(suffixesOf).reduce((common, next) => common.flatMap(a => next.flatMap((b) => {
+    if (a.endsWith(b)) {
+      return [a]
+    }
+    return b.endsWith(a) ? [b] : []
+  })))
+  return [...new Set(suffixes)].map(suffix => `**/*${suffix}`)
+}
+
 /** The files an item's rules apply to: `undefined` for every file, an empty list when no linted file matches. */
 function scopeOf(item: Linter.Config, excludeFiles: string[]): string[] | undefined {
   if (item.files !== undefined && item.files !== null) {
-    return toGlobs(item.files).filter(isLintedGlob)
+    return item.files
+      .flatMap(entry => Array.isArray(entry) ? intersectGlobs(entry) : toGlobs([entry]))
+      .filter(isLintedGlob)
   }
   return excludeFiles.some(isLintedGlob) ? ['**/*'] : undefined
 }
@@ -403,8 +441,11 @@ function addIgnorePatterns(ignorePatterns: Set<string>, globs: string[]): void {
   }
 }
 
+export type PluginSpec = string | { name: string, specifier: string }
+
 interface LintTables {
   ignorePatterns?: string[]
+  plugins?: PluginSpec[]
   rules: Record<string, RuleEntry>
   overrides: Array<Omit<Override, 'rules'> & { rules: Record<string, RuleEntry> }>
 }
@@ -417,8 +458,10 @@ interface LintTables {
  * A rule in `ruleMap` whose native target is in `builtinRules` is written as
  * that target and owns it: eslint-config's own entries for the target are
  * dropped, and any of them that is not `off` throws.
+ * `plugins` are the ESLint plugins `bun lint` loads, whose rules
+ * `builtinRules` then also has to hold.
  */
-export function generateLintToml(configs: Linter.Config[], builtinRules: BuiltinRules, ruleMap: Record<string, string> = RULE_MAP, header: string = HEADER): string {
+export function generateLintToml(configs: Linter.Config[], builtinRules: BuiltinRules, ruleMap: Record<string, string> = RULE_MAP, header: string = HEADER, plugins: PluginSpec[] = []): string {
   const index = indexRules(builtinRules, ruleMap)
   const ignorePatterns = new Set<string>()
   const base = new Map<string, RuleEntry>()
@@ -456,6 +499,9 @@ export function generateLintToml(configs: Linter.Config[], builtinRules: Builtin
   const lint: Partial<LintTables> = {}
   if (ignorePatterns.size > 0) {
     lint.ignorePatterns = [...ignorePatterns]
+  }
+  if (plugins.length > 0) {
+    lint.plugins = plugins
   }
   lint.rules = sortedRules(base)
   lint.overrides = overrides

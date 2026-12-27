@@ -7,6 +7,7 @@ import { pleaseai } from '../../eslint-config/src/index'
 import builtin from '../builtin-rules.json'
 import { compareIds } from '../src/generate'
 import { RULE_MAP } from '../src/rule-map'
+import { CODE_PATHS } from '../src/sources'
 
 /**
  * Counts which rules of `@pleaseai/eslint-config` still have no replacement in
@@ -14,7 +15,6 @@ import { RULE_MAP } from '../src/rule-map'
  * A rule counts when it is on for at least one of the sample paths below; the
  * paths do not have to exist. Pass `--list` to print the rule names.
  */
-const CODE_PATHS = ['src/a.ts', 'src/a.tsx', 'src/a.js', 'src/a.jsx', 'src/a.d.ts', 'src/a.cjs', 'test/a.test.ts', 'scripts/a.ts', 'bin/a.ts', 'cli/a.js', 'vite.config.ts', 'eslint.config.ts']
 const DATA_PATHS = ['package.json', 'tsconfig.json', 'a.json', 'a.jsonc', 'a.json5', '.vscode/settings.json', 'a.yml', '.github/workflows/ci.yml', 'pnpm-workspace.yaml', 'a.toml', 'README.md']
 
 interface LintToml {
