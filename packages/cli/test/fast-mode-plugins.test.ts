@@ -299,6 +299,12 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
     expect(snapshot()).toEqual(before)
   })
 
+  function useNpm(): void {
+    rmSync(join(dir, 'pnpm-lock.yaml'))
+    write('package-lock.json', '{}')
+    writeFileSync(join(bin, 'npm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
+  }
+
   function useTypeScript(version: string): void {
     rmSync(join(dir, 'node_modules/typescript'), { recursive: true })
     mkdirSync(join(dir, 'node_modules/typescript'))
@@ -306,9 +312,7 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
   }
 
   test('with npm and a TypeScript outside the range, before installing the plugin packages', () => {
-    rmSync(join(dir, 'pnpm-lock.yaml'))
-    write('package-lock.json', '{}')
-    writeFileSync(join(bin, 'npm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
+    useNpm()
     useTypeScript('7.1.2')
 
     const res = run(['init', '--fast', '--plugins', '--yes'])
@@ -339,9 +343,7 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
 
   test('not on a rerun with no plugin package to install, which gets the warning, also with npm', () => {
     init('--fast', '--plugins', '--yes')
-    rmSync(join(dir, 'pnpm-lock.yaml'))
-    write('package-lock.json', '{}')
-    writeFileSync(join(bin, 'npm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
+    useNpm()
     useTypeScript('7.1.2')
     rmSync(join(root, 'install.txt'))
 

@@ -228,7 +228,8 @@ function isBunMissing(cwd: string, error: NodeJS.ErrnoException | undefined): bo
   return !dirs.some(dir => ['.com', '.exe', '.bat', '.cmd'].some(ext => existsSync(join(dir, `bun${ext}`))))
 }
 
-function isOlder(version: string, minimum: string): boolean {
+/** Whether the `x.y.z` of `version` is below `minimum`. */
+export function isOlder(version: string, minimum: string): boolean {
   const parts = version.split(/[.-]/).map(Number)
   for (const [index, wanted] of minimum.split('.').map(Number).entries()) {
     const part = parts[index] ?? 0

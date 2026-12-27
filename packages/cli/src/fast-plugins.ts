@@ -5,45 +5,37 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { cancel, confirm, isCancel, log } from '@clack/prompts'
 import { outsideBunfigBlock, readBunfig, readBunLintFile, usesPluginRules } from './bunfig.js'
+import { isOlder } from './fast-mode.js'
 import { isJsonObject, isPackageInstalled, readPackageJsonOrNull, selfAndAncestors } from './fs-utils.js'
 import { t } from './i18n.js'
 
-const VERSION = /^(\d+)\.(\d+)\.(\d+)(-[^+]*)?(?:\+.*)?$/
+const RELEASE = /^(\d+\.\d+\.\d+)(?:\+.*)?$/
 const CARET_RANGE = /^\^(\d+)\.(\d+)\.(\d+)$/
 const BOUNDED_RANGE = /^>=(\d+\.\d+\.\d+) <(\d+\.\d+\.\d+)$/
 
 /**
  * Whether `version` satisfies a `^x.y.z` range, the form of every range in `pluginPackages` but the one of `typescript`,
- * which `satisfiesBounds` compares. A prerelease and a range of any other form do not count, so the package is installed.
+ * which has bounds. A prerelease and a range of any other form do not count, so the package is installed.
  */
 export function satisfiesCaret(version: string, range: string): boolean {
-  const have = VERSION.exec(version)
   const want = CARET_RANGE.exec(range)
-  if (have === null || want === null || have[4] !== undefined) {
+  if (want === null) {
     return false
   }
   const [major, minor, patch] = want.slice(1).map(Number) as [number, number, number]
-  const [haveMajor, haveMinor, havePatch] = have.slice(1, 4).map(Number) as [number, number, number]
-  if (haveMajor !== major) {
-    return false
-  }
+  let ceiling = `${major + 1}.0.0`
   // Below 1.0.0 a new minor is breaking, and below 0.1.0 a new patch is.
-  if (major === 0 && (haveMinor !== minor || (minor === 0 && havePatch !== patch))) {
-    return false
+  if (major === 0) {
+    ceiling = minor === 0 ? `0.0.${patch + 1}` : `0.${minor + 1}.0`
   }
-  return haveMinor > minor || (haveMinor === minor && havePatch >= patch)
+  return satisfiesBounds(version, `>=${range.slice(1)} <${ceiling}`)
 }
 
-/** `satisfiesCaret` for a `>=x.y.z <a.b.c` range, the form of the `typescript` range. */
+/** Whether `version` satisfies a `>=x.y.z <a.b.c` range, the form of the `typescript` range. */
 function satisfiesBounds(version: string, range: string): boolean {
-  const have = VERSION.exec(version)
+  const release = RELEASE.exec(version)?.[1]
   const want = BOUNDED_RANGE.exec(range)
-  if (have === null || want === null || have[4] !== undefined) {
-    return false
-  }
-  const release = have.slice(1, 4).join('.')
-  const compare = (bound: string): number => release.localeCompare(bound, 'en', { numeric: true })
-  return compare(want[1]!) >= 0 && compare(want[2]!) < 0
+  return release !== undefined && want !== null && !isOlder(release, want[1]!) && isOlder(release, want[2]!)
 }
 
 /** The packages that the installed `@pleaseai/bun-lint-config` lists for its plugin rules; null when it lists none. */

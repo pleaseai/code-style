@@ -1,17 +1,16 @@
 import type { Linter } from 'eslint'
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import { ESLint } from 'eslint'
 import { FORMATTER_RULES, withoutFormatterRules } from '../src/formatter-rules'
 import { generateLintToml, PLUGINS_HEADER } from '../src/generate'
-import { LEFT_OUT_PLUGIN_RULES, PLUGIN_PEERS, PLUGINS, withPluginRules } from '../src/plugin-rules'
+import { isOn, LEFT_OUT_PLUGIN_RULES, PLUGIN_PEERS, PLUGINS, toPluginRule, withPluginRules } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
 import { CODE_PATHS, loadBuiltinRules, loadEslintConfigs } from '../src/sources'
+import { bunIn, useBunProjects } from './test-utils/bun-project'
 
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf-8')
 
@@ -50,8 +49,7 @@ async function eslintRules(): Promise<string[]> {
   for (const path of CODE_PATHS) {
     const config = await eslint.calculateConfigForFile(path) as Linter.Config
     for (const [id, entry] of Object.entries(config.rules ?? {})) {
-      const severity = Array.isArray(entry) ? entry[0] : entry
-      if (severity !== 'off' && severity !== 0) {
+      if (isOn(entry)) {
         on.add(id)
       }
     }
@@ -64,15 +62,11 @@ function unaccounted(rules: string[], toml: string, leftOut: Record<string, stri
   const { lint } = Bun.TOML.parse(toml) as LintToml
   const written = new Set([lint.rules, ...lint.overrides.map(override => override.rules)].flatMap(table => Object.keys(table)))
   const ruleMap: Partial<Record<string, string>> = RULE_MAP
-  const bunId = (id: string) => {
-    const plugin = PLUGINS.find(({ eslintPrefix }) => id.startsWith(`${eslintPrefix}/`))
-    return plugin === undefined ? id : `${plugin.prefix}${id.slice(id.indexOf('/'))}`
-  }
   return rules.filter(id => !id.startsWith('style/')
     && !Object.hasOwn(leftOut, id)
     && !Object.hasOwn(FORMATTER_RULES, ruleMap[id] ?? id)
     // Bun runs a core rule and its @typescript-eslint version as one rule.
-    && ![id, ruleMap[id] ?? id, bunId(id), `@typescript-eslint/${id}`].some(name => written.has(name)))
+    && ![id, ruleMap[id] ?? id, toPluginRule(id)?.bunId ?? id, `@typescript-eslint/${id}`].some(name => written.has(name)))
 }
 
 describe('lint-plugins.toml', () => {
@@ -136,32 +130,24 @@ describe('lint-plugins.toml', () => {
 })
 
 describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun that runs the tests', () => {
-  const dirs: string[] = []
+  const createProject = useBunProjects()
 
-  afterEach(() => {
-    dirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true }))
-  })
+  function lint(code: string): { exitCode: number, output: string } {
+    const dir = createProject()
+    writeFileSync(join(dir, 'bunfig.toml'), read('lint-plugins.toml'))
+    writeFileSync(join(dir, 'a.ts'), code)
+    return bunIn(dir, 'lint', 'a.ts')
+  }
 
   test('bun lint runs the plugin rules next to the built-in ones', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'bun-lint-config-'))
-    dirs.push(dir)
-    // Plugins resolve from the directory of bunfig.toml upward.
-    symlinkSync(fileURLToPath(new URL('../../../node_modules', import.meta.url)), join(dir, 'node_modules'))
-    writeFileSync(join(dir, 'bunfig.toml'), read('lint-plugins.toml'))
-    writeFileSync(join(dir, 'a.ts'), 'export let digit = /[0-9]/\n')
-    const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, 'lint', 'a.ts'], { cwd: dir, env: { ...process.env, NO_COLOR: '1' } })
-    const output = `${stdout}${stderr}`
+    const { exitCode, output } = lint('export let digit = /[0-9]/\n')
     expect(exitCode, output).toBe(1)
     expect(output).toContain('regexp/prefer-d')
     expect(output).toContain('no-mutable-exports')
   })
 
   test('bun lint fails on a dead store, as ESLint does with sonarjs/no-dead-store', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'bun-lint-config-'))
-    dirs.push(dir)
-    symlinkSync(fileURLToPath(new URL('../../../node_modules', import.meta.url)), join(dir, 'node_modules'))
-    writeFileSync(join(dir, 'bunfig.toml'), read('lint-plugins.toml'))
-    writeFileSync(join(dir, 'a.ts'), [
+    const { exitCode, output } = lint([
       'export function clean(input: string): string {',
       '  let value = input',
       '  value = input.trim()',
@@ -169,8 +155,6 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
       '}',
       '',
     ].join('\n'))
-    const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, 'lint', 'a.ts'], { cwd: dir, env: { ...process.env, NO_COLOR: '1' } })
-    const output = `${stdout}${stderr}`
     expect(exitCode, output).toBe(1)
     expect(output).toContain('sonarjs/no-dead-store')
   })

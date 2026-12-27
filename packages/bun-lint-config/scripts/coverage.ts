@@ -6,7 +6,7 @@ import { parse } from 'smol-toml'
 import { pleaseai } from '../../eslint-config/src/index'
 import builtin from '../builtin-rules.json'
 import { compareIds } from '../src/generate'
-import { isOn, PLUGINS } from '../src/plugin-rules'
+import { isOn, toPluginRule } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
 import { CODE_PATHS } from '../src/sources'
 
@@ -61,9 +61,7 @@ function classify(id: string): string {
   if (nativeIds.has(id)) {
     return 'native in Bun, not in any settings file'
   }
-  const slash = id.indexOf('/')
-  const plugin = PLUGINS.find(({ eslintPrefix }) => eslintPrefix === id.slice(0, slash))
-  return plugin !== undefined && withPlugins.has(`${plugin.prefix}${id.slice(slash)}`)
+  return withPlugins.has(toPluginRule(id)?.bunId ?? '')
     ? 'bun lint, opt-in plugin rule'
     : 'no replacement'
 }

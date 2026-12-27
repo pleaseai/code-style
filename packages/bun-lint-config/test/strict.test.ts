@@ -1,12 +1,10 @@
 import type { Linter } from 'eslint'
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import process from 'node:process'
-import { fileURLToPath } from 'node:url'
-import { afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { beforeAll, describe, expect, test } from 'bun:test'
 import { generateStrictToml } from '../src/generate'
 import { loadBuiltinRules, loadEslintConfigs } from '../src/sources'
+import { bunIn, useBunProjects } from './test-utils/bun-project'
 
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf-8')
 
@@ -42,22 +40,12 @@ describe('strict.toml', () => {
 
 // `bun fmt` and `bun lint` are new in Bun 1.5.0, the version mise.toml pins.
 describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun that runs the tests', () => {
-  const dirs: string[] = []
-
-  afterEach(() => {
-    dirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true }))
-  })
+  const createProject = useBunProjects()
 
   test.each(['lint-fmt.toml', 'lint-plugins.toml'])('wins over %s, and bun fmt accepts the result', (settings) => {
-    const dir = mkdtempSync(join(tmpdir(), 'bun-lint-config-'))
-    dirs.push(dir)
-    // Plugins resolve from the directory of bunfig.toml upward.
-    symlinkSync(fileURLToPath(new URL('../../../node_modules', import.meta.url)), join(dir, 'node_modules'))
+    const dir = createProject()
+    const bun = (...args: string[]) => bunIn(dir, ...args)
     writeFileSync(join(dir, 'a.ts'), 'export const isUnset = (value: unknown) => value == null\n')
-    const bun = (...args: string[]) => {
-      const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, ...args], { cwd: dir, env: { ...process.env, NO_COLOR: '1' } })
-      return { exitCode, output: `${stdout}${stderr}` }
-    }
 
     // The CLI formats the block it writes; the settings files are not formatted.
     writeFileSync(join(dir, 'bunfig.toml'), `${read('fmt.toml')}\n${read(settings)}`)

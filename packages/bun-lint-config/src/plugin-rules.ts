@@ -81,6 +81,13 @@ export interface PluginInput {
   plugins: PluginSpec[]
 }
 
+/** The plugin of the ESLint rule `id` and what `bun lint` calls the rule; undefined when it is in none of `PLUGINS`. */
+export function toPluginRule(id: string): { plugin: (typeof PLUGINS)[number], bunId: string } | undefined {
+  const slash = id.indexOf('/')
+  const plugin = PLUGINS.find(({ eslintPrefix }) => eslintPrefix === id.slice(0, slash))
+  return plugin && { plugin, bunId: `${plugin.prefix}${id.slice(slash)}` }
+}
+
 /**
  * What the generator needs to also write the plugin rules: the configs with
  * those rules under their `bun lint` names, the rules added to the ones
@@ -94,17 +101,16 @@ export function withPluginRules(configs: Linter.Config[], builtinRules: BuiltinR
   const unused = new Set(Object.keys(leftOut))
 
   for (const [id, entry] of configs.flatMap(item => Object.entries(item.rules ?? {}))) {
-    const slash = id.indexOf('/')
-    const plugin = PLUGINS.find(({ eslintPrefix }) => eslintPrefix === id.slice(0, slash))
-    if (plugin === undefined || !isOn(entry) || native.has(id) || native.has(ruleMap[id] ?? '')) {
+    const match = toPluginRule(id)
+    if (match === undefined || !isOn(entry) || native.has(id) || native.has(ruleMap[id] ?? '')) {
       continue
     }
     if (Object.hasOwn(leftOut, id)) {
       unused.delete(id)
       continue
     }
-    bunIds.set(id, `${plugin.prefix}${id.slice(slash)}`)
-    used.add(plugin)
+    bunIds.set(id, match.bunId)
+    used.add(match.plugin)
   }
   if (unused.size > 0) {
     throw new Error(`Left out of the plugin rules, but not a plugin rule that eslint-config turns on and Bun lacks: ${[...unused].join(', ')}`)
