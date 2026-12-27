@@ -57,7 +57,7 @@ In the managed block, a second comment line under the mode comment marks the plu
 - [x] T001 Generate the plugin settings (file: packages/bun-lint-config/src/generate.ts) [FR-3, FR-6, NFR-1, AC-004, AC-007]
       Validation: `bun run generate` writes a `lint-plugins.toml` that Bun 1.5.0 loads and that has every rule of the 129 except the listed ones, with the options and file scopes of the ESLint config; `lint.toml` and `lint-fmt.toml` do not change; the tests fail when the file is stale, when a rule is in neither place, and when a plugin or a peer it needs is missing from `pluginPackages`.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and `git diff` of the two existing files
-- [ ] T002 Compare every plugin rule with ESLint (depends on T001, file: packages/bun-lint-config/test/plugins.test.ts) [FR-4, FR-5, FR-6, NFR-3, AC-005, AC-006]
+- [x] T002 Compare every plugin rule with ESLint (depends on T001, file: packages/bun-lint-config/test/plugins.test.ts) [FR-4, FR-5, FR-6, NFR-3, AC-005, AC-006]
       Validation: every rule in the settings has a case that ESLint reports, and `bun lint` reports the same rule on the same lines; each difference leads to a listed exclusion or a documented difference; after `bun fmt` and `bun lint --fix`, a second round on the cases and on this repository's source files changes nothing because of a plugin rule; no case is copied from `eslint-plugin-sonarjs`.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and the two commands on a copy of this repository
       STOP: more than ten of the 127 rules differ from ESLint. The benefit the user chose this approach for is then in doubt.
@@ -137,6 +137,8 @@ In the managed block, a second comment line under the mode comment marks the plu
 
 - [x] (2026-12-27 KST) T001 Generate the plugin settings
       Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> 54 pass, 0 fail; `git diff` of `lint.toml` and `lint-fmt.toml` is empty; 124 of the 129 rules are in `lint-plugins.toml`; a clean project with only the listed packages loads it and reports `regexp/prefer-d`; `npm install --package-lock-only --ignore-scripts` of the packed package exits 0 with TypeScript ^5.9 and with ESLint ^9
+- [x] (2026-12-27 15:06 KST) T002 Compare every plugin rule with ESLint
+      Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> 183 pass, 0 fail (13.1s); 119 rules report the same lines, columns, messages, and fixes as ESLint on the cases, and `command/command` differs on two listed ones; on 1,961 files from `node_modules` with the 124 rules of T001, 5,008 ESLint findings and one extra under `bun lint`, from a disable comment with the ESLint rule name; `bun fmt` and `bun lint --fix` on a copy of 116 repository files -> round 1 changes 104 and 6 files, round 2 changes 5 and 0, round 3 changes 0 and 0 (`lint-fmt.toml`: 104 and 1, 1 and 0, 0 and 0)
 - [x] (2026-12-27 KST) T003 Provide the strict settings
       Evidence: `bun run test` on Bun 1.5.0 -> `packages/bun-lint-config` 59 pass, 0 fail; `packages/cli` 393 pass, 0 fail
 
@@ -152,6 +154,12 @@ In the managed block, a second comment line under the mode comment marks the plu
   Date/Author: 2026-12-27 / please-implement-executor
 
 - 2026-12-27: The package ranges move from optional `peerDependencies` to a `pluginPackages` field. `npm install` of the packed T001 result failed with `ERESOLVE` in a project with TypeScript 5.9 and in one with ESLint 9, neither of which used the plugin rules.
+- Decision: five more rules are left out, which leaves 119 of the 129: `antfu/import-dedupe`, `sonarjs/no-identical-conditions`, and `sonarjs/no-dead-store` as duplicates of built-in rules, `perfectionist/sort-named-imports` because it contradicts `bun fmt`, and `node/process-exit-as-throw` because it reports nothing.
+  Rationale: FR-4 excludes duplicates. `unused-imports/no-unused-imports` stays, because only it covers declaration files and removes the import.
+  Date/Author: 2026-12-27 / please-implement-executor
+- Decision: the stability test runs `bun fmt`, `bun lint --fix`, and `bun fmt`, and then requires that `bun lint --fix` and `bun fmt` change nothing.
+  Rationale: a fix can write code that is not formatted, so the second `bun fmt` lays it out. This also happens with built-in rules only. No plugin rule fixes anything in the second round.
+  Date/Author: 2026-12-27 / please-implement-executor
 
 ## Surprises & Discoveries
 
@@ -159,3 +167,11 @@ In the managed block, a second comment line under the mode comment marks the plu
   Evidence: Bun 1.5.0 `Unknown rule "@e18e/prefer-includes"` and `Unknown rule "n/no-deprecated-api" ... load it under another name`
 - Observation: npm checks optional peers against the versions a project has, so the package ranges are in `pluginPackages`, which no package manager resolves. T004 installs them by name.
   Evidence: `npm install` failed with `ERESOLVE` with the optional peers, and exits 0 with `pluginPackages` in projects with TypeScript ^5.9 and ESLint ^9
+- Observation: `bun fmt` sorts named imports by their original name and `perfectionist/sort-named-imports` by the local one, so the two undo each other on renamed imports.
+  Evidence: `packages/cli/src/appliers.ts` changed in every round until the rule was left out
+- Observation: in TypeScript files, the `Program` node of `bun lint` starts at the first token, not at the start of the file, so `command/command` does not find the code below a command at the top.
+  Evidence: a debug rule printed the range `13,69` under `bun lint` and `0,69` under ESLint for the same file
+- Observation: `bun lint` ignores disable comments that name `jsdoc/*`, `node/*`, or `eslint-comments/*` rules as ESLint does. T006 has to document the names `jsdoc-js`, `n-js`, and `@eslint-community/eslint-comments`.
+  Evidence: the test `a disable comment needs the name bun lint gives the plugin`
+- Observation: `antfu/top-level-function` reports a one-line arrow function only after `bun fmt` has split it, so running `bun lint --fix` before `bun fmt` needs a second round.
+  Evidence: `packages/ast-grep-config/test/quality-large-input.test.ts` changed once more in that order
