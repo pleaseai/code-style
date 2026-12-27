@@ -312,10 +312,15 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
     useTypeScript('7.1.2')
 
     const res = run(['init', '--fast', '--plugins', '--yes'])
-    expect(res.stderr).toContain('need TypeScript >=4.8.4 <6.1.0, but this project has 7.1.2')
+    expect(res.stderr).toContain('need TypeScript >=5.0.0 <6.1.0, but this project has 7.1.2')
     expect(res.status).toBe(1)
     expect(installs()).not.toContain('eslint-plugin-')
     expect(existsSync(join(dir, 'bunfig.toml'))).toBe(false)
+
+    // Below the range, too: eslint-plugin-n has the optional peer `typescript >=5.0.0`.
+    useTypeScript('4.9.5')
+    expect(run(['init', '--fast', '--plugins', '--yes']).stderr).toContain('but this project has 4.9.5')
+    expect(installs()).not.toContain('eslint-plugin-')
 
     useTypeScript('6.0.3')
     init('--fast', '--plugins', '--yes')
@@ -330,6 +335,20 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
     expect(res.stdout).toContain('7.1.2')
     expect(installs()).toContain('eslint-plugin-regexp@')
     expect(installs()).not.toContain('typescript@')
+  })
+
+  test('not on a rerun with no plugin package to install, which gets the warning, also with npm', () => {
+    init('--fast', '--plugins', '--yes')
+    rmSync(join(dir, 'pnpm-lock.yaml'))
+    write('package-lock.json', '{}')
+    writeFileSync(join(bin, 'npm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
+    useTypeScript('7.1.2')
+    rmSync(join(root, 'install.txt'))
+
+    const res = run(['init', '--fast', '--plugins', '--yes'])
+    expect(res.status).toBe(0)
+    expect(res.stdout).toContain('but this project has 7.1.2')
+    expect(installs()).not.toContain('eslint')
   })
 
   test('when a package cannot be resolved after the install, and names it', () => {

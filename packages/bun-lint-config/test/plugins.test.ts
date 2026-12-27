@@ -155,4 +155,23 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     expect(output).toContain('regexp/prefer-d')
     expect(output).toContain('no-mutable-exports')
   })
+
+  test('bun lint fails on a dead store, as ESLint does with sonarjs/no-dead-store', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bun-lint-config-'))
+    dirs.push(dir)
+    symlinkSync(fileURLToPath(new URL('../../../node_modules', import.meta.url)), join(dir, 'node_modules'))
+    writeFileSync(join(dir, 'bunfig.toml'), read('lint-plugins.toml'))
+    writeFileSync(join(dir, 'a.ts'), [
+      'export function clean(input: string): string {',
+      '  let value = input',
+      '  value = input.trim()',
+      '  return value',
+      '}',
+      '',
+    ].join('\n'))
+    const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, 'lint', 'a.ts'], { cwd: dir, env: { ...process.env, NO_COLOR: '1' } })
+    const output = `${stdout}${stderr}`
+    expect(exitCode, output).toBe(1)
+    expect(output).toContain('no-useless-assignment')
+  })
 })

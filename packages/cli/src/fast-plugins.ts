@@ -91,16 +91,16 @@ export function installPluginPackages(cwd: string, pm: PackageManager, install: 
       && (name === 'typescript' || (satisfiesCaret(version, range) && isDirectDependency(cwd, name)))
     return kept ? [] : [`${name}@${range}`]
   })
-  if (specs.length > 0) {
-    const typescript = resolvedVersion(cwd, 'typescript')
-    const range = packages.find(([name]) => name === 'typescript')?.[1]
-    if (typescript !== null && range !== undefined && !satisfiesBounds(typescript, range)) {
-      // npm fails with ERESOLVE on a peer range that the project does not meet; other package managers only warn.
-      if (pm === 'npm') {
-        throw new Error(t('pluginsTypeScriptStop')(typescript, range))
-      }
-      log.warn(t('pluginsTypeScriptWarning')(typescript, range))
+  const typescript = resolvedVersion(cwd, 'typescript')
+  const range = packages.find(([name]) => name === 'typescript')?.[1]
+  if (typescript !== null && range !== undefined && !satisfiesBounds(typescript, range)) {
+    // npm fails with ERESOLVE on a peer range that the project does not meet; other package managers only warn.
+    if (pm === 'npm' && specs.length > 0) {
+      throw new Error(t('pluginsTypeScriptStop')(typescript, range))
     }
+    log.warn(t('pluginsTypeScriptWarning')(typescript, range))
+  }
+  if (specs.length > 0) {
     install(specs)
   }
   const unresolved = missingPluginPackages(cwd) ?? []

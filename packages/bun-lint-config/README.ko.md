@@ -344,11 +344,16 @@ bunx @pleaseai/code-style init --fast --plugins
 Bun은 `jsdoc`과 `n`이라는 이름을 이미 쓰고 있고, `eslint-comments`는 패키지 이름으로
 부릅니다. ESLint에서 쓰던 이름을 주석에 적으면 `bun lint`가 무시합니다.
 
-| ESLint 설정         | `bun lint`                            |
-| ------------------- | ------------------------------------- |
-| `jsdoc/*`           | `jsdoc-js/*`                          |
-| `node/*`            | `n-js/*`                              |
-| `eslint-comments/*` | `@eslint-community/eslint-comments/*` |
+| ESLint 설정                  | `bun lint`                            |
+| ---------------------------- | ------------------------------------- |
+| `jsdoc/*`                    | `jsdoc-js/*`                          |
+| `node/no-deprecated-api`     | `n-js/no-deprecated-api`              |
+| `node/prefer-global/buffer`  | `n-js/prefer-global/buffer`           |
+| `node/prefer-global/process` | `n-js/prefer-global/process`          |
+| `eslint-comments/*`          | `@eslint-community/eslint-comments/*` |
+
+그 밖의 `node/*` 규칙(예: `node/no-path-concat`)은 `bun lint`에 내장되어 있어
+이름이 같습니다.
 
 ### 뺀 규칙
 
@@ -358,6 +363,8 @@ Bun은 `jsdoc`과 `n`이라는 이름을 이미 쓰고 있고, `eslint-comments`
   검사는 이것뿐입니다.
 - `antfu/import-dedupe`, `sonarjs/no-dead-store`,
   `sonarjs/no-identical-conditions`가 찾는 문제는 내장 규칙이 이미 보고합니다.
+  `sonarjs/no-dead-store` 대신 내장 규칙 `no-useless-assignment`를 `error`로
+  설정하므로, 쓰이지 않는 대입이 있으면 `bun lint`가 실패합니다.
 - `antfu/consistent-chaining`, `antfu/consistent-list-newline`,
   `perfectionist/sort-imports`, `perfectionist/sort-named-imports`는 `bun fmt`와
   충돌합니다.

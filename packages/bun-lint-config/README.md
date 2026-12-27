@@ -356,11 +356,16 @@ them. If you copy the file by hand, install them yourself.
 Bun already uses the names `jsdoc` and `n`, and it calls `eslint-comments` by the
 name of its package. `bun lint` ignores a disable comment with the ESLint name:
 
-| ESLint config       | `bun lint`                            |
-| ------------------- | ------------------------------------- |
-| `jsdoc/*`           | `jsdoc-js/*`                          |
-| `node/*`            | `n-js/*`                              |
-| `eslint-comments/*` | `@eslint-community/eslint-comments/*` |
+| ESLint config                | `bun lint`                            |
+| ---------------------------- | ------------------------------------- |
+| `jsdoc/*`                    | `jsdoc-js/*`                          |
+| `node/no-deprecated-api`     | `n-js/no-deprecated-api`              |
+| `node/prefer-global/buffer`  | `n-js/prefer-global/buffer`           |
+| `node/prefer-global/process` | `n-js/prefer-global/process`          |
+| `eslint-comments/*`          | `@eslint-community/eslint-comments/*` |
+
+The other `node/*` rules, such as `node/no-path-concat`, are built into `bun lint`
+and keep their names.
 
 ### What is left out
 
@@ -370,6 +375,8 @@ name of its package. `bun lint` ignores a disable comment with the ESLint name:
   check that is lost.
 - `antfu/import-dedupe`, `sonarjs/no-dead-store`, and
   `sonarjs/no-identical-conditions` report what built-in rules already report.
+  In place of `sonarjs/no-dead-store`, the file sets the built-in
+  `no-useless-assignment` to `error`, so a dead store still fails `bun lint`.
 - `antfu/consistent-chaining`, `antfu/consistent-list-newline`,
   `perfectionist/sort-imports`, and `perfectionist/sort-named-imports` contradict
   `bun fmt`.

@@ -352,6 +352,7 @@ excludeFiles = [ "**/*.md/**/*.{,[cm]}[jt]s{,x}" ]
 files = [ "**/*.{,[cm]}[jt]s{,x}" ]
 
 [lint.overrides.rules]
+no-useless-assignment = "error"
 "slop/max-comment-length" = "error"
 "slop/no-chained-type-assertions" = "error"
 "slop/no-jargon" = "error"

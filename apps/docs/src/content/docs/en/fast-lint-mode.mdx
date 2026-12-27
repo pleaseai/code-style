@@ -158,7 +158,7 @@ bunx @pleaseai/code-style init --fast --plugins
 
 The interactive `init` also asks about them after you choose the fast mode. In a project that already uses the mode, `init --plugins` is enough.
 
-This installs what the plugins need as dev dependencies: eleven plugins, `eslint`, `typescript`, and two `@typescript-eslint` packages. ESLint itself never runs, but some plugins do not load without it. If the project already has TypeScript, `init` keeps your version, which has to be at least 4.8.4 and below 6.1. With another version, `init` stops before installing the plugin packages in an npm project, and warns with other package managers. It upgrades an ESLint older than 10.12.
+This installs what the plugins need as dev dependencies: eleven plugins, `eslint`, `typescript`, and two `@typescript-eslint` packages. ESLint itself never runs, but some plugins do not load without it. If the project already has TypeScript, `init` keeps your version, which has to be at least 5.0 and below 6.1. With another version, `init` warns. In an npm project that still lacks a plugin package, it stops before installing them instead. It upgrades an ESLint older than 10.12.
 
 After that, a later `init` keeps the rules on. `doctor` says whether they are on and names each missing package.
 
@@ -175,13 +175,15 @@ A few problems are reported twice, by a built-in rule and by a plugin rule that 
 
 Use the rule name that `bun lint` prints. It ignores a comment with the ESLint name of these rules:
 
-| Name in the ESLint config | Name in `bun lint`                    |
-| ------------------------- | ------------------------------------- |
-| `jsdoc/*`                 | `jsdoc-js/*`                          |
-| `node/*`                  | `n-js/*`                              |
-| `eslint-comments/*`       | `@eslint-community/eslint-comments/*` |
+| Name in the ESLint config    | Name in `bun lint`                    |
+| ---------------------------- | ------------------------------------- |
+| `jsdoc/*`                    | `jsdoc-js/*`                          |
+| `node/no-deprecated-api`     | `n-js/no-deprecated-api`              |
+| `node/prefer-global/buffer`  | `n-js/prefer-global/buffer`           |
+| `node/prefer-global/process` | `n-js/prefer-global/process`          |
+| `eslint-comments/*`          | `@eslint-community/eslint-comments/*` |
 
-The other plugins keep their names. The same names apply when you [change a rule](#change-a-rule).
+The other plugins keep their names. So do the other `node/*` rules, such as `node/no-path-concat`: they are built into `bun lint`. The same names apply when you [change a rule](#change-a-rule).
 
 ### Turn them off
 

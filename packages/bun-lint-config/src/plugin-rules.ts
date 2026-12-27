@@ -39,13 +39,22 @@ export const LEFT_OUT_PLUGIN_RULES = {
   'sonarjs/no-commented-code': 'reports nothing under bun lint',
   'antfu/import-dedupe': 'the built-in no-redeclare reports the same',
   'sonarjs/no-identical-conditions': 'the built-in no-dupe-else-if and no-duplicate-case report the same',
-  'sonarjs/no-dead-store': 'the built-in no-useless-assignment and @typescript-eslint/no-unused-vars report the same variables',
+  'sonarjs/no-dead-store': 'the built-in no-useless-assignment, which gets its severity, and @typescript-eslint/no-unused-vars report the same variables',
   'node/process-exit-as-throw': 'reports nothing itself: it changes the code paths of other rules inside ESLint, and cannot with ESLint 10',
   'perfectionist/sort-imports': 'contradicts bun fmt, which sorts imports',
   'perfectionist/sort-named-imports': 'contradicts bun fmt, which sorts a renamed import by its original name',
   'antfu/consistent-list-newline': 'contradicts bun fmt, which breaks lists by line width',
   'antfu/consistent-chaining': 'contradicts bun fmt, which breaks call chains by line width',
 } satisfies Record<string, string>
+
+/**
+ * Left-out rules that a built-in rule replaces: lint-plugins.toml gives that
+ * rule the severity the ESLint config gives the plugin rule, on the same files.
+ * Without it, the built-in rule only has its default severity.
+ */
+export const REPLACED_PLUGIN_RULES = {
+  'sonarjs/no-dead-store': 'no-useless-assignment',
+} satisfies Partial<Record<keyof typeof LEFT_OUT_PLUGIN_RULES, string>>
 
 /**
  * Rules in lint-plugins.toml that `bun lint` and ESLint treat differently on
@@ -110,10 +119,15 @@ export function withPluginRules(configs: Linter.Config[], builtinRules: BuiltinR
     throw new Error(`Left out of the plugin rules, but not a plugin rule that eslint-config turns on and Bun lacks: ${[...unused].join(', ')}`)
   }
 
+  const replacements = new Map(Object.entries(REPLACED_PLUGIN_RULES))
+  const toBunRules = (rules: Partial<Linter.RulesRecord>): Linter.RulesRecord => Object.fromEntries(Object.entries(rules).flatMap(([id, entry]) => {
+    const renamed = [bunIds.get(id) ?? id, entry!] as const
+    const replacement = Object.hasOwn(leftOut, id) ? replacements.get(id) : undefined
+    return replacement === undefined ? [renamed] : [renamed, [replacement, Array.isArray(entry) ? entry[0] : entry!] as const]
+  }))
+
   return {
-    configs: configs.map(item => item.rules === undefined
-      ? item
-      : { ...item, rules: Object.fromEntries(Object.entries(item.rules).map(([id, entry]) => [bunIds.get(id) ?? id, entry])) }),
+    configs: configs.map(item => item.rules === undefined ? item : { ...item, rules: toBunRules(item.rules) }),
     builtinRules: { ...builtinRules, rules: [...builtinRules.rules, ...Array.from(bunIds.values(), id => ({ id, aliases: [], on_by_default: false }))] },
     plugins: PLUGINS.flatMap(plugin => used.has(plugin) ? [plugin.spec ?? plugin.package] : []),
   }
