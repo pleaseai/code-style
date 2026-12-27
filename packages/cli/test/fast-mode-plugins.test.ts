@@ -305,10 +305,17 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
     writeFileSync(join(bin, 'npm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
   }
 
-  function useTypeScript(version: string): void {
+  function installTypeScript(version: string): void {
     rmSync(join(dir, 'node_modules/typescript'), { recursive: true })
     mkdirSync(join(dir, 'node_modules/typescript'))
     write('node_modules/typescript/package.json', `{ "version": "${version}" }`)
+  }
+
+  /** Installs a TypeScript that the project lists itself. */
+  function useTypeScript(version: string): void {
+    installTypeScript(version)
+    const pkg = JSON.parse(read('package.json')) as PackageJson
+    write('package.json', JSON.stringify({ ...pkg, devDependencies: { ...pkg.devDependencies, typescript: version } }))
   }
 
   test('with npm and a TypeScript outside the range, before installing the plugin packages', () => {
@@ -339,6 +346,19 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
     expect(res.stdout).toContain('7.1.2')
     expect(installs()).toContain('eslint-plugin-regexp@')
     expect(installs()).not.toContain('typescript@')
+  })
+
+  test.each(['npm', 'pnpm'])('not with %s and such a TypeScript that only another package brings, which gets its own', (pm) => {
+    if (pm === 'npm') {
+      useNpm()
+    }
+    installTypeScript('7.1.2')
+
+    const res = run(['init', '--fast', '--plugins', '--yes'])
+    expect(res.stderr).toBe('')
+    expect(res.status).toBe(0)
+    expect(res.stdout).not.toContain('7.1.2')
+    expect(installs()).toContain('typescript@>=5.0.0 <6.1.0')
   })
 
   test('not on a rerun with no plugin package to install, which gets the warning, also with npm', () => {

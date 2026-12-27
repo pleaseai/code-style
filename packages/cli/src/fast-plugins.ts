@@ -76,16 +76,19 @@ export function installPluginPackages(cwd: string, pm: PackageManager, install: 
   if (packages === null || readBunLintFile(cwd, 'lint-plugins.toml') === null) {
     throw new Error(t('pluginsFilesMissing'))
   }
+  // A TypeScript that the project lists is its own choice: any version stays. One that only another package brings
+  // stays when it is in the range, and otherwise the package manager puts the right one next to it.
+  const ownTypeScript = isDirectDependency(cwd, 'typescript')
+  const isKept = (name: string, range: string, version: string): boolean => name === 'typescript'
+    ? ownTypeScript || satisfiesBounds(version, range)
+    : satisfiesCaret(version, range) && isDirectDependency(cwd, name)
   const specs = packages.flatMap(([name, range]) => {
     const version = resolvedVersion(cwd, name)
-    // The project's TypeScript is its own choice: any version stays.
-    const kept = version !== null
-      && (name === 'typescript' || (satisfiesCaret(version, range) && isDirectDependency(cwd, name)))
-    return kept ? [] : [`${name}@${range}`]
+    return version !== null && isKept(name, range, version) ? [] : [`${name}@${range}`]
   })
   const typescript = resolvedVersion(cwd, 'typescript')
   const range = packages.find(([name]) => name === 'typescript')?.[1]
-  if (typescript !== null && range !== undefined && !satisfiesBounds(typescript, range)) {
+  if (ownTypeScript && typescript !== null && range !== undefined && !satisfiesBounds(typescript, range)) {
     // npm fails with ERESOLVE on a peer range that the project does not meet; other package managers only warn.
     if (pm === 'npm' && specs.length > 0) {
       throw new Error(t('pluginsTypeScriptStop')(typescript, range))
