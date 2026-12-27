@@ -70,7 +70,7 @@ In the managed block, a second comment line under the mode comment marks the plu
 - [x] T005 Report the plugin rules in `doctor` and `AGENTS.md` (depends on T004, file: packages/cli/src/commands.ts) [FR-8, FR-9, NFR-1, NFR-2, AC-011]
       Validation: `doctor` says whether the plugin rules are on, names each missing package, and counts one that is installed in the workspace root as present; the `AGENTS.md` block names the plugin rules only when they are on and is the same after `update`.
       Method: `bun run test` in `packages/cli`
-- [ ] T006 Measure and document both opt-ins (depends on T002, T003, T004, T005, file: docs/research/eslint-replacement.md) [FR-11, FR-12]
+- [x] T006 Measure and document both opt-ins (depends on T002, T003, T004, T005, file: docs/research/eslint-replacement.md) [FR-11, FR-12]
       Validation: the research document has the new coverage and gaps from `bun run coverage`, and the times of the fast mode with and without the plugin rules, of `bun lint` with the ESLint config, and of ESLint, with versions, machine, and commands; both languages of the docs pages and the READMEs cover setup, turning off, remaining gaps, packages, times, rule prefixes in disable comments, and `strict.toml`; `AGENTS.md` describes the new files.
       Method: `hyperfine` with a warmup, one command at a time; `bun run typecheck`, `bun run lint:docs`, and `bun run build` in `apps/docs`; a browser check of both pages with `Skill("please:test-browser")`
 
@@ -145,6 +145,8 @@ In the managed block, a second comment line under the mode comment marks the plu
       Evidence: `bun run test` in `packages/cli` on Bun 1.5.0 -> 406 pass, 0 fail; the built CLI with packed workspace packages served as `@pleaseai` version 99.0.0 by a local registry, in empty projects with Bun 1.5.0, pnpm 10.34.9, Yarn 4.19.0 (`nodeLinker: node-modules`), and npm 11.19.0: `init --fast --plugins --yes` exits 0, the second and third runs change no file (lockfiles included), `lint` and `format:check` pass without an ESLint config, and `/[0-9]/` is reported as `regexp/prefer-d`; an npm project with TypeScript 5.9.3 and ESLint 9 keeps TypeScript, gets ESLint 10, and passes `lint`
 - [x] (2026-12-27 KST) T005 Report the plugin rules in `doctor` and `AGENTS.md`
       Evidence: `bun run test` in `packages/cli` on Bun 1.5.0 -> 409 pass, 0 fail; the new tests cover on, off, a missing package, a package in the workspace root, a config package without the list, and the block after `update`
+- [x] (2026-12-27 KST) T006 Measure and document both opt-ins
+      Evidence: `bun run coverage` -> 119 opt-in plugin rules, 10 without a replacement, 4 in `strict.toml`; GitHub Actions run 52069240143 (3 runners per repository) -> `bun lint` 0.018-0.022 s without and 1.27-1.58 s with the plugin rules on this repository, ESLint 5.91-7.90 s on the same files; `bun run typecheck` 0 errors, `bun run lint:docs` 26 files clean, `bun run build` 27 pages; the documented steps in a new project outside the repository report `regexp/prefer-d`, `eqeqeq` from `strict.toml`, and `jsdoc-js/require-param-name` despite a comment with the ESLint name
 
 ## Decision Log
 
@@ -167,6 +169,9 @@ In the managed block, a second comment line under the mode comment marks the plu
 - Decision: `doctor`, `update`, and the tool detection are unchanged for the `eslint` package that the plugin rules install.
   Rationale: in the fast mode they skip the ESLint tools and the antislop offer, and `fastModeConflicts` reads config files, not packages.
   Date/Author: 2026-12-27 / please-implement-executor
+- Decision: Measure on GitHub Actions with a temporary branch, as in #127 step 3, and not on the development machine
+  Rationale: the machine had a load average of about 25 at the time; the runners also make the numbers comparable with the ones already in the research document
+  Date/Author: 2026-12-27 / orchestrator
 
 ## Surprises & Discoveries
 

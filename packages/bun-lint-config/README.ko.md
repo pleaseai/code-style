@@ -4,16 +4,18 @@
 
 [`@pleaseai/eslint-config`](../eslint-config)의 규칙 가운데
 [`bun lint`](https://bun.com/docs/lint)가 네이티브로 실행하는 규칙을
-`bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지는 파일 세 개를 배포합니다.
+`bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지는 파일 다섯 개를 배포합니다.
 
-| 파일            | 테이블   | 용도                                               |
-| --------------- | -------- | -------------------------------------------------- |
-| `lint.toml`     | `[lint]` | `bun fmt` 없이 린트만 할 때                        |
-| `lint-fmt.toml` | `[lint]` | `bun fmt`로 포맷하는 프로젝트에서 `lint.toml` 대신 |
-| `fmt.toml`      | `[fmt]`  | `lint-fmt.toml`과 함께 쓰는 `bun fmt` 설정         |
+| 파일                | 테이블               | 용도                                                                           |
+| ------------------- | -------------------- | ------------------------------------------------------------------------------ |
+| `lint.toml`         | `[lint]`             | `bun fmt` 없이 린트만 할 때                                                    |
+| `lint-fmt.toml`     | `[lint]`             | `bun fmt`로 포맷하는 프로젝트에서 `lint.toml` 대신                             |
+| `lint-plugins.toml` | `[lint]`             | `lint-fmt.toml` 대신 써서 [ESLint 플러그인의 규칙](#플러그인-규칙)도 실행할 때 |
+| `strict.toml`       | `[[lint.overrides]]` | 위 파일 뒤에 덧붙여 [strict 규칙](#strict-규칙)을 켤 때                        |
+| `fmt.toml`          | `[fmt]`              | `lint-fmt.toml`이나 `lint-plugins.toml`과 함께 쓰는 `bun fmt` 설정             |
 
-`lint.toml`과 `lint-fmt.toml`은 ESLint 설정에서 생성하며, 그 안의 내용은 손으로
-작성하지 않습니다.
+`fmt.toml`을 뺀 나머지는 ESLint 설정에서 생성하며, 그 안의 내용은 손으로 작성하지
+않습니다.
 
 `bun lint`는 Bun 1.5.0 이상이 필요합니다. bunfig.toml에는 `extends`가
 없으므로 테이블을 프로젝트의 `bunfig.toml`에 복사해서 씁니다.
@@ -37,7 +39,8 @@
 
 - Bun이 네이티브로 실행하지 않는 플러그인(아래에서 매핑한 규칙 제외):
   stylistic(`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`,
-  `unused-imports`, `eslint-comments`, `command`, `e18e`
+  `unused-imports`, `eslint-comments`, `command`, `e18e`. `bun fmt`를 쓰는
+  프로젝트에서는 [`lint-plugins.toml`](#플러그인-규칙)이 이 규칙을 대부분 추가합니다
 - `bun lint`가 검사하지 않는 JSON, YAML, TOML, Markdown
 - 포매팅. `bun fmt`가 맡습니다. [`bun fmt`로 포맷하기](#bun-fmt로-포맷하기)를
   참고하세요.
@@ -319,9 +322,72 @@ export default pleaseai({
 })
 ```
 
+## 플러그인 규칙
+
+`lint-plugins.toml`은 `lint-fmt.toml`에 Bun이 내장하지 않은 규칙 119개를 더한
+파일입니다. `bun lint`는 이 규칙들을 실행하려고 원래의 ESLint 플러그인을 불러옵니다.
+ESLint 설정 파일은 필요 없습니다. 대신 린트가 느려지며, 측정한 시간은
+[빠른 린트 모드 가이드](https://code-style.pages.dev/ko/fast-lint-mode#속도)에 있습니다.
+
+```bash
+bunx @pleaseai/code-style init --fast --plugins
+```
+
+`init`은 `lint-fmt.toml` 대신 이 파일을 `bunfig.toml`에 쓰고, 플러그인에 필요한
+패키지를 설치합니다. 패키지와 버전 범위는 이 패키지의 `package.json`에 있는
+`pluginPackages`에 나와 있습니다. 다른 버전을 쓰는 프로젝트에도 이 패키지를 설치할 수
+있도록 `peerDependencies`에는 넣지 않았습니다. 파일을 직접 복사한다면 패키지도 직접
+설치하세요.
+
+### 규칙을 끄는 주석과 override의 이름
+
+Bun은 `jsdoc`과 `n`이라는 이름을 이미 쓰고 있고, `eslint-comments`는 패키지 이름으로
+부릅니다. ESLint에서 쓰던 이름을 주석에 적으면 `bun lint`가 무시합니다.
+
+| ESLint 설정         | `bun lint`                            |
+| ------------------- | ------------------------------------- |
+| `jsdoc/*`           | `jsdoc-js/*`                          |
+| `node/*`            | `n-js/*`                              |
+| `eslint-comments/*` | `@eslint-community/eslint-comments/*` |
+
+### 뺀 규칙
+
+규칙 10개를 뺐으며, 규칙별 이유는 `src/plugin-rules.ts`에 있습니다.
+
+- `sonarjs/no-commented-code`는 `bun lint`에서 아무것도 보고하지 않습니다. 실제로 잃는
+  검사는 이것뿐입니다.
+- `antfu/import-dedupe`, `e18e/prefer-includes`, `sonarjs/no-dead-store`,
+  `sonarjs/no-identical-conditions`가 찾는 문제는 내장 규칙이 이미 보고합니다.
+- `antfu/consistent-chaining`, `antfu/consistent-list-newline`,
+  `perfectionist/sort-imports`, `perfectionist/sort-named-imports`는 `bun fmt`와
+  충돌합니다.
+- `node/process-exit-as-throw`는 스스로 보고하는 것이 없습니다.
+
+테스트에서 모든 규칙을 `bun lint`와 ESLint로 각각 실행해 보고 내용과 자동 수정 결과를
+비교합니다. 다른 규칙은 하나입니다. 일부 TypeScript 파일에서 `bun lint`는 첫 문장 위에
+있는 `command/command` 주석을 실행하지 않습니다.
+
+몇몇 플러그인 규칙은 내장 규칙과 일부 겹쳐서 같은 문제가 두 번 나올 수 있습니다.
+`src/plugin-rules.ts`의 `PARTLY_DUPLICATE_PLUGIN_RULES`에 그 목록과 플러그인 규칙만
+찾는 문제가 나와 있습니다.
+
+## strict 규칙
+
+`strict.toml`에는 ESLint 설정의 `strict` 옵션에 있는 규칙 5개가 들어 있습니다. `null`
+예외가 없는 `eqeqeq`, `import/no-self-import`, `no-promise-executor-return`,
+`unicorn/prefer-set-has`, `@typescript-eslint/no-confusing-non-null-assertion`이며
+모두 Bun에 내장되어 있습니다.
+
+파일을 `bunfig.toml`의 맨 끝, 관리 블록이나 직접 복사한 테이블 뒤에 덧붙이세요.
+`init`은 이 부분을 그대로 둡니다.
+
+```bash
+cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
+```
+
 ## 다시 생성하기
 
-`lint.toml`과 `lint-fmt.toml`은 `@pleaseai/eslint-config`와, Bun이 네이티브로 실행하는 규칙을 커밋해
+린트 설정 파일 네 개는 `@pleaseai/eslint-config`와, Bun이 네이티브로 실행하는 규칙을 커밋해
 둔 스냅숏인 `builtin-rules.json` 두 가지에서 생성합니다. 생성한 파일이 둘 중 하나와
 맞지 않으면 테스트가 실패합니다.
 
@@ -329,7 +395,7 @@ export default pleaseai({
 # PATH의 Bun으로 스냅숏을 갱신합니다. 다른 Bun 빌드(1.5.0 이상)를 쓰려면
 # BUN_LINT_BIN을 지정합니다.
 bun run update-rules
-# lint.toml과 lint-fmt.toml을 다시 생성합니다.
+# 린트 설정 파일 네 개를 다시 생성합니다.
 bun run generate
 ```
 

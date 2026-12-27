@@ -4,16 +4,18 @@ English | [한국어](./README.ko.md)
 
 The rules of [`@pleaseai/eslint-config`](../eslint-config) that
 [`bun lint`](https://bun.com/docs/lint) runs natively, as the `[lint]` tables
-of a `bunfig.toml`. The package ships three files:
+of a `bunfig.toml`. The package ships five files:
 
-| File            | Tables   | Use it                                                           |
-| --------------- | -------- | ---------------------------------------------------------------- |
-| `lint.toml`     | `[lint]` | to lint without `bun fmt`                                        |
-| `lint-fmt.toml` | `[lint]` | instead of `lint.toml`, in a project that formats with `bun fmt` |
-| `fmt.toml`      | `[fmt]`  | together with `lint-fmt.toml`, as the settings of `bun fmt`      |
+| File                | Tables               | Use it                                                                             |
+| ------------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `lint.toml`         | `[lint]`             | to lint without `bun fmt`                                                          |
+| `lint-fmt.toml`     | `[lint]`             | instead of `lint.toml`, in a project that formats with `bun fmt`                   |
+| `lint-plugins.toml` | `[lint]`             | instead of `lint-fmt.toml`, to also run [rules of ESLint plugins](#plugin-rules)   |
+| `strict.toml`       | `[[lint.overrides]]` | after any of these, for the [strict rules](#strict-rules)                          |
+| `fmt.toml`          | `[fmt]`              | together with `lint-fmt.toml` or `lint-plugins.toml`, as the settings of `bun fmt` |
 
-`lint.toml` and `lint-fmt.toml` are generated from the ESLint config; nothing
-in them is written by hand.
+All but `fmt.toml` are generated from the ESLint config; nothing in them is
+written by hand.
 
 `bun lint` needs Bun 1.5.0 or later. bunfig.toml has no `extends`,
 so the tables are copied into your project's `bunfig.toml`.
@@ -37,7 +39,8 @@ What is left out:
 
 - plugins Bun does not run natively, apart from the rules mapped below:
   stylistic (`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`,
-  `unused-imports`, `eslint-comments`, `command`, and `e18e`;
+  `unused-imports`, `eslint-comments`, `command`, and `e18e`. In a project that
+  uses `bun fmt`, [`lint-plugins.toml`](#plugin-rules) adds most of these rules;
 - JSON, YAML, TOML, and Markdown, which `bun lint` does not lint;
 - formatting, which `bun fmt` does. See [Formatting with `bun fmt`](#formatting-with-bun-fmt).
 
@@ -330,9 +333,73 @@ export default pleaseai({
 })
 ```
 
+## Plugin rules
+
+`lint-plugins.toml` is `lint-fmt.toml` plus 119 rules that Bun does not have
+built in. `bun lint` loads the original ESLint plugins for them, without an ESLint
+config. The lint is slower with them; the
+[fast lint mode guide](https://code-style.pages.dev/en/fast-lint-mode#speed) has
+the times.
+
+```bash
+bunx @pleaseai/code-style init --fast --plugins
+```
+
+`init` writes the file into `bunfig.toml` in place of `lint-fmt.toml` and installs
+the packages that the plugins need. `pluginPackages` in this package's
+`package.json` lists them with their version ranges. They are not
+`peerDependencies`, so that this package also installs next to other versions of
+them. If you copy the file by hand, install them yourself.
+
+### Names in disable comments and overrides
+
+Bun already uses the names `jsdoc` and `n`, and it calls `eslint-comments` by the
+name of its package. `bun lint` ignores a disable comment with the ESLint name:
+
+| ESLint config       | `bun lint`                            |
+| ------------------- | ------------------------------------- |
+| `jsdoc/*`           | `jsdoc-js/*`                          |
+| `node/*`            | `n-js/*`                              |
+| `eslint-comments/*` | `@eslint-community/eslint-comments/*` |
+
+### What is left out
+
+`src/plugin-rules.ts` has the reason for each of these ten rules:
+
+- `sonarjs/no-commented-code` reports nothing under `bun lint`. This is the only
+  check that is lost.
+- `antfu/import-dedupe`, `e18e/prefer-includes`, `sonarjs/no-dead-store`, and
+  `sonarjs/no-identical-conditions` report what built-in rules already report.
+- `antfu/consistent-chaining`, `antfu/consistent-list-newline`,
+  `perfectionist/sort-imports`, and `perfectionist/sort-named-imports` contradict
+  `bun fmt`.
+- `node/process-exit-as-throw` reports nothing itself.
+
+The tests run every rule in both `bun lint` and ESLint and compare the reports and
+fixes. One rule differs: in some TypeScript files, `bun lint` does not run a
+`command/command` comment above the first statement.
+
+A few plugin rules overlap with a built-in rule, so one problem can be reported
+twice. `PARTLY_DUPLICATE_PLUGIN_RULES` in `src/plugin-rules.ts` lists them, with
+what only the plugin rule finds.
+
+## Strict rules
+
+`strict.toml` has the five rules of the ESLint config's `strict` option:
+`eqeqeq` without the exception for `null`, `import/no-self-import`,
+`no-promise-executor-return`, `unicorn/prefer-set-has`, and
+`@typescript-eslint/no-confusing-non-null-assertion`. Bun has them built in.
+
+Copy the file to the end of `bunfig.toml`, after the managed block or the tables
+you copied. `init` keeps it:
+
+```bash
+cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
+```
+
 ## Regenerating
 
-`lint.toml` and `lint-fmt.toml` are generated from two inputs: `@pleaseai/eslint-config` and
+The generated files have two inputs: `@pleaseai/eslint-config` and
 `builtin-rules.json`, a committed snapshot of the rules Bun runs natively. A
 test fails when one of the files is out of date with either of them.
 
@@ -340,7 +407,7 @@ test fails when one of the files is out of date with either of them.
 # Refresh the snapshot with the Bun on PATH. Set BUN_LINT_BIN to use another
 # Bun build (1.5.0 or later).
 bun run update-rules
-# Regenerate lint.toml and lint-fmt.toml.
+# Regenerate the four lint files.
 bun run generate
 ```
 

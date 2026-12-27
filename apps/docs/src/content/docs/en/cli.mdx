@@ -47,9 +47,12 @@ Interactive setup — the default when no subcommand is given.
 pleaseai-code-style init
 pleaseai-code-style init --yes   # non-interactive, accept defaults
 pleaseai-code-style init --fast  # set up the fast lint mode instead of ESLint
+pleaseai-code-style init --fast --plugins  # also run the rules of ESLint plugins
 ```
 
 In a project with a `package.json`, the first question is which setup you want: ESLint (preselected) or the [fast lint mode](/en/fast-lint-mode), which uses `bun lint`, ast-grep, and `bun fmt` instead of ESLint and Prettier. `--fast` skips the question. In a project that already uses the fast mode, `init` keeps it, also with `--yes`.
+
+After you choose the fast mode, `init` asks whether to turn on its [plugin rules](/en/fast-lint-mode#turn-on-the-plugin-rules). `--plugins` turns them on without asking, and `--fast` without `--plugins` leaves them as they are.
 
 ### `update`
 
@@ -61,7 +64,7 @@ pleaseai-code-style update
 
 ### `doctor`
 
-Report the current project configuration status — which packages are installed, which config files exist, and whether the antislop plugins are present. In a [fast lint mode](/en/fast-lint-mode) project, it reports the Bun version, the scripts, and conflicting configs instead of the ESLint and Prettier items.
+Report the current project configuration status — which packages are installed, which config files exist, and whether the antislop plugins are present. In a [fast lint mode](/en/fast-lint-mode) project, it reports the Bun version, the plugin rules and their missing packages, the scripts, and conflicting configs instead of the ESLint and Prettier items.
 
 ```bash
 pleaseai-code-style doctor
@@ -164,6 +167,7 @@ project:
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config; a fast lint mode project keeps its mode) and overwrite existing files without prompting |
 | `--fast`            | `init` only: set up the [fast lint mode](/en/fast-lint-mode) without asking                                                                            |
+| `--plugins`         | `init` only: in the [fast lint mode](/en/fast-lint-mode), also run the [plugin rules](/en/fast-lint-mode#turn-on-the-plugin-rules)                     |
 | `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below)          |
 | `--locale <ko\|en>` | Force the CLI locale (defaults to `$LC_ALL` / `$LANG`)                                                                                                 |
 | `--help`, `-h`      | Print help                                                                                                                                             |
