@@ -118,13 +118,13 @@ In the managed block, a second comment line under the mode comment marks the plu
 
 ### Automated Tests
 
-- [ ] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
-- [ ] `bun run generate` leaves no diff
+- [x] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
+- [x] `bun run generate` leaves no diff
 
 ### Manual Checks
 
-- [ ] The documented steps work in an empty project outside this repository
-- [ ] The fast mode without the plugin rules takes the same time as before
+- [x] The documented steps work in an empty project outside this repository
+- [x] The fast mode without the plugin rules takes the same time as before
 
 ## Review Focus
 
