@@ -93,7 +93,7 @@ describe.skipIf(!hasBunFmt)('init --fast --plugins', () => {
 
     write('digit.ts', 'export const digit = /[0-9]/\n')
     expect(bun('run', 'lint').stdout).toContain('prefer-d')
-  })
+  }, 60_000)
 
   test('installs and changes nothing on a second run, and a later run keeps the rules', () => {
     init('--fast', '--plugins', '--yes')

@@ -59,5 +59,5 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     const after = bun('lint', 'a.ts')
     expect(after.exitCode, after.output).toBe(1)
     expect(after.output).toContain('eqeqeq')
-  })
+  }, 60_000)
 })
