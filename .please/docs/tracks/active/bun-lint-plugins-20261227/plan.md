@@ -172,6 +172,9 @@ In the managed block, a second comment line under the mode comment marks the plu
 - Decision: Measure on GitHub Actions with a temporary branch, as in #127 step 3, and not on the development machine
   Rationale: the machine had a load average of about 25 at the time; the runners also make the numbers comparable with the ones already in the research document
   Date/Author: 2026-12-27 / orchestrator
+- Decision: `sonarjs/no-dead-store` and `antfu/import-dedupe` run as plugin rules after all, and `e18e/prefer-includes` is on, which makes 122 of the 129 and leaves 7 out. This replaces the 119 above.
+  Rationale: the built-in rules are not duplicates: `no-useless-assignment` reports default initializers that ESLint accepts and misses stores in `try` blocks, and `no-redeclare` misses duplicate names in a `declare module` block. `no-useless-assignment` is `off` where `sonarjs/no-dead-store` runs.
+  Date/Author: 2026-12-27 / review
 
 ## Surprises & Discoveries
 
