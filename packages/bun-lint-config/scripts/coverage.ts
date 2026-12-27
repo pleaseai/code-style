@@ -6,6 +6,7 @@ import { parse } from 'smol-toml'
 import { pleaseai } from '../../eslint-config/src/index'
 import builtin from '../builtin-rules.json'
 import { compareIds } from '../src/generate'
+import { PLUGINS } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
 import { CODE_PATHS } from '../src/sources'
 
@@ -18,7 +19,7 @@ import { CODE_PATHS } from '../src/sources'
 const DATA_PATHS = ['package.json', 'tsconfig.json', 'a.json', 'a.jsonc', 'a.json5', '.vscode/settings.json', 'a.yml', '.github/workflows/ci.yml', 'pnpm-workspace.yaml', 'a.toml', 'README.md']
 
 interface LintToml {
-  lint: { rules: Linter.RulesRecord, overrides: { rules: Linter.RulesRecord }[] }
+  lint: { rules?: Linter.RulesRecord, overrides: { rules: Linter.RulesRecord }[] }
 }
 
 function isOn(entry: Linter.RuleEntry | undefined): boolean {
@@ -27,17 +28,19 @@ function isOn(entry: Linter.RuleEntry | undefined): boolean {
 }
 
 const nativeIds = new Set(builtin.rules.flatMap(rule => [rule.id, ...rule.aliases]))
-const toml: object = parse(readFileSync(new URL('../lint.toml', import.meta.url), 'utf8'))
-const { lint } = toml as LintToml
 const ruleMap: Partial<Record<string, string>> = RULE_MAP
-const configured = new Set<string>()
-for (const rules of [lint.rules, ...lint.overrides.map(override => override.rules)]) {
-  for (const [id, entry] of Object.entries(rules)) {
-    if (isOn(entry)) {
-      configured.add(id)
-    }
-  }
+
+function rulesIn(file: string): Set<string> {
+  const toml: object = parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'))
+  const { lint } = toml as LintToml
+  return new Set([lint.rules ?? {}, ...lint.overrides.map(override => override.rules)]
+    .flatMap(rules => Object.entries(rules))
+    .flatMap(([id, entry]) => isOn(entry) ? [id] : []))
 }
+
+const configured = rulesIn('lint.toml')
+const strict = rulesIn('strict.toml')
+const withPlugins = rulesIn('lint-plugins.toml')
 const astGrep = new Set(
   readdirSync(new URL('../../ast-grep-config/quality/typescript', import.meta.url))
     .flatMap(name => name.startsWith('ts-quality-') && name.endsWith('.yml') ? [`quality/${name.slice('ts-quality-'.length, -'.yml'.length)}`] : []),
@@ -57,7 +60,17 @@ function classify(id: string): string {
   if (id.startsWith('style/')) {
     return 'layout (bun fmt)'
   }
-  return nativeIds.has(id) ? 'native in Bun, not in lint.toml' : 'no replacement'
+  if (strict.has(id)) {
+    return 'bun lint, opt-in strict.toml'
+  }
+  if (nativeIds.has(id)) {
+    return 'native in Bun, not in any settings file'
+  }
+  const slash = id.indexOf('/')
+  const plugin = PLUGINS.find(({ eslintPrefix }) => eslintPrefix === id.slice(0, slash))
+  return plugin !== undefined && withPlugins.has(`${plugin.prefix}${id.slice(slash)}`)
+    ? 'bun lint, opt-in plugin rule'
+    : 'no replacement'
 }
 
 function groupBy(ids: Iterable<string>, keyOf: (id: string) => string): Map<string, string[]> {

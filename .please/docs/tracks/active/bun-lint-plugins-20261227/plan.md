@@ -64,10 +64,10 @@ In the managed block, a second comment line under the mode comment marks the plu
 - [x] T003 Provide the strict settings (file: packages/bun-lint-config/src/generate.ts) [FR-10, AC-012, AC-013]
       Validation: `strict.toml` has the five rules of the `strict` option; pasted after either managed block, it reports `== null` as `eqeqeq`, `init --fast` keeps it, and `bun fmt --check` passes.
       Method: `bun run test` in `packages/bun-lint-config` and `packages/cli`
-- [ ] T004 Turn the plugin rules on and off in `init` (depends on T001, file: packages/cli/src/commands.ts) [FR-1, FR-2, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-008, AC-009, AC-010, AC-014, AC-015]
+- [x] T004 Turn the plugin rules on and off in `init` (depends on T001, file: packages/cli/src/commands.ts) [FR-1, FR-2, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-008, AC-009, AC-010, AC-014, AC-015]
       Validation: in an empty TypeScript project, `init --fast --plugins --yes` leads to passing lint and format check commands without an ESLint config, and a second run changes nothing; a later run without the option keeps the choice; declining in the interactive `init` restores the default settings and names the leftover packages; an install that fails or an installed `@pleaseai/bun-lint-config` without the new file stops before `bunfig.toml` changes; the option outside the fast mode changes nothing; all other runs give the same result as before.
       Method: `bun run test` in `packages/cli` on Bun 1.5.0, plus the built CLI with packed workspace packages in empty projects with Bun, pnpm, and Yarn (`nodeLinker: node-modules`)
-- [ ] T005 Report the plugin rules in `doctor` and `AGENTS.md` (depends on T004, file: packages/cli/src/commands.ts) [FR-8, FR-9, NFR-1, NFR-2, AC-011]
+- [x] T005 Report the plugin rules in `doctor` and `AGENTS.md` (depends on T004, file: packages/cli/src/commands.ts) [FR-8, FR-9, NFR-1, NFR-2, AC-011]
       Validation: `doctor` says whether the plugin rules are on, names each missing package, and counts one that is installed in the workspace root as present; the `AGENTS.md` block names the plugin rules only when they are on and is the same after `update`.
       Method: `bun run test` in `packages/cli`
 - [ ] T006 Measure and document both opt-ins (depends on T002, T003, T004, T005, file: docs/research/eslint-replacement.md) [FR-11, FR-12]
@@ -141,6 +141,10 @@ In the managed block, a second comment line under the mode comment marks the plu
       Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> 183 pass, 0 fail (13.1s); 119 rules report the same lines, columns, messages, and fixes as ESLint on the cases, and `command/command` differs on two listed ones; on 1,961 files from `node_modules` with the 124 rules of T001, 5,008 ESLint findings and one extra under `bun lint`, from a disable comment with the ESLint rule name; `bun fmt` and `bun lint --fix` on a copy of 116 repository files -> round 1 changes 104 and 6 files, round 2 changes 5 and 0, round 3 changes 0 and 0 (`lint-fmt.toml`: 104 and 1, 1 and 0, 0 and 0)
 - [x] (2026-12-27 KST) T003 Provide the strict settings
       Evidence: `bun run test` on Bun 1.5.0 -> `packages/bun-lint-config` 59 pass, 0 fail; `packages/cli` 393 pass, 0 fail
+- [x] (2026-12-27 KST) T004 Turn the plugin rules on and off in `init`
+      Evidence: `bun run test` in `packages/cli` on Bun 1.5.0 -> 406 pass, 0 fail; the built CLI with packed workspace packages served as `@pleaseai` version 99.0.0 by a local registry, in empty projects with Bun 1.5.0, pnpm 10.34.9, Yarn 4.19.0 (`nodeLinker: node-modules`), and npm 11.19.0: `init --fast --plugins --yes` exits 0, the second and third runs change no file (lockfiles included), `lint` and `format:check` pass without an ESLint config, and `/[0-9]/` is reported as `regexp/prefer-d`; an npm project with TypeScript 5.9.3 and ESLint 9 keeps TypeScript, gets ESLint 10, and passes `lint`
+- [x] (2026-12-27 KST) T005 Report the plugin rules in `doctor` and `AGENTS.md`
+      Evidence: `bun run test` in `packages/cli` on Bun 1.5.0 -> 409 pass, 0 fail; the new tests cover on, off, a missing package, a package in the workspace root, a config package without the list, and the block after `update`
 
 ## Decision Log
 
@@ -160,6 +164,9 @@ In the managed block, a second comment line under the mode comment marks the plu
 - Decision: the stability test runs `bun fmt`, `bun lint --fix`, and `bun fmt`, and then requires that `bun lint --fix` and `bun fmt` change nothing.
   Rationale: a fix can write code that is not formatted, so the second `bun fmt` lays it out. This also happens with built-in rules only. No plugin rule fixes anything in the second round.
   Date/Author: 2026-12-27 / please-implement-executor
+- Decision: `doctor`, `update`, and the tool detection are unchanged for the `eslint` package that the plugin rules install.
+  Rationale: in the fast mode they skip the ESLint tools and the antislop offer, and `fastModeConflicts` reads config files, not packages.
+  Date/Author: 2026-12-27 / please-implement-executor
 
 ## Surprises & Discoveries
 
@@ -175,3 +182,9 @@ In the managed block, a second comment line under the mode comment marks the plu
   Evidence: the test `a disable comment needs the name bun lint gives the plugin`
 - Observation: `antfu/top-level-function` reports a one-line arrow function only after `bun fmt` has split it, so running `bun lint --fix` before `bun fmt` needs a second round.
   Evidence: `packages/ast-grep-config/test/quality-large-input.test.ts` changed once more in that order
+- Observation: a `typescript` that the project already has is kept even outside `>=4.8.4 <6.1.0`, as decided. With TypeScript 6.1 or 7 the plugins that read TypeScript are outside their peer range. T006 should name the range.
+  Evidence: `installPluginPackages` never replaces a resolved `typescript`; not run with TypeScript 7
+- Observation: `installPackages` runs the package manager without a shell, so on Windows the `.cmd` shims of pnpm, Yarn, and npm do not start. This affects every `init` install, not only the plugin rules.
+  Evidence: `spawnSync(cmd, args)` in `packages/cli/src/commands.ts`; not run on Windows
+- Observation: a run of `init` without `--yes` outside a terminal stops at the first question with an unsettled top-level await warning, as before this track.
+  Evidence: `init --plugins` with piped stdin in the first version of `fast-mode-plugins.test.ts`
