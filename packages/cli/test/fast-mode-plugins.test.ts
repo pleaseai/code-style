@@ -312,10 +312,10 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
   }
 
   /** Installs a TypeScript that the project lists itself. */
-  function useTypeScript(version: string): void {
+  function useTypeScript(version: string, field = 'devDependencies'): void {
     installTypeScript(version)
-    const pkg = JSON.parse(read('package.json')) as PackageJson
-    write('package.json', JSON.stringify({ ...pkg, devDependencies: { ...pkg.devDependencies, typescript: version } }))
+    const pkg = JSON.parse(read('package.json')) as Record<string, Record<string, string>>
+    write('package.json', JSON.stringify({ ...pkg, [field]: { ...pkg[field], typescript: version } }))
   }
 
   test('with npm and a TypeScript outside the range, before installing the plugin packages', () => {
@@ -345,6 +345,18 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
     expect(res.status).toBe(0)
     expect(res.stdout).toContain('7.1.2')
     expect(installs()).toContain('eslint-plugin-regexp@')
+    expect(installs()).not.toContain('typescript@')
+  })
+
+  test.each(['peerDependencies', 'optionalDependencies'])('or warns, also about a TypeScript in %s', (field) => {
+    useTypeScript('7.1.2', field)
+    expect(run(['init', '--fast', '--plugins', '--yes']).stdout).toContain('but this project has 7.1.2')
+    expect(installs()).not.toContain('typescript@')
+
+    rmSync(join(root, 'install.txt'))
+    useNpm()
+    rmSync(join(dir, 'node_modules/eslint-plugin-regexp'))
+    expect(run(['init', '--fast', '--plugins', '--yes']).stderr).toContain('but this project has 7.1.2')
     expect(installs()).not.toContain('typescript@')
   })
 

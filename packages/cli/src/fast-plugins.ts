@@ -1,5 +1,5 @@
 /** The opt-in plugin rules of the fast mode: the packages that `lint-plugins.toml` needs. */
-import type { PackageManager } from './fs-utils.js'
+import type { PackageJson, PackageManager } from './fs-utils.js'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -57,13 +57,19 @@ function resolvedVersion(cwd: string, name: string): string | null {
   return null
 }
 
+/** Like `isPackageInstalled`, but also counts peer and optional dependencies. */
+function isListedAnywhere(pkg: PackageJson, name: string): boolean {
+  return isPackageInstalled(pkg, name) || [pkg.peerDependencies, pkg.optionalDependencies]
+    .some(field => isJsonObject(field) && Object.hasOwn(field, name))
+}
+
 /** Whether the project or its workspace root lists `name`. pnpm lets `bun lint` reach no other package. */
-function isDirectDependency(cwd: string, name: string): boolean {
+function isDirectDependency(cwd: string, name: string, isListed = isPackageInstalled): boolean {
   const dirs = selfAndAncestors(cwd)
   const root = dirs.find(dir => existsSync(join(dir, 'pnpm-workspace.yaml')) || readPackageJsonOrNull(dir)?.workspaces !== undefined)
   return [dirs[0], root].some((dir) => {
     const pkg = dir === undefined ? null : readPackageJsonOrNull(dir)
-    return pkg !== null && isPackageInstalled(pkg, name)
+    return pkg !== null && isListed(pkg, name)
   })
 }
 
@@ -78,7 +84,7 @@ export function installPluginPackages(cwd: string, pm: PackageManager, install: 
   }
   // A TypeScript that the project lists is its own choice: any version stays. One that only another package brings
   // stays when it is in the range, and otherwise the package manager puts the right one next to it.
-  const ownTypeScript = isDirectDependency(cwd, 'typescript')
+  const ownTypeScript = isDirectDependency(cwd, 'typescript', isListedAnywhere)
   const isKept = (name: string, range: string, version: string): boolean => name === 'typescript'
     ? ownTypeScript || satisfiesBounds(version, range)
     : satisfiesCaret(version, range) && isDirectDependency(cwd, name)
