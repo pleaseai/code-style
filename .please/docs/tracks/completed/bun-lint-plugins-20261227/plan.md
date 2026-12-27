@@ -147,6 +147,7 @@ In the managed block, a second comment line under the mode comment marks the plu
       Evidence: `bun run test` in `packages/cli` on Bun 1.5.0 -> 409 pass, 0 fail; the new tests cover on, off, a missing package, a package in the workspace root, a config package without the list, and the block after `update`
 - [x] (2026-12-27 KST) T006 Measure and document both opt-ins
       Evidence: `bun run coverage` -> 119 opt-in plugin rules, 10 without a replacement, 4 in `strict.toml`; GitHub Actions run 52069240143 (3 runners per repository) -> `bun lint` 0.018-0.022 s without and 1.27-1.58 s with the plugin rules on this repository, ESLint 5.91-7.90 s on the same files; `bun run typecheck` 0 errors, `bun run lint:docs` 26 files clean, `bun run build` 27 pages; the documented steps in a new project outside the repository report `regexp/prefer-d`, `eqeqeq` from `strict.toml`, and `jsdoc-js/require-param-name` despite a comment with the ESLint name
+- [x] (2026-12-28 KST) Review-stage commits (SHA: `2e88381`, `97c1ed5`, `c4d8453`, `eb8fe10`, `846b0fb`, `06be118`, `f9acfd9`, `b23e3e0`, `22d477f`)
 
 ## Decision Log
 
@@ -196,3 +197,26 @@ In the managed block, a second comment line under the mode comment marks the plu
   Evidence: `spawnSync(cmd, args)` in `packages/cli/src/commands.ts`; not run on Windows
 - Observation: a run of `init` without `--yes` outside a terminal stops at the first question with an unsettled top-level await warning, as before this track.
   Evidence: `init --plugins` with piped stdin in the first version of `fast-mode-plugins.test.ts`
+
+## Outcomes & Retrospective
+
+### What Was Shipped
+
+- `please-style init --fast --plugins` runs 122 of the 129 rules that the fast mode dropped, from the original ESLint plugins in `bun lint` and without an ESLint config. The interactive `init` asks about them, later runs keep the choice, and `doctor` names missing packages.
+- `strict.toml` has the five rules of the `strict` option for projects that copy it into `bunfig.toml`.
+- The docs site, the READMEs, and the research document describe both opt-ins, with times measured on GitHub Actions runners. The settings and times of the default fast mode did not change.
+
+### What Went Well
+
+- Comparing each plugin rule with ESLint on its own cases found rules that load but report nothing, and prefixes that differ from the ESLint config.
+- Installing the packed package in real projects showed early that npm rejects optional peers in projects with other versions. No unit test would have found that.
+
+### What Could Improve
+
+- "A built-in rule reports the same" was the reason for leaving out three rules that turned out to be needed: `e18e/prefer-includes`, `sonarjs/no-dead-store`, and `antfu/import-dedupe`. Such a claim needs its own comparison cases, like the rules that are included.
+- Which TypeScript counts as the project's own was fixed in two review rounds (`f9acfd9`, `b23e3e0`), and the second fix covered a case that had been set aside as rare in the first. A table of the `package.json` fields and package managers in the plan would have settled it at once.
+
+### Tech Debt Created
+
+- TD-013 to TD-017 in the [tech debt tracker](../../tech-debt-tracker.md)
+- Not tracked, because it is the same under ESLint: the autofix of `slop/prefer-jsdoc` rewrites `/// keep-sorted` comments, which `command/command` then no longer finds

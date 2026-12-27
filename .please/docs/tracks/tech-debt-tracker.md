@@ -17,6 +17,11 @@
 | TD-010 | fast-lint-init-20261226        | The Windows code paths of the fast lint mode, such as running `bun.cmd` through a shell, have never run on Windows                                                                            | Low      | 2026-12-27 |
 | TD-011 | fast-lint-init-20261226        | The search for conflicting configs differs from Bun's for symlinked directories outside the project, global git excludes, and the letter case of ignore patterns                              | Low      | 2026-12-27 |
 | TD-012 | fast-lint-init-20261226        | When a package and its workspace root have different versions of `@pleaseai/bun-lint-config`, `init --fast` in the package can write the settings of the root's version                       | Low      | 2026-12-27 |
+| TD-013 | bun-lint-plugins-20261227      | `init` moves a package it installs from `dependencies` to `devDependencies`, because every install uses the dev flag; older than this track                                                   | Low      | 2026-12-28 |
+| TD-014 | bun-lint-plugins-20261227      | The CLI reads only caret ranges and `>=x <y` in `pluginPackages`; another range form in a later `@pleaseai/bun-lint-config` would be misread by older CLIs                                    | Low      | 2026-12-28 |
+| TD-015 | bun-lint-plugins-20261227      | A TypeScript that is only an optional peer counts as the project's own, so `init --fast --plugins` stops in an npm project where another package brings a version outside the range           | Low      | 2026-12-28 |
+| TD-016 | bun-lint-plugins-20261227      | `installPackages` starts the package manager without a shell, so the `.cmd` shims of npm, pnpm, and Yarn probably do not start on Windows; affects every `init`, and is older than this track | Low      | 2026-12-28 |
+| TD-017 | bun-lint-plugins-20261227      | The README does not say that `bun lint` reports TypeScript imports used only in JSDoc comments as unused, which ESLint accepts; older than this track                                         | Low      | 2026-12-28 |
 
 ## Resolved
 
