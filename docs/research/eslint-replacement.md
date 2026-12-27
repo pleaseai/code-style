@@ -5,7 +5,7 @@ Tracks whether a project can drop ESLint and lint and format with `bun lint`, `a
 [`bun-lint-compatibility.md`](./bun-lint-compatibility.md) answers a different question: how the ESLint config behaves when `bun lint` runs it. Here, no ESLint config is loaded at all.
 
 - **Status:** not a full replacement. It works as a fast mode for JS/TS projects that accept the losses below.
-- **Last measured:** 2026-12-26, Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 10.0.0, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
+- **Last measured:** rule coverage on 2026-12-27, the rest on 2026-12-26, with Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 10.0.0, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
 - **Exit condition:** every row under [Open gaps](#open-gaps) is either covered or accepted as a loss. Then decide whether `@pleaseai/eslint-config` stays the default.
 
 ## Current results
@@ -167,8 +167,9 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
 
 ## Log
 
-| Date       | Bun               | Uncovered JS/TS rules | Notes                                                                                                     |
-| ---------- | ----------------- | --------------------- | --------------------------------------------------------------------------------------------------------- |
-| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | First measurement, after the ast-grep ports of `quality/*` landed in #128                                 |
-| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | #127 step 2: added `fmt.toml` and `lint-fmt.toml`, and checked the #59 findings again                     |
-| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | #127 step 3: added `please-style init --fast`, and measured the speed again on this repository and VueUse |
+| Date       | Bun               | Uncovered JS/TS rules | Notes                                                                                                                                                          |
+| ---------- | ----------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | First measurement, after the ast-grep ports of `quality/*` landed in #128                                                                                      |
+| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | #127 step 2: added `fmt.toml` and `lint-fmt.toml`, and checked the #59 findings again                                                                          |
+| 2026-12-26 | `1.5.0+9749a871a` | 129 of 359            | #127 step 3: added `please-style init --fast`, and measured the speed again on this repository and VueUse                                                      |
+| 2026-12-27 | `1.5.0+9749a871a` | 129 of 359            | Counted again, no change. The canary `1.5.1-canary.1+f4d77acea` lists the same rules, and its `bun fmt` output on this repository with `fmt.toml` is identical |
