@@ -61,7 +61,7 @@
     },
     "packages/bun-lint-config": {
       "name": "@pleaseai/bun-lint-config",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "devDependencies": {
         "@pleaseai/eslint-config": "workspace:*",
         "@types/bun": "^1.4.3",
@@ -72,7 +72,7 @@
     },
     "packages/cli": {
       "name": "@pleaseai/code-style",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "bin": {
         "pleaseai-code-style": "./dist/index.mjs",
         "please-style": "./dist/index.mjs",
