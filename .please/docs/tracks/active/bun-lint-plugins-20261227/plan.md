@@ -27,7 +27,7 @@ The fast mode has no way to turn the 129 rules on, and `lint-fmt.toml` can hold 
 - Plugins resolve from the directory of `bunfig.toml` upward, so a workspace package finds hoisted ones.
 - `eslint-plugin-jsdoc` and `eslint-plugin-unused-imports` do not load without the `eslint` package. The other nine do.
 - The plugin named `jsdoc` clashes with a built-in one. `{ name = "jsdoc-js", specifier = "eslint-plugin-jsdoc" }` works.
-- The rule prefix is the plugin's own name, not always the one in the ESLint config: `e18e` becomes `@e18e`, `eslint-comments` becomes `@eslint-community/eslint-comments`, and `node` becomes `n`.
+- The rule prefix is the plugin's own name, not always the one in the ESLint config: `eslint-comments` becomes `@eslint-community/eslint-comments`. `n` is also taken by a built-in plugin, so `node` becomes `n-js`.
 - `generateLintToml` writes 127 of the 129 rules with their options and file scopes when it is told that they exist. It stops at `files` entries that are lists (all globs must match). They come from the `antislop` configs for data files and cannot match a file that `bun lint` reads.
 - In the first comparison `bun lint` reported nothing that ESLint did not, but only 34 of the 129 rules reported anything at all.
 
@@ -44,7 +44,7 @@ Considered and not built:
 
 `@pleaseai/bun-lint-config` gets `lint-plugins.toml`, a complete file like `lint-fmt.toml` and not an addition to it, because a TOML table can be defined only once and `plugins` must be in it. The same generator writes it, so options and file scopes follow `@pleaseai/eslint-config`. A list in the source names each rule that stays out, with the reason, as `FORMATTER_RULES` already does for layout rules. A rule that is new in the ESLint config and in neither place fails the tests.
 
-The plugins and `eslint` become optional `peerDependencies` of `@pleaseai/bun-lint-config`, with the ranges the rules were tested with. The CLI installs the ranges it reads from the installed package, so a CLI release and a settings release cannot disagree, and a new major version of a plugin cannot remove a rule that the settings name. A list of names in the CLI was rejected for that reason.
+The plugins and what they need, including `eslint`, are listed in a `pluginPackages` field in the `package.json` of `@pleaseai/bun-lint-config`, with the ranges the rules were tested with. They are not `peerDependencies`: npm also checks optional peers against the versions a project already has, so a project with TypeScript 5 or ESLint 9 could no longer install the package, with or without the plugin rules (NFR-1). The CLI installs the ranges it reads from the installed package, so a CLI release and a settings release cannot disagree, and a new major version of a plugin cannot remove a rule that the settings name. A list of names in the CLI was rejected for that reason.
 
 In the managed block, a second comment line under the mode comment marks the plugin rules. `init`, `update`, and `doctor` read the choice from it, so a project has no other settings file.
 
@@ -54,14 +54,14 @@ In the managed block, a second comment line under the mode comment marks the plu
 
 ## Tasks
 
-- [ ] T001 Generate the plugin settings (file: packages/bun-lint-config/src/generate.ts) [FR-3, FR-6, NFR-1, AC-004, AC-007]
-      Validation: `bun run generate` writes a `lint-plugins.toml` that Bun 1.5.0 loads and that has every rule of the 129 except the listed ones, with the options and file scopes of the ESLint config; `lint.toml` and `lint-fmt.toml` do not change; the tests fail when the file is stale, when a rule is in neither place, and when a plugin or a peer it needs is missing from `peerDependencies`.
+- [x] T001 Generate the plugin settings (file: packages/bun-lint-config/src/generate.ts) [FR-3, FR-6, NFR-1, AC-004, AC-007]
+      Validation: `bun run generate` writes a `lint-plugins.toml` that Bun 1.5.0 loads and that has every rule of the 129 except the listed ones, with the options and file scopes of the ESLint config; `lint.toml` and `lint-fmt.toml` do not change; the tests fail when the file is stale, when a rule is in neither place, and when a plugin or a peer it needs is missing from `pluginPackages`.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and `git diff` of the two existing files
 - [ ] T002 Compare every plugin rule with ESLint (depends on T001, file: packages/bun-lint-config/test/plugins.test.ts) [FR-4, FR-5, FR-6, NFR-3, AC-005, AC-006]
       Validation: every rule in the settings has a case that ESLint reports, and `bun lint` reports the same rule on the same lines; each difference leads to a listed exclusion or a documented difference; after `bun fmt` and `bun lint --fix`, a second round on the cases and on this repository's source files changes nothing because of a plugin rule; no case is copied from `eslint-plugin-sonarjs`.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and the two commands on a copy of this repository
       STOP: more than ten of the 127 rules differ from ESLint. The benefit the user chose this approach for is then in doubt.
-- [ ] T003 Provide the strict settings (file: packages/bun-lint-config/src/generate.ts) [FR-10, AC-012, AC-013]
+- [x] T003 Provide the strict settings (file: packages/bun-lint-config/src/generate.ts) [FR-10, AC-012, AC-013]
       Validation: `strict.toml` has the five rules of the `strict` option; pasted after either managed block, it reports `== null` as `eqeqeq`, `init --fast` keeps it, and `bun fmt --check` passes.
       Method: `bun run test` in `packages/bun-lint-config` and `packages/cli`
 - [ ] T004 Turn the plugin rules on and off in `init` (depends on T001, file: packages/cli/src/commands.ts) [FR-1, FR-2, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-008, AC-009, AC-010, AC-014, AC-015]
@@ -135,9 +135,27 @@ In the managed block, a second comment line under the mode comment marks the plu
 
 ## Progress
 
+- [x] (2026-12-27 KST) T001 Generate the plugin settings
+      Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> 54 pass, 0 fail; `git diff` of `lint.toml` and `lint-fmt.toml` is empty; 124 of the 129 rules are in `lint-plugins.toml`; a clean project with only the listed packages loads it and reports `regexp/prefer-d`; `npm install --package-lock-only --ignore-scripts` of the packed package exits 0 with TypeScript ^5.9 and with ESLint ^9
+- [x] (2026-12-27 KST) T003 Provide the strict settings
+      Evidence: `bun run test` on Bun 1.5.0 -> `packages/bun-lint-config` 59 pass, 0 fail; `packages/cli` 393 pass, 0 fail
+
 ## Decision Log
 
 - 2026-12-27: The user chose loading the plugins over porting rules to ast-grep, `--plugins` plus a question, installing `eslint`, and a separate strict file.
 - 2026-12-27: `init --plugins` works without `--fast` in a project that already uses the fast mode, and `init --fast` asks no question about plugins. Chosen while applying the spec review.
+- Decision: a `files` entry that is a list is written as the globs matching all of its parts, dropped when no file can match, and throws for globs other than `**/*<suffix>`.
+  Rationale: one antislop entry (`**/*.?([cm])ts` with `**/*.svelte?(.{js,ts})`) matches `*.svelte.ts`, so dropping it was not provably safe and throwing would block generation.
+  Date/Author: 2026-12-27 / please-implement-executor
+- Decision: `ts-declaration-location` is not in the package list.
+  Rationale: `eslint-plugin-n` marks it optional, and only `n/no-sync`, which is off, requires it.
+  Date/Author: 2026-12-27 / please-implement-executor
+
+- 2026-12-27: The package ranges move from optional `peerDependencies` to a `pluginPackages` field. `npm install` of the packed T001 result failed with `ERESOLVE` in a project with TypeScript 5.9 and in one with ESLint 9, neither of which used the plugin rules.
 
 ## Surprises & Discoveries
+
+- Observation: the rule prefix of `e18e` is `e18e`, not `@e18e`, and `n` is taken by a built-in plugin like `jsdoc`, so `eslint-plugin-n` is loaded as `n-js`. Docs (T006) need these names.
+  Evidence: Bun 1.5.0 `Unknown rule "@e18e/prefer-includes"` and `Unknown rule "n/no-deprecated-api" ... load it under another name`
+- Observation: npm checks optional peers against the versions a project has, so the package ranges are in `pluginPackages`, which no package manager resolves. T004 installs them by name.
+  Evidence: `npm install` failed with `ERESOLVE` with the optional peers, and exits 0 with `pluginPackages` in projects with TypeScript ^5.9 and ESLint ^9
