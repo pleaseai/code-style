@@ -324,7 +324,7 @@ export default pleaseai({
 
 ## 플러그인 규칙
 
-`lint-plugins.toml`은 `lint-fmt.toml`에 Bun이 내장하지 않은 규칙 119개를 더한
+`lint-plugins.toml`은 `lint-fmt.toml`에 Bun이 내장하지 않은 규칙 120개를 더한
 파일입니다. `bun lint`는 이 규칙들을 실행하려고 원래의 ESLint 플러그인을 불러옵니다.
 ESLint 설정 파일은 필요 없습니다. 대신 린트가 느려지며, 측정한 시간은
 [빠른 린트 모드 가이드](https://code-style.pages.dev/ko/fast-lint-mode#속도)에 있습니다.
@@ -352,11 +352,11 @@ Bun은 `jsdoc`과 `n`이라는 이름을 이미 쓰고 있고, `eslint-comments`
 
 ### 뺀 규칙
 
-규칙 10개를 뺐으며, 규칙별 이유는 `src/plugin-rules.ts`에 있습니다.
+규칙 9개를 뺐으며, 규칙별 이유는 `src/plugin-rules.ts`에 있습니다.
 
 - `sonarjs/no-commented-code`는 `bun lint`에서 아무것도 보고하지 않습니다. 실제로 잃는
   검사는 이것뿐입니다.
-- `antfu/import-dedupe`, `e18e/prefer-includes`, `sonarjs/no-dead-store`,
+- `antfu/import-dedupe`, `sonarjs/no-dead-store`,
   `sonarjs/no-identical-conditions`가 찾는 문제는 내장 규칙이 이미 보고합니다.
 - `antfu/consistent-chaining`, `antfu/consistent-list-newline`,
   `perfectionist/sort-imports`, `perfectionist/sort-named-imports`는 `bun fmt`와

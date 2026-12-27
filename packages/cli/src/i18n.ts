@@ -44,6 +44,9 @@ interface Messages {
   pluginsFilesMissing: string
   pluginsUnresolved: (packages: string) => string
   pluginsLeftover: (packages: string) => string
+  pluginsRuleEntries: (rules: string) => string
+  pluginsTypeScriptStop: (version: string, range: string) => string
+  pluginsTypeScriptWarning: (version: string, range: string) => string
   doctorHeading: string
   doctorFastHeading: string
   doctorScriptDiffers: (command: string) => string
@@ -136,6 +139,9 @@ const messages: Record<Locale, Messages> = {
     pluginsFilesMissing: 'The installed @pleaseai/bun-lint-config is missing lint-plugins.toml or its pluginPackages list, so no settings were written. Upgrade it to the latest version and run init again.',
     pluginsUnresolved: packages => `No settings were written, because these packages of the plugin rules cannot be resolved from this directory: ${packages}. Install them and run init again.`,
     pluginsLeftover: packages => `The plugin rules are off. Nothing was uninstalled; you may no longer need: ${packages}`,
+    pluginsRuleEntries: rules => `bunfig.toml still names plugin rules outside the managed block: ${rules}. Remove these entries, because bun lint stops on them.`,
+    pluginsTypeScriptStop: (version, range) => `No settings were written. The plugin rules need TypeScript ${range}, but this project has ${version}, and npm does not install their packages next to it. Use a TypeScript version in that range, or leave the plugin rules off.`,
+    pluginsTypeScriptWarning: (version, range) => `The plugin rules need TypeScript ${range}, but this project has ${version}. init keeps your version, so some plugins may not work.`,
     doctorHeading: 'Project status',
     doctorFastHeading: 'Fast lint mode',
     doctorScriptDiffers: command => `differs from \`${command}\``,
@@ -245,6 +251,9 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     pluginsFilesMissing: '설치된 @pleaseai/bun-lint-config에 lint-plugins.toml이나 pluginPackages 목록이 없어 설정을 쓰지 않았습니다. 최신 버전으로 올린 뒤 init을 다시 실행하세요.',
     pluginsUnresolved: packages => `플러그인 규칙의 다음 패키지를 이 디렉터리에서 찾을 수 없어 설정을 쓰지 않았습니다: ${packages}. 설치한 뒤 init을 다시 실행하세요.`,
     pluginsLeftover: packages => `플러그인 규칙을 껐습니다. 아무것도 삭제하지 않았습니다. 다음 패키지는 더 이상 필요 없을 수 있습니다: ${packages}`,
+    pluginsRuleEntries: rules => `bunfig.toml의 관리 블록 밖에 플러그인 규칙이 남아 있습니다: ${rules}. bun lint가 이 항목에서 멈추므로 삭제하세요.`,
+    pluginsTypeScriptStop: (version, range) => `설정을 쓰지 않았습니다. 플러그인 규칙에는 TypeScript ${range}가 필요하지만 이 프로젝트는 ${version}을 사용하며, npm은 이 버전과 함께 플러그인 패키지를 설치하지 않습니다. 범위 안의 TypeScript를 사용하거나 플러그인 규칙을 끄세요.`,
+    pluginsTypeScriptWarning: (version, range) => `플러그인 규칙에는 TypeScript ${range}가 필요하지만 이 프로젝트는 ${version}을 사용합니다. init은 이 버전을 유지하므로 일부 플러그인이 동작하지 않을 수 있습니다.`,
     doctorHeading: '프로젝트 상태',
     doctorFastHeading: '빠른 린트 모드',
     doctorScriptDiffers: command => `\`${command}\`와 다름`,

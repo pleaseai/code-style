@@ -27,6 +27,10 @@ export const OTHER_CASES: PluginCases = {
     'export const zeros = Array.from({ length: 3 }, () => 0)\nexport const ones = [...Array(3)].map(() => 1)\n',
     'export const texts = Array.from({ length: 3 }, function () {\n  return \'a\'\n})\n',
   ],
+  'e18e/prefer-includes': [
+    'export const has = (items: string[]) => !~items.indexOf(\'a\')\nexport const bits = (text: string) => ~text.indexOf(\'b\')\n',
+    'export const found = (items: string[]) => items.indexOf(\'a\') !== -1\n',
+  ],
   'e18e/prefer-nullish-coalescing': [
     'export const pick = (a: string | null) => a === null || a === undefined ? \'b\' : a\n',
     'export function fill(options: { size?: number }) {\n  if (options.size === undefined || options.size === null) {\n    options.size = 1\n  }\n  return options.size !== null && options.size !== undefined ? options.size : 2\n}\n',

@@ -37,7 +37,6 @@ export const PLUGIN_PEERS = ['eslint', 'typescript', '@typescript-eslint/typescr
  */
 export const LEFT_OUT_PLUGIN_RULES = {
   'sonarjs/no-commented-code': 'reports nothing under bun lint',
-  'e18e/prefer-includes': 'the built-in unicorn/prefer-includes reports the same',
   'antfu/import-dedupe': 'the built-in no-redeclare reports the same',
   'sonarjs/no-identical-conditions': 'the built-in no-dupe-else-if and no-duplicate-case report the same',
   'sonarjs/no-dead-store': 'the built-in no-useless-assignment and @typescript-eslint/no-unused-vars report the same variables',
@@ -61,6 +60,7 @@ export const KNOWN_PLUGIN_DIFFERENCES = {
  * reports, with what only the plugin rule does.
  */
 export const PARTLY_DUPLICATE_PLUGIN_RULES = {
+  'e18e/prefer-includes': { builtin: 'unicorn/prefer-includes', adds: 'the bitwise `~` forms' },
   'node/no-deprecated-api': { builtin: 'unicorn/no-new-buffer', adds: 'every other deprecated API' },
   'regexp/no-misleading-unicode-character': { builtin: 'no-misleading-character-class', adds: 'quantifiers after such a character, and a fix' },
   'regexp/no-useless-escape': { builtin: 'no-useless-escape', adds: 'patterns in RegExp calls' },
@@ -70,7 +70,7 @@ export const PARTLY_DUPLICATE_PLUGIN_RULES = {
   'unused-imports/no-unused-imports': { builtin: '@typescript-eslint/no-unused-vars', adds: 'declaration files, and a fix that removes the import' },
 } satisfies Record<string, { builtin: string, adds: string }>
 
-function isOn(entry: Linter.RuleEntry | undefined): boolean {
+export function isOn(entry: Linter.RuleEntry | undefined): boolean {
   const severity = Array.isArray(entry) ? entry[0] : entry
   return severity !== undefined && severity !== 'off' && severity !== 0
 }

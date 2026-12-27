@@ -189,6 +189,32 @@ describe.skipIf(!hasBunFmt)('init --fast --plugins', () => {
     expect(read('bunfig.toml')).toBe(plain)
     expect(Object.keys(devDependencies())).toContain('eslint-plugin-regexp')
   })
+
+  test('warns about the project\'s own entries for plugin rules when turning them off, not for native ones', async () => {
+    init('--fast', '--plugins', '--yes')
+    write('bunfig.toml', `${read('bunfig.toml')}
+[[lint.overrides]]
+files = ["**/*.ts"]
+
+[lint.overrides.rules]
+"regexp/prefer-d" = "off"
+"@eslint-community/eslint-comments/no-unused-enable" = "off"
+"import/no-self-import" = "off"
+"@typescript-eslint/no-confusing-non-null-assertion" = "off"
+eqeqeq = "off"
+`)
+
+    const warn = spyOn(prompts.log, 'warn')
+    try {
+      await interactive(false)
+      const message = warn.mock.calls.map(([text]) => text).find(text => text.includes('outside the managed block'))
+      expect(message).toContain(': regexp/prefer-d, @eslint-community/eslint-comments/no-unused-enable. Remove')
+    }
+    finally {
+      warn.mockRestore()
+    }
+    expect(read('bunfig.toml')).toContain('"regexp/prefer-d" = "off"')
+  })
 })
 
 describe.skipIf(!hasBunFmt)('update and doctor with the plugin rules', () => {
@@ -271,6 +297,39 @@ describe.skipIf(!hasBunFmt)('init --plugins stops', () => {
     const before = snapshot()
     expect(run(['init', '--fast', '--plugins', '--yes']).status).toBe(1)
     expect(snapshot()).toEqual(before)
+  })
+
+  function useTypeScript(version: string): void {
+    rmSync(join(dir, 'node_modules/typescript'), { recursive: true })
+    mkdirSync(join(dir, 'node_modules/typescript'))
+    write('node_modules/typescript/package.json', `{ "version": "${version}" }`)
+  }
+
+  test('with npm and a TypeScript outside the range, before installing the plugin packages', () => {
+    rmSync(join(dir, 'pnpm-lock.yaml'))
+    write('package-lock.json', '{}')
+    writeFileSync(join(bin, 'npm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\n`, { mode: 0o755 })
+    useTypeScript('7.1.2')
+
+    const res = run(['init', '--fast', '--plugins', '--yes'])
+    expect(res.stderr).toContain('need TypeScript >=4.8.4 <6.1.0, but this project has 7.1.2')
+    expect(res.status).toBe(1)
+    expect(installs()).not.toContain('eslint-plugin-')
+    expect(existsSync(join(dir, 'bunfig.toml'))).toBe(false)
+
+    useTypeScript('6.0.3')
+    init('--fast', '--plugins', '--yes')
+    expect(installs()).toContain('eslint-plugin-regexp@')
+  })
+
+  test('not with another package manager, which gets a warning about such a TypeScript', () => {
+    useTypeScript('7.1.2')
+
+    const res = run(['init', '--fast', '--plugins', '--yes'])
+    expect(res.status).toBe(0)
+    expect(res.stdout).toContain('7.1.2')
+    expect(installs()).toContain('eslint-plugin-regexp@')
+    expect(installs()).not.toContain('typescript@')
   })
 
   test('when a package cannot be resolved after the install, and names it', () => {

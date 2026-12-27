@@ -150,7 +150,7 @@ Use the same prefix as the `rules` entry that `init` wrote, for example `../../n
 
 ## Turn on the plugin rules
 
-The plugin rules add 119 of the 129 rules that the mode otherwise lacks. `bun lint` runs them from the original ESLint plugins, so the lint takes 1 to 3 seconds in [our measurements](#speed) instead of a fraction of one. They need no ESLint config.
+The plugin rules add 120 of the 129 rules that the mode otherwise lacks. `bun lint` runs them from the original ESLint plugins, so the lint takes 1 to 3 seconds in [our measurements](#speed) instead of a fraction of one. They need no ESLint config.
 
 ```bash
 bunx @pleaseai/code-style init --fast --plugins
@@ -158,7 +158,7 @@ bunx @pleaseai/code-style init --fast --plugins
 
 The interactive `init` also asks about them after you choose the fast mode. In a project that already uses the mode, `init --plugins` is enough.
 
-This installs what the plugins need as dev dependencies: eleven plugins, `eslint`, `typescript`, and two `@typescript-eslint` packages. ESLint itself never runs, but some plugins do not load without it. If the project already has TypeScript, `init` keeps your version, which has to be at least 4.8.4 and below 6.1. It upgrades an ESLint older than 10.12.
+This installs what the plugins need as dev dependencies: eleven plugins, `eslint`, `typescript`, and two `@typescript-eslint` packages. ESLint itself never runs, but some plugins do not load without it. If the project already has TypeScript, `init` keeps your version, which has to be at least 4.8.4 and below 6.1. With another version, `init` stops before installing the plugin packages in an npm project, and warns with other package managers. It upgrades an ESLint older than 10.12.
 
 After that, a later `init` keeps the rules on. `doctor` says whether they are on and names each missing package.
 
@@ -185,7 +185,7 @@ The other plugins keep their names. The same names apply when you [change a rule
 
 ### Turn them off
 
-Run `init` without options, choose the fast mode, and answer no to the plugin rules. `init` restores the default rules and lists the packages you may no longer need. It uninstalls nothing.
+Run `init` without options, choose the fast mode, and answer no to the plugin rules. `init` restores the default rules and lists the packages you may no longer need. It uninstalls nothing. Remove your own entries for plugin rules, such as `"regexp/prefer-d" = "off"` in a `[[lint.overrides]]` table after the block: `bun lint` stops on them, and `init` lists them without editing your tables.
 
 ## Turn on the strict rules
 
@@ -208,8 +208,8 @@ Of the 359 rules that `@pleaseai/eslint-config` turns on for JavaScript and Type
 | `bun lint`, the same rule                            | 153   |
 | `bun lint`, a native rule that does the same         | 23    |
 | Layout rules (`style/*`), replaced by `bun fmt`      | 54    |
-| The opt-in [plugin rules](#turn-on-the-plugin-rules) | 119   |
-| Nothing                                              | 10    |
+| The opt-in [plugin rules](#turn-on-the-plugin-rules) | 120   |
+| Nothing                                              | 9     |
 
 The ast-grep rules come on top. ESLint does not have them. The opt-in `quality` rules replace the 12 rules of the ESLint config's `quality` option and find 109 of the 151 cases in their upstream tests.
 
@@ -227,7 +227,7 @@ Always:
 
 - every check on JSON, YAML, TOML, and Markdown, such as duplicate keys and broken links
 - every check on Vue, Svelte, and Astro files
-- `sonarjs/no-commented-code`, which finds nothing under `bun lint`. The other nine rules in the last row of the table are covered in practice: `bun fmt` takes over four of them, built-in rules report the same as another four, and one reports nothing itself
+- `sonarjs/no-commented-code`, which finds nothing under `bun lint`. The other eight rules in the last row of the table are covered in practice: `bun fmt` takes over four of them, built-in rules report the same as another three, and one reports nothing itself
 
 Without the [plugin rules](#turn-on-the-plugin-rules), also:
 

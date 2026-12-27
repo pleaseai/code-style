@@ -43,6 +43,7 @@ curly = [ "error", "all" ]
 default-case-last = "error"
 dot-notation = [ "error", { allowKeywords = true } ]
 "e18e/prefer-array-fill" = "error"
+"e18e/prefer-includes" = "error"
 "e18e/prefer-nullish-coalescing" = "error"
 "e18e/prefer-string-fromcharcode" = "error"
 "e18e/prefer-timer-args" = "error"

@@ -335,7 +335,7 @@ export default pleaseai({
 
 ## Plugin rules
 
-`lint-plugins.toml` is `lint-fmt.toml` plus 119 rules that Bun does not have
+`lint-plugins.toml` is `lint-fmt.toml` plus 120 rules that Bun does not have
 built in. `bun lint` loads the original ESLint plugins for them, without an ESLint
 config. The lint is slower with them; the
 [fast lint mode guide](https://code-style.pages.dev/en/fast-lint-mode#speed) has
@@ -364,11 +364,11 @@ name of its package. `bun lint` ignores a disable comment with the ESLint name:
 
 ### What is left out
 
-`src/plugin-rules.ts` has the reason for each of these ten rules:
+`src/plugin-rules.ts` has the reason for each of these nine rules:
 
 - `sonarjs/no-commented-code` reports nothing under `bun lint`. This is the only
   check that is lost.
-- `antfu/import-dedupe`, `e18e/prefer-includes`, `sonarjs/no-dead-store`, and
+- `antfu/import-dedupe`, `sonarjs/no-dead-store`, and
   `sonarjs/no-identical-conditions` report what built-in rules already report.
 - `antfu/consistent-chaining`, `antfu/consistent-list-newline`,
   `perfectionist/sort-imports`, and `perfectionist/sort-named-imports` contradict

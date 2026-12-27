@@ -21,7 +21,7 @@ import {
   readScripts,
   REPLACED_TOOL_IDS,
 } from './fast-mode.js'
-import { askPluginRules, installPluginPackages, leftoverPluginPackages, missingPluginPackages } from './fast-plugins.js'
+import { askPluginRules, installPluginPackages, leftoverPluginPackages, leftoverPluginRuleEntries, missingPluginPackages } from './fast-plugins.js'
 import {
   detectPackageManager,
   execCommand,
@@ -204,7 +204,19 @@ function installSetup(pm: PackageManager, tools: Tool[], cwd: string, { fast, pl
   assertFastModeFiles(cwd)
   assertFastModeBun(cwd)
   if (plugins) {
-    installPluginPackages(cwd, specs => installPackages(pm, specs, cwd))
+    installPluginPackages(cwd, pm, specs => installPackages(pm, specs, cwd))
+  }
+}
+
+/** What turning the plugin rules off leaves for the user to remove. */
+function reportDroppedPlugins(cwd: string): void {
+  const leftover = leftoverPluginPackages(cwd)
+  if (leftover.length > 0) {
+    log.info(t('pluginsLeftover')(leftover.join(', ')))
+  }
+  const entries = leftoverPluginRuleEntries(cwd)
+  if (entries.length > 0) {
+    log.warn(t('pluginsRuleEntries')(entries.join(', ')))
   }
 }
 
@@ -276,9 +288,8 @@ export async function runInit(opts: CommandOptions): Promise<void> {
   }
 
   reportResults(mergeResults(results))
-  const leftover = dropsPlugins ? leftoverPluginPackages(opts.cwd) : []
-  if (leftover.length > 0) {
-    log.info(t('pluginsLeftover')(leftover.join(', ')))
+  if (dropsPlugins) {
+    reportDroppedPlugins(opts.cwd)
   }
   outro(t('done'))
 }

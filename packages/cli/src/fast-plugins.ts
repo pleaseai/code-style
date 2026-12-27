@@ -1,18 +1,20 @@
 /** The opt-in plugin rules of the fast mode: the packages that `lint-plugins.toml` needs. */
+import type { PackageManager } from './fs-utils.js'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
-import { cancel, confirm, isCancel } from '@clack/prompts'
-import { readBunLintFile, usesPluginRules } from './bunfig.js'
+import { cancel, confirm, isCancel, log } from '@clack/prompts'
+import { outsideBunfigBlock, readBunfig, readBunLintFile, usesPluginRules } from './bunfig.js'
 import { isJsonObject, isPackageInstalled, readPackageJsonOrNull, selfAndAncestors } from './fs-utils.js'
 import { t } from './i18n.js'
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(-[^+]*)?(?:\+.*)?$/
 const CARET_RANGE = /^\^(\d+)\.(\d+)\.(\d+)$/
+const BOUNDED_RANGE = /^>=(\d+\.\d+\.\d+) <(\d+\.\d+\.\d+)$/
 
 /**
  * Whether `version` satisfies a `^x.y.z` range, the form of every range in `pluginPackages` but the one of `typescript`,
- * which is never compared. A prerelease and a range of any other form do not count, so the package is installed.
+ * which `satisfiesBounds` compares. A prerelease and a range of any other form do not count, so the package is installed.
  */
 export function satisfiesCaret(version: string, range: string): boolean {
   const have = VERSION.exec(version)
@@ -30,6 +32,18 @@ export function satisfiesCaret(version: string, range: string): boolean {
     return false
   }
   return haveMinor > minor || (haveMinor === minor && havePatch >= patch)
+}
+
+/** `satisfiesCaret` for a `>=x.y.z <a.b.c` range, the form of the `typescript` range. */
+function satisfiesBounds(version: string, range: string): boolean {
+  const have = VERSION.exec(version)
+  const want = BOUNDED_RANGE.exec(range)
+  if (have === null || want === null || have[4] !== undefined) {
+    return false
+  }
+  const release = have.slice(1, 4).join('.')
+  const compare = (bound: string): number => release.localeCompare(bound, 'en', { numeric: true })
+  return compare(want[1]!) >= 0 && compare(want[2]!) < 0
 }
 
 /** The packages that the installed `@pleaseai/bun-lint-config` lists for its plugin rules; null when it lists none. */
@@ -65,7 +79,7 @@ function isDirectDependency(cwd: string, name: string): boolean {
  * Installs the packages of the plugin rules that the project lacks, and throws when the rules could not load afterwards.
  * Runs before any setting of the mode is written.
  */
-export function installPluginPackages(cwd: string, install: (specs: string[]) => void): void {
+export function installPluginPackages(cwd: string, pm: PackageManager, install: (specs: string[]) => void): void {
   const packages = readPluginPackages(cwd)
   if (packages === null || readBunLintFile(cwd, 'lint-plugins.toml') === null) {
     throw new Error(t('pluginsFilesMissing'))
@@ -78,6 +92,15 @@ export function installPluginPackages(cwd: string, install: (specs: string[]) =>
     return kept ? [] : [`${name}@${range}`]
   })
   if (specs.length > 0) {
+    const typescript = resolvedVersion(cwd, 'typescript')
+    const range = packages.find(([name]) => name === 'typescript')?.[1]
+    if (typescript !== null && range !== undefined && !satisfiesBounds(typescript, range)) {
+      // npm fails with ERESOLVE on a peer range that the project does not meet; other package managers only warn.
+      if (pm === 'npm') {
+        throw new Error(t('pluginsTypeScriptStop')(typescript, range))
+      }
+      log.warn(t('pluginsTypeScriptWarning')(typescript, range))
+    }
     install(specs)
   }
   const unresolved = missingPluginPackages(cwd) ?? []
@@ -97,6 +120,24 @@ export function leftoverPluginPackages(cwd: string): string[] {
   return (readPluginPackages(cwd) ?? [])
     .map(([name]) => name)
     .filter(name => name !== 'typescript' && isPackageInstalled(pkg, name))
+}
+
+/**
+ * The entries of `bunfig.toml` outside the managed block that name a plugin rule. Without the plugins, `bun lint` stops
+ * on them. A plugin's prefix is one that `lint-plugins.toml` uses and `lint-fmt.toml` does not.
+ */
+export function leftoverPluginRuleEntries(cwd: string): string[] {
+  const prefixes = (file: string): string[] => Array.from(
+    (readBunLintFile(cwd, file) ?? '').matchAll(/^"((?:@[^"/]+\/)?[^"/]+)\/[^"]+" =/gm),
+    match => match[1]!,
+  )
+  const native = new Set(prefixes('lint-fmt.toml'))
+  const plugin = new Set(prefixes('lint-plugins.toml').filter(prefix => !native.has(prefix)))
+  const own = outsideBunfigBlock(readBunfig(cwd) ?? '').replace(/^[ \t]*#.*$/gm, '')
+  // A rule name has a `/`, so as a key it is always quoted.
+  const rules = Array.from(own.matchAll(/(["'])((?:@[^"'/\n]+\/)?[^"'/\n]+)(\/[^"'\n]+)\1[ \t]*=/g))
+    .flatMap(([, , prefix, name]) => plugin.has(prefix!) ? [`${prefix}${name}`] : [])
+  return [...new Set(rules)]
 }
 
 /** Asks whether to run the plugin rules, starting from what the project has. */

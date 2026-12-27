@@ -6,7 +6,7 @@ import { parse } from 'smol-toml'
 import { pleaseai } from '../../eslint-config/src/index'
 import builtin from '../builtin-rules.json'
 import { compareIds } from '../src/generate'
-import { PLUGINS } from '../src/plugin-rules'
+import { isOn, PLUGINS } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
 import { CODE_PATHS } from '../src/sources'
 
@@ -20,11 +20,6 @@ const DATA_PATHS = ['package.json', 'tsconfig.json', 'a.json', 'a.jsonc', 'a.jso
 
 interface LintToml {
   lint: { rules?: Linter.RulesRecord, overrides: { rules: Linter.RulesRecord }[] }
-}
-
-function isOn(entry: Linter.RuleEntry | undefined): boolean {
-  const severity = Array.isArray(entry) ? entry[0] : entry
-  return severity !== undefined && severity !== 'off' && severity !== 0
 }
 
 const nativeIds = new Set(builtin.rules.flatMap(rule => [rule.id, ...rule.aliases]))
