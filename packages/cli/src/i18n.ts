@@ -39,6 +39,11 @@ interface Messages {
   fastFilesMissing: string
   fastBunAfterInstall: (problem: string) => string
   fastFormatFailed: (reason: string) => string
+  pluginsNeedFast: string
+  pluginsConfirm: string
+  pluginsFilesMissing: string
+  pluginsUnresolved: (packages: string) => string
+  pluginsLeftover: (packages: string) => string
   doctorHeading: string
   doctorFastHeading: string
   doctorScriptDiffers: (command: string) => string
@@ -123,6 +128,11 @@ const messages: Record<Locale, Messages> = {
     fastFilesMissing: 'The packages were installed, but @pleaseai/bun-lint-config is missing lint-fmt.toml or fmt.toml, so no settings were written. Upgrade it to the latest version and run init again.',
     fastBunAfterInstall: problem => `The packages were installed, but no settings were written. ${problem}`,
     fastFormatFailed: reason => `\`bun fmt\` could not format the bunfig.toml settings: ${reason}`,
+    pluginsNeedFast: '--plugins needs the fast lint mode, which this project does not use. Run `init --fast --plugins`. Nothing was installed or changed.',
+    pluginsConfirm: 'Turn on the plugin rules? They add most of the remaining rules through ESLint plugins, at the cost of more packages and a slower lint.',
+    pluginsFilesMissing: 'The installed @pleaseai/bun-lint-config is missing lint-plugins.toml or its pluginPackages list, so no settings were written. Upgrade it to the latest version and run init again.',
+    pluginsUnresolved: packages => `No settings were written, because these packages of the plugin rules cannot be resolved from this directory: ${packages}. Install them and run init again.`,
+    pluginsLeftover: packages => `The plugin rules are off. Nothing was uninstalled; you may no longer need: ${packages}`,
     doctorHeading: 'Project status',
     doctorFastHeading: 'Fast lint mode',
     doctorScriptDiffers: command => `differs from \`${command}\``,
@@ -166,6 +176,7 @@ Commands:
 Options:
   --yes, -y        Accept defaults, overwrite existing files
   --fast           init: set up the fast lint mode (bun lint, ast-grep, bun fmt)
+  --plugins        init: in the fast mode, also run ESLint plugin rules (slower)
   --lang <list>    Languages for the rules block, comma-separated (default: detected)
   --locale <ko|en> Force CLI locale
   --help, -h       Show this message
@@ -223,6 +234,11 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     fastFilesMissing: '패키지는 설치했지만 @pleaseai/bun-lint-config에 lint-fmt.toml이나 fmt.toml이 없어 설정을 쓰지 않았습니다. 최신 버전으로 올린 뒤 init을 다시 실행하세요.',
     fastBunAfterInstall: problem => `패키지는 설치했지만 설정을 쓰지 않았습니다. ${problem}`,
     fastFormatFailed: reason => `\`bun fmt\`가 bunfig.toml 설정을 포맷하지 못했습니다: ${reason}`,
+    pluginsNeedFast: '--plugins는 빠른 린트 모드가 필요한데 이 프로젝트는 사용하지 않습니다. `init --fast --plugins`를 실행하세요. 아무것도 설치하거나 바꾸지 않았습니다.',
+    pluginsConfirm: '플러그인 규칙을 켤까요? 남은 규칙 대부분을 ESLint 플러그인으로 검사하는 대신 패키지가 늘고 린트가 느려집니다.',
+    pluginsFilesMissing: '설치된 @pleaseai/bun-lint-config에 lint-plugins.toml이나 pluginPackages 목록이 없어 설정을 쓰지 않았습니다. 최신 버전으로 올린 뒤 init을 다시 실행하세요.',
+    pluginsUnresolved: packages => `플러그인 규칙의 다음 패키지를 이 디렉터리에서 찾을 수 없어 설정을 쓰지 않았습니다: ${packages}. 설치한 뒤 init을 다시 실행하세요.`,
+    pluginsLeftover: packages => `플러그인 규칙을 껐습니다. 아무것도 삭제하지 않았습니다. 다음 패키지는 더 이상 필요 없을 수 있습니다: ${packages}`,
     doctorHeading: '프로젝트 상태',
     doctorFastHeading: '빠른 린트 모드',
     doctorScriptDiffers: command => `\`${command}\`와 다름`,
@@ -266,6 +282,7 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
 옵션:
   --yes, -y        기본값 수락, 기존 파일 덮어쓰기
   --fast           init: 빠른 린트 모드 설정 (bun lint, ast-grep, bun fmt)
+  --plugins        init: 빠른 린트 모드에서 ESLint 플러그인 규칙도 실행 (느려짐)
   --lang <list>    룰 블록에 넣을 언어, 쉼표로 구분 (기본: 자동 감지)
   --locale <ko|en> CLI 로케일 강제 지정
   --help, -h       이 메시지 표시

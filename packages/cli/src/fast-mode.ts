@@ -10,12 +10,13 @@ import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
 import {
   BUN_LINT_PACKAGE,
   BUNFIG_MARKERS,
-  FAST_MODE_NOTE,
+  fastModeNote,
   hasOwnFormatSettings,
   hasOwnLintSettings,
   inheritedFormatSettings,
   readBunfig,
   readBunLintFile,
+  usesPluginRules,
   withoutBlockFormatSettings,
 } from './bunfig.js'
 import {
@@ -360,18 +361,19 @@ interface FastBlock {
 }
 
 /** The `bunfig.toml` of the project and the formatted block that goes into it. Writes nothing. */
-function formatFastBlock(cwd: string): FastBlock {
+function formatFastBlock({ cwd, plugins = usesPluginRules(cwd) }: ToolContext): FastBlock {
   const existing = readBunfig(cwd)
   const inherited = inheritedFormatSettings(cwd)
   const keepsFormat = inherited !== undefined || hasOwnFormatSettings(existing ?? '')
-  const files = keepsFormat ? ['lint-fmt.toml'] : ['lint-fmt.toml', 'fmt.toml']
+  const lint = plugins ? 'lint-plugins.toml' : 'lint-fmt.toml'
+  const files = keepsFormat ? [lint] : [lint, 'fmt.toml']
   const settings = files.map(file => readBunLintFile(cwd, file)?.trim() ?? '')
-  const unformatted = buildMarkerBlock([FAST_MODE_NOTE, ...settings].join('\n\n'), BUNFIG_MARKERS)
+  const unformatted = buildMarkerBlock([fastModeNote(plugins), ...settings].join('\n\n'), BUNFIG_MARKERS)
   return { existing, block: formatBunfigBlock(cwd, existing, unformatted, inherited) }
 }
 
 function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
-  const { existing, block } = formatFastBlock(ctx.cwd)
+  const { existing, block } = formatFastBlock(ctx)
   const next = upsertBlockKeepingEol(existing, block, BUNFIG_MARKERS)
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   if (next !== existing) {
@@ -424,7 +426,7 @@ export const FAST_MODE_TOOLS: Tool[] = TOOLS
       return {
         ...tool,
         apply: async (ctx) => {
-          formatFastBlock(ctx.cwd)
+          formatFastBlock(ctx)
           return tool.apply(ctx)
         },
       }

@@ -20,6 +20,8 @@ export interface ToolContext {
   languages?: Language[]
   /** Whether this run sets up the fast lint mode; unset when the caller does not know, then `bunfig.toml` decides. */
   fast?: boolean
+  /** Whether the fast mode runs the plugin rules; unset when the caller does not know, then `bunfig.toml` decides. */
+  plugins?: boolean
 }
 
 export interface ToolApplyResult {

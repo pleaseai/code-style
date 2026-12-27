@@ -15,10 +15,16 @@ export const BUNFIG_NOTE = `# Managed by @pleaseai/code-style: do not edit insid
 
 const FAST_MODE_COMMENT = '# Mode: fast lint (bun lint, ast-grep scan, and bun fmt)'
 
-export const FAST_MODE_NOTE = `${FAST_MODE_COMMENT}
+const PLUGIN_RULES_COMMENT = '# Plugin rules: on (bun lint also runs ESLint plugins)'
+
+/** The comment at the top of the block of the fast mode, whose first lines record what `init` was asked for. */
+export function fastModeNote(plugins: boolean): string {
+  const recorded = plugins ? [FAST_MODE_COMMENT, PLUGIN_RULES_COMMENT] : [FAST_MODE_COMMENT]
+  return `${recorded.join('\n')}
 # Managed by @pleaseai/code-style: do not edit inside this block, run
 # \`please-style init --fast\` to refresh it. To change a rule, add a
 # [[lint.overrides]] table after the block.`
+}
 
 /** Splits `bunfig.toml` around the managed block; without a block, everything is `before`. */
 function splitBunfig(text: string): { before: string, block: string, after: string } {
@@ -115,6 +121,11 @@ export function hasBunLintBlock(cwd: string): boolean {
 /** Whether `init --fast` set this project up. */
 export function usesFastMode(cwd: string): boolean {
   return splitBunfig(readBunfig(cwd) ?? '').block.includes(FAST_MODE_COMMENT)
+}
+
+/** Whether the fast mode of this project runs the plugin rules. */
+export function usesPluginRules(cwd: string): boolean {
+  return splitBunfig(readBunfig(cwd) ?? '').block.includes(PLUGIN_RULES_COMMENT)
 }
 
 /**
