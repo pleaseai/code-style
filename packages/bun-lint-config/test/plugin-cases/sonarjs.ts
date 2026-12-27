@@ -102,6 +102,52 @@ export const SONARJS_CASES: PluginCases = {
 }
 `,
   ],
+  'sonarjs/no-dead-store': [
+    `export function trimName(raw: string) {
+  let name = raw
+  name = raw.trim()
+  return name
+}
+`,
+    `export function measure(input: number) {
+  let value = input
+  try {
+    value = input + 1
+    value = input + 2
+  }
+  catch {
+    console.warn(input)
+  }
+  return value
+}
+`,
+    // Default initializers, which neither linter may report.
+    `export function label(open: boolean) {
+  let text = ''
+  let size = 0
+  let owner = null
+  let ready = false
+  if (open) {
+    text = 'open'
+    size = 1
+    owner = 'shop'
+    ready = true
+  }
+  else {
+    text = 'closed'
+    size = 2
+    owner = 'none'
+    ready = open
+  }
+  return [text, size, owner, ready]
+}
+`,
+    `export function skip(total: number) {
+  const unused = total
+  return total
+}
+`,
+  ],
   'sonarjs/no-duplicated-branches': [
     `export function rate(age: number) {
   if (age < 6) {

@@ -2,6 +2,19 @@ import type { PluginCases } from './types'
 
 /** Own examples for the plugins with few rules. */
 export const OTHER_CASES: PluginCases = {
+  'antfu/import-dedupe': [
+    `import { basename, dirname, basename } from 'node:path'
+
+export const parts = [basename('a'), dirname('b')]
+`,
+    // Only the plugin rule reports the second name here.
+    `declare module 'shop' {
+  import type { Stats, Stats } from 'node:fs'
+
+  export type Info = Stats
+}
+`,
+  ],
   'antfu/no-import-dist': [
     'import a from \'../dist/a\'\n\nexport default a\n',
     'import a from \'./dist\'\nimport b from \'b/dist/b\'\n\nexport default [a, b]\n',

@@ -324,7 +324,7 @@ export default pleaseai({
 
 ## 플러그인 규칙
 
-`lint-plugins.toml`은 `lint-fmt.toml`에 Bun이 내장하지 않은 규칙 120개를 더한
+`lint-plugins.toml`은 `lint-fmt.toml`에 Bun이 내장하지 않은 규칙 122개를 더한
 파일입니다. `bun lint`는 이 규칙들을 실행하려고 원래의 ESLint 플러그인을 불러옵니다.
 ESLint 설정 파일은 필요 없습니다. 대신 린트가 느려지며, 측정한 시간은
 [빠른 린트 모드 가이드](https://code-style.pages.dev/ko/fast-lint-mode#속도)에 있습니다.
@@ -357,14 +357,11 @@ Bun은 `jsdoc`과 `n`이라는 이름을 이미 쓰고 있고, `eslint-comments`
 
 ### 뺀 규칙
 
-규칙 9개를 뺐으며, 규칙별 이유는 `src/plugin-rules.ts`에 있습니다.
+규칙 7개를 뺐으며, 규칙별 이유는 `src/plugin-rules.ts`에 있습니다.
 
 - `sonarjs/no-commented-code`는 `bun lint`에서 아무것도 보고하지 않습니다. 실제로 잃는
   검사는 이것뿐입니다.
-- `antfu/import-dedupe`, `sonarjs/no-dead-store`,
-  `sonarjs/no-identical-conditions`가 찾는 문제는 내장 규칙이 이미 보고합니다.
-  `sonarjs/no-dead-store` 대신 내장 규칙 `no-useless-assignment`를 `error`로
-  설정하므로, 쓰이지 않는 대입이 있으면 `bun lint`가 실패합니다.
+- `sonarjs/no-identical-conditions`가 찾는 문제는 내장 규칙이 이미 보고합니다.
 - `antfu/consistent-chaining`, `antfu/consistent-list-newline`,
   `perfectionist/sort-imports`, `perfectionist/sort-named-imports`는 `bun fmt`와
   충돌합니다.
@@ -376,7 +373,15 @@ Bun은 `jsdoc`과 `n`이라는 이름을 이미 쓰고 있고, `eslint-comments`
 
 몇몇 플러그인 규칙은 내장 규칙과 일부 겹쳐서 같은 문제가 두 번 나올 수 있습니다.
 `src/plugin-rules.ts`의 `PARTLY_DUPLICATE_PLUGIN_RULES`에 그 목록과 플러그인 규칙만
-찾는 문제가 나와 있습니다.
+찾는 문제가 나와 있습니다. `sonarjs/no-dead-store`를 실행하는 파일에서는 Bun이 기본으로
+켜는 내장 규칙 `no-useless-assignment`를 끕니다.
+
+### 끄기
+
+옵션 없이 `init`을 실행해 빠른 린트 모드를 고르고, 플러그인 규칙을 켤지 묻는 질문에
+아니요로 답하세요. `lint-plugins.toml`을 직접 복사했다면 그 자리에 `lint-fmt.toml`을
+다시 넣으세요. 어느 경우든 플러그인 규칙을 직접 지정한 항목은 삭제하세요. `bun lint`가
+이 항목에서 멈춥니다.
 
 ## strict 규칙
 
@@ -391,6 +396,9 @@ Bun은 `jsdoc`과 `n`이라는 이름을 이미 쓰고 있고, `eslint-comments`
 ```bash
 cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 ```
+
+규칙을 끄려면 `strict.toml`에서 복사한 테이블을 `bunfig.toml`에서 삭제하세요. `init`은 이
+테이블을 건드리지 않습니다.
 
 ## 다시 생성하기
 

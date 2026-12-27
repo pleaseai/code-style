@@ -150,7 +150,7 @@ Use the same prefix as the `rules` entry that `init` wrote, for example `../../n
 
 ## Turn on the plugin rules
 
-The plugin rules add 120 of the 129 rules that the mode otherwise lacks. `bun lint` runs them from the original ESLint plugins, so the lint takes 1 to 3 seconds in [our measurements](#speed) instead of a fraction of one. They need no ESLint config.
+The plugin rules add 122 of the 129 rules that the mode otherwise lacks. `bun lint` runs them from the original ESLint plugins, so the lint takes 1 to 3 seconds in [our measurements](#speed) instead of a fraction of one. They need no ESLint config.
 
 ```bash
 bunx @pleaseai/code-style init --fast --plugins
@@ -199,7 +199,7 @@ Copy the file to the end of `bunfig.toml`, after the managed block. `init` keeps
 cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 ```
 
-After you upgrade the package, replace the copy yourself.
+After you upgrade the package, replace the copy yourself. To turn the rules off, delete the tables copied from `strict.toml` from `bunfig.toml`; `init` leaves them alone.
 
 ## What the mode covers
 
@@ -210,8 +210,8 @@ Of the 359 rules that `@pleaseai/eslint-config` turns on for JavaScript and Type
 | `bun lint`, the same rule                            | 153   |
 | `bun lint`, a native rule that does the same         | 23    |
 | Layout rules (`style/*`), replaced by `bun fmt`      | 54    |
-| The opt-in [plugin rules](#turn-on-the-plugin-rules) | 120   |
-| Nothing                                              | 9     |
+| The opt-in [plugin rules](#turn-on-the-plugin-rules) | 122   |
+| Nothing                                              | 7     |
 
 The ast-grep rules come on top. ESLint does not have them. The opt-in `quality` rules replace the 12 rules of the ESLint config's `quality` option and find 109 of the 151 cases in their upstream tests.
 
@@ -229,11 +229,11 @@ Always:
 
 - every check on JSON, YAML, TOML, and Markdown, such as duplicate keys and broken links
 - every check on Vue, Svelte, and Astro files
-- `sonarjs/no-commented-code`, which finds nothing under `bun lint`. The other eight rules in the last row of the table are covered in practice: `bun fmt` takes over four of them, built-in rules report the same as another three, and one reports nothing itself
+- `sonarjs/no-commented-code`, which finds nothing under `bun lint`. The other six rules in the last row of the table are covered in practice: `bun fmt` takes over four of them, built-in rules report the same as another one, and one reports nothing itself
 
 Without the [plugin rules](#turn-on-the-plugin-rules), also:
 
-- `regexp/*` (60 rules), `sonarjs/*` (16), and `jsdoc/*` (17)
+- `regexp/*` (60 rules), `sonarjs/*` (17), and `jsdoc/*` (17)
 - most of the rules from `slop`, `antfu`, `e18e`, `perfectionist`, `eslint-comments`, and `node`
 - the fixes and editor messages of those rules
 

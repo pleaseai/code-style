@@ -335,7 +335,7 @@ export default pleaseai({
 
 ## Plugin rules
 
-`lint-plugins.toml` is `lint-fmt.toml` plus 120 rules that Bun does not have
+`lint-plugins.toml` is `lint-fmt.toml` plus 122 rules that Bun does not have
 built in. `bun lint` loads the original ESLint plugins for them, without an ESLint
 config. The lint is slower with them; the
 [fast lint mode guide](https://code-style.pages.dev/en/fast-lint-mode#speed) has
@@ -369,14 +369,11 @@ and keep their names.
 
 ### What is left out
 
-`src/plugin-rules.ts` has the reason for each of these nine rules:
+`src/plugin-rules.ts` has the reason for each of these seven rules:
 
 - `sonarjs/no-commented-code` reports nothing under `bun lint`. This is the only
   check that is lost.
-- `antfu/import-dedupe`, `sonarjs/no-dead-store`, and
-  `sonarjs/no-identical-conditions` report what built-in rules already report.
-  In place of `sonarjs/no-dead-store`, the file sets the built-in
-  `no-useless-assignment` to `error`, so a dead store still fails `bun lint`.
+- `sonarjs/no-identical-conditions` reports what built-in rules already report.
 - `antfu/consistent-chaining`, `antfu/consistent-list-newline`,
   `perfectionist/sort-imports`, and `perfectionist/sort-named-imports` contradict
   `bun fmt`.
@@ -388,7 +385,16 @@ fixes. One rule differs: in some TypeScript files, `bun lint` does not run a
 
 A few plugin rules overlap with a built-in rule, so one problem can be reported
 twice. `PARTLY_DUPLICATE_PLUGIN_RULES` in `src/plugin-rules.ts` lists them, with
-what only the plugin rule finds.
+what only the plugin rule finds. Where `sonarjs/no-dead-store` runs, the file
+turns off the built-in `no-useless-assignment`, which Bun otherwise turns on by
+itself.
+
+### Turn them off
+
+Run `init` without options, choose the fast mode, and answer no to the plugin
+rules. If you copied `lint-plugins.toml` by hand, put `lint-fmt.toml` back in its
+place. In both cases, remove your own entries that name plugin rules: `bun lint`
+stops on them.
 
 ## Strict rules
 
@@ -403,6 +409,9 @@ you copied. `init` keeps it:
 ```bash
 cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 ```
+
+To turn the rules off, delete the tables copied from `strict.toml` from
+`bunfig.toml`; `init` leaves them alone.
 
 ## Regenerating
 

@@ -32,6 +32,7 @@ plugins = [ "eslint-plugin-regexp", { name = "jsdoc-js", specifier = "eslint-plu
 "@eslint-community/eslint-comments/no-unused-enable" = "error"
 "@typescript-eslint/no-unused-vars" = [ "error", { args = "after-used", argsIgnorePattern = "^_", ignoreRestSiblings = true, vars = "all", varsIgnorePattern = "^_" } ]
 accessor-pairs = [ "error", { enforceForClassMembers = true, setWithoutGet = true } ]
+"antfu/import-dedupe" = "error"
 "antfu/no-import-dist" = "error"
 "antfu/no-import-node-modules-by-path" = "error"
 "antfu/top-level-function" = "error"
@@ -352,7 +353,7 @@ excludeFiles = [ "**/*.md/**/*.{,[cm]}[jt]s{,x}" ]
 files = [ "**/*.{,[cm]}[jt]s{,x}" ]
 
 [lint.overrides.rules]
-no-useless-assignment = "error"
+no-useless-assignment = "off"
 "slop/max-comment-length" = "error"
 "slop/no-chained-type-assertions" = "error"
 "slop/no-jargon" = "error"
@@ -362,6 +363,7 @@ no-useless-assignment = "error"
 "sonarjs/cognitive-complexity" = [ "error", 15 ]
 "sonarjs/no-all-duplicated-branches" = "error"
 "sonarjs/no-collapsible-if" = "error"
+"sonarjs/no-dead-store" = "error"
 "sonarjs/no-duplicated-branches" = "error"
 "sonarjs/no-element-overwrite" = "error"
 "sonarjs/no-empty-collection" = "error"

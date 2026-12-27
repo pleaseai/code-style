@@ -71,7 +71,7 @@ to `package.json`.
   in a directory inside it that git and the mode do not ignore, when
   `bunfig.toml` has its own lint settings, or when the project has no
   `package.json` or uses Yarn Plug'n'Play.
-- `init --fast --plugins` also turns on 120 rules that `bun lint` runs from ESLint
+- `init --fast --plugins` also turns on 122 rules that `bun lint` runs from ESLint
   plugins, and installs their packages. The lint is then slower. A later `init`
   keeps them on until you answer no in the interactive one.
 - Your own `[fmt]` table and `[[lint.overrides]]` tables after the block are kept.

@@ -70,7 +70,7 @@ bun-lint-config를 포함해 모드를 갱신하며, ESLint·Prettier 도구는 
   설정이 있을 때, `package.json`이 없거나
   Yarn Plug'n'Play를 쓸 때는 아무것도 바꾸지 않고 멈춥니다.
 - `init --fast --plugins`를 실행하면 `bun lint`가 ESLint 플러그인으로 실행하는 규칙
-  120개도 켜고, 필요한 패키지를 설치합니다. 대신 린트가 느려집니다. 대화형 `init`에서
+  122개도 켜고, 필요한 패키지를 설치합니다. 대신 린트가 느려집니다. 대화형 `init`에서
   아니요로 답할 때까지 계속 켜져 있습니다.
 - 직접 쓴 `[fmt]` 테이블과 블록 뒤의 `[[lint.overrides]]` 테이블은 그대로 둡니다.
 - 나중에 `init`이나 `update`를 실행해도 이 모드가 유지되고, `doctor`가 구성 요소를 하나씩
