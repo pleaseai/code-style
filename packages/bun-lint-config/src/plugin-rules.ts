@@ -4,7 +4,8 @@ import type { BuiltinRules, PluginSpec } from './generate'
 /**
  * The ESLint plugins lint-plugins.toml loads. `eslintPrefix` is what
  * eslint-config calls a plugin, `prefix` what `bun lint` calls it: the name the
- * plugin gives itself, or the name in `spec`.
+ * plugin gives itself, or the name in `spec`. A disable comment also needs the
+ * `prefix`: `bun lint` ignores one that names the rule as ESLint does.
  */
 export const PLUGINS = [
   { package: 'eslint-plugin-regexp', eslintPrefix: 'regexp', prefix: 'regexp' },
@@ -37,10 +38,37 @@ export const PLUGIN_PEERS = ['eslint', 'typescript', '@typescript-eslint/typescr
 export const LEFT_OUT_PLUGIN_RULES = {
   'sonarjs/no-commented-code': 'reports nothing under bun lint',
   'e18e/prefer-includes': 'the built-in unicorn/prefer-includes reports the same',
+  'antfu/import-dedupe': 'the built-in no-redeclare reports the same',
+  'sonarjs/no-identical-conditions': 'the built-in no-dupe-else-if and no-duplicate-case report the same',
+  'sonarjs/no-dead-store': 'the built-in no-useless-assignment and @typescript-eslint/no-unused-vars report the same variables',
+  'node/process-exit-as-throw': 'reports nothing itself: it changes the code paths of other rules inside ESLint, and cannot with ESLint 10',
   'perfectionist/sort-imports': 'contradicts bun fmt, which sorts imports',
+  'perfectionist/sort-named-imports': 'contradicts bun fmt, which sorts a renamed import by its original name',
   'antfu/consistent-list-newline': 'contradicts bun fmt, which breaks lists by line width',
   'antfu/consistent-chaining': 'contradicts bun fmt, which breaks call chains by line width',
 } satisfies Record<string, string>
+
+/**
+ * Rules in lint-plugins.toml that `bun lint` and ESLint treat differently on
+ * some code, with the difference. test/plugin-cases/ has the code.
+ */
+export const KNOWN_PLUGIN_DIFFERENCES = {
+  'command/command': 'in a TypeScript file, bun lint does not run a command above the first statement when more statements follow, because its syntax tree starts at the first token and not at the start of the file',
+} satisfies Record<string, string>
+
+/**
+ * Rules in lint-plugins.toml that report some of the problems a built-in rule
+ * reports, with what only the plugin rule does.
+ */
+export const PARTLY_DUPLICATE_PLUGIN_RULES = {
+  'node/no-deprecated-api': { builtin: 'unicorn/no-new-buffer', adds: 'every other deprecated API' },
+  'regexp/no-misleading-unicode-character': { builtin: 'no-misleading-character-class', adds: 'quantifiers after such a character, and a fix' },
+  'regexp/no-useless-escape': { builtin: 'no-useless-escape', adds: 'patterns in RegExp calls' },
+  'regexp/strict': { builtin: 'no-useless-escape', adds: 'unescaped brackets and incomplete escapes' },
+  'sonarjs/no-identical-expressions': { builtin: 'no-self-compare', adds: 'operators other than comparisons' },
+  'sonarjs/no-redundant-jump': { builtin: 'no-useless-return', adds: '`continue`' },
+  'unused-imports/no-unused-imports': { builtin: '@typescript-eslint/no-unused-vars', adds: 'declaration files, and a fix that removes the import' },
+} satisfies Record<string, { builtin: string, adds: string }>
 
 function isOn(entry: Linter.RuleEntry | undefined): boolean {
   const severity = Array.isArray(entry) ? entry[0] : entry
