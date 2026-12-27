@@ -21,7 +21,7 @@ import {
   readScripts,
   REPLACED_TOOL_IDS,
 } from './fast-mode.js'
-import { askPluginRules, installPluginPackages, leftoverPluginPackages } from './fast-plugins.js'
+import { askPluginRules, installPluginPackages, leftoverPluginPackages, missingPluginPackages } from './fast-plugins.js'
 import {
   detectPackageManager,
   execCommand,
@@ -348,12 +348,28 @@ function scriptStatus(current: JsonValue | undefined, command: string): string {
   return current === undefined ? t('doctorMissing') : t('doctorScriptDiffers')(command)
 }
 
+function logPluginRules(cwd: string): void {
+  if (!usesPluginRules(cwd)) {
+    log.info(`  ${t('doctorPluginsOff')}`)
+    return
+  }
+  log.info(`  ${t('doctorPluginsOn')}`)
+  const missing = missingPluginPackages(cwd)
+  if (missing === null) {
+    log.warn(`  ${t('doctorPluginsUnknown')}`)
+  }
+  for (const name of missing ?? []) {
+    log.info(`  ${name}: ${t('doctorMissing')}`)
+  }
+}
+
 function logFastMode(cwd: string): void {
   log.info(`${t('doctorFastHeading')}:`)
   const bun = bunStatus(cwd)
   const bunLine = bun.ok ? `Bun ${bun.version}: ${t('doctorOk')}` : bun.problem
   log.info(`  ${bunLine}`)
   log.info(`  bunfig.toml [fmt]: ${hasFormatSettings(cwd) ? t('doctorOk') : t('doctorMissing')}`)
+  logPluginRules(cwd)
 
   const scripts = readScripts(cwd)
   for (const [name, command] of Object.entries(FAST_MODE_SCRIPTS)) {

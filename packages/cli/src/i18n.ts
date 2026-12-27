@@ -48,6 +48,9 @@ interface Messages {
   doctorFastHeading: string
   doctorScriptDiffers: (command: string) => string
   doctorConflict: (conflict: string) => string
+  doctorPluginsOn: string
+  doctorPluginsOff: string
+  doctorPluginsUnknown: string
   doctorOk: string
   doctorMissing: string
   guideSymlink: (path: string) => string
@@ -137,6 +140,9 @@ const messages: Record<Locale, Messages> = {
     doctorFastHeading: 'Fast lint mode',
     doctorScriptDiffers: command => `differs from \`${command}\``,
     doctorConflict: conflict => `Conflict: ${conflict}`,
+    doctorPluginsOn: 'Plugin rules: on',
+    doctorPluginsOff: 'Plugin rules: off',
+    doctorPluginsUnknown: 'The installed @pleaseai/bun-lint-config does not list the packages of the plugin rules. Upgrade it to the latest version.',
     doctorOk: 'OK',
     doctorMissing: 'missing',
     guideSymlink: path => `${path} is a symlink; replace it with a regular file or directory so guides are not written outside the project.`,
@@ -243,6 +249,9 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     doctorFastHeading: '빠른 린트 모드',
     doctorScriptDiffers: command => `\`${command}\`와 다름`,
     doctorConflict: conflict => `충돌: ${conflict}`,
+    doctorPluginsOn: '플러그인 규칙: 켜짐',
+    doctorPluginsOff: '플러그인 규칙: 꺼짐',
+    doctorPluginsUnknown: '설치된 @pleaseai/bun-lint-config에 플러그인 규칙의 패키지 목록이 없습니다. 최신 버전으로 올리세요.',
     doctorOk: '정상',
     doctorMissing: '없음',
     guideSymlink: path => `${path}이(가) 심볼릭 링크입니다. 가이드가 프로젝트 밖에 쓰이지 않도록 일반 파일이나 디렉터리로 바꾸세요.`,

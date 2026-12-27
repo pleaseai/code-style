@@ -80,10 +80,15 @@ export function installPluginPackages(cwd: string, install: (specs: string[]) =>
   if (specs.length > 0) {
     install(specs)
   }
-  const unresolved = packages.map(([name]) => name).filter(name => resolvedVersion(cwd, name) === null)
+  const unresolved = missingPluginPackages(cwd) ?? []
   if (unresolved.length > 0) {
     throw new Error(t('pluginsUnresolved')(unresolved.join(', ')))
   }
+}
+
+/** The packages of the plugin rules that `bun lint` cannot reach from the project; null when their list is missing. */
+export function missingPluginPackages(cwd: string): string[] | null {
+  return readPluginPackages(cwd)?.map(([name]) => name).filter(name => resolvedVersion(cwd, name) === null) ?? null
 }
 
 /** The plugin packages that the project's package.json lists. TypeScript stays out, as projects use it anyway. */

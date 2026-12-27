@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { runInit } from '../src/commands.js'
 import { FAST_MODE_TOOLS } from '../src/fast-mode.js'
 import { satisfiesCaret } from '../src/fast-plugins.js'
-import { bin, bun, dir, hasBunFmt, installPackages, installPluginPackages, PLUGIN_PACKAGES, read, recordDependencies, root, run, snapshot, useFastProject, write } from './test-utils/fast-project.js'
+import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, installPluginPackages, PLUGIN_PACKAGES, problems, read, recordDependencies, root, run, snapshot, useFastProject, write } from './test-utils/fast-project.js'
 
 const PLUGIN_COMMENT = '# Plugin rules: on'
 const ALL_SPECS = PLUGIN_PACKAGES.filter(([name]) => name !== 'typescript').map(([name, range]) => `${name}@${range}`)
@@ -188,6 +188,55 @@ describe.skipIf(!hasBunFmt)('init --fast --plugins', () => {
     }
     expect(read('bunfig.toml')).toBe(plain)
     expect(Object.keys(devDependencies())).toContain('eslint-plugin-regexp')
+  })
+})
+
+describe.skipIf(!hasBunFmt)('update and doctor with the plugin rules', () => {
+  const PLUGIN_NOTE = 'also runs rules of ESLint plugins'
+
+  test('AGENTS.md names the rules only while they are on, also after update', async () => {
+    init('--fast', '--yes')
+    expect(read('AGENTS.md')).not.toContain(PLUGIN_NOTE)
+
+    init('--plugins', '--yes')
+    declarePackages()
+    const block = read('AGENTS.md')
+    expect(block).toContain(PLUGIN_NOTE)
+    expect(run(['update']).status).toBe(0)
+    expect(read('AGENTS.md')).toBe(block)
+
+    await interactive(false)
+    expect(read('AGENTS.md')).not.toContain(PLUGIN_NOTE)
+  })
+
+  test('doctor says whether the rules are on and names each missing package', () => {
+    init('--fast', '--yes')
+    declarePackages()
+    expect(run(['doctor']).stdout).toContain('Plugin rules: off')
+
+    init('--plugins', '--yes')
+    declarePackages()
+    expect(run(['doctor']).stdout).toContain('Plugin rules: on')
+    expect(problems()).toEqual([])
+
+    rmSync(join(dir, 'node_modules/eslint-plugin-command'))
+    rmSync(join(dir, 'node_modules/@e18e/eslint-plugin'))
+    expect(problems().join('\n')).toMatch(/@e18e\/eslint-plugin: missing\n.*eslint-plugin-command: missing/)
+    expect(problems()).toHaveLength(2)
+
+    write('node_modules/@pleaseai/bun-lint-config/package.json', '{}')
+    expect(run(['doctor']).stdout).toContain('does not list the packages of the plugin rules')
+  })
+
+  test('doctor counts a package installed in the workspace root', () => {
+    init('--fast', '--plugins', '--yes')
+    const pkg = join(dir, 'packages/lib')
+    mkdirSync(pkg, { recursive: true })
+    writeFileSync(join(pkg, 'package.json'), '{}')
+    writeFileSync(join(pkg, 'bunfig.toml'), read('bunfig.toml'))
+    const { stdout } = run(['doctor'], { cwd: pkg })
+    expect(stdout).toContain('Plugin rules: on')
+    expect(stdout).not.toContain('eslint-plugin')
   })
 })
 
