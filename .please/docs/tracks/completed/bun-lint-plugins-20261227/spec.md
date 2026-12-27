@@ -19,7 +19,7 @@ It also ships the `strict` rules of the ESLint config as a separate opt-in setti
 - [x] FR-3: provide lint settings that turn on, with the same options and for the same files as `@pleaseai/eslint-config`, each of the 129 rules that `bun lint` runs with the same result as ESLint, and leave out only the rules listed with a reason under FR-6.
 - [x] FR-4: keep the plugin rules from contradicting `bun fmt` with the shared format settings, or from reporting a problem that a built-in rule already reports.
 - [x] FR-5: compare every plugin rule under `bun lint` with the same rule under ESLint, on at least one case per rule that ESLint reports.
-- [x] FR-6: record each of the 129 rules that the plugin settings leave out, with the reason, and each known difference of a rule that they include.
+- [x] FR-6: of the 129 rules, record each one that the plugin settings leave out, with the reason, and each known difference of a rule that they include.
 - [x] FR-7: keep the plugin rules on or off, as the project has them, when `init` or `update` runs again without a new choice, and let users turn them off through the interactive `init`.
 - [x] FR-8: report in `doctor` whether the plugin rules are on, and which of their packages are missing.
 - [x] FR-9: name the plugin rules in the managed `AGENTS.md` block when they are on.
@@ -64,7 +64,7 @@ It also ships the `strict` rules of the ESLint config as a separate opt-in setti
 
 - The maintainer chose loading the plugins over porting the rules, the question plus `--plugins`, installing `eslint` for the rules that need it, and a separate file for the strict rules, on 2026-12-27.
 - With Bun 1.5.0, `eslint-plugin-jsdoc` (17 rules) and `eslint-plugin-unused-imports` (1 rule) do not load unless the `eslint` package is installed. The other nine plugins load without it. ESLint itself never runs.
-- On 203 files, `bun lint` found 759 of the 801 problems that ESLint found with the same 129 rules, and nothing that ESLint did not. The 42 missing ones came from two rules: `sonarjs/no-commented-code` (38), which reports nothing under `bun lint`, and `e18e/prefer-includes` (4), which `unicorn/prefer-includes` already covers. Both are expected to be left out.
+- On 203 files, `bun lint` found 759 of the 801 problems that ESLint found with the same 129 rules, and nothing that ESLint did not. The 42 missing ones came from two rules: `sonarjs/no-commented-code` (38), which reports nothing under `bun lint`, and `e18e/prefer-includes` (4), which `unicorn/prefer-includes` already covers. Both were expected to be left out. The FR-5 comparison kept `e18e/prefer-includes`, which also reports the bitwise `~` forms; the seven rules left out, `sonarjs/no-commented-code` among them, are listed in `packages/bun-lint-config/src/plugin-rules.ts`.
 - Only 34 of the 129 rules reported anything in that comparison, so the others are only known to load. FR-5 closes that.
 - Rules that sort imports or lay out lists and call chains are expected to contradict `bun fmt`: `perfectionist/sort-imports`, `antfu/consistent-list-newline`, and `antfu/consistent-chaining`. The comparison decides.
 - `bun lint` reserves the name `jsdoc` for its built-in plugin, so the plugin's rules need another prefix, which disable comments then have to use.

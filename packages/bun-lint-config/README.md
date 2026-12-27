@@ -410,8 +410,10 @@ you copied. `init` keeps it:
 cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 ```
 
-To turn the rules off, delete the tables copied from `strict.toml` from
-`bunfig.toml`; `init` leaves them alone.
+`init` leaves the copied tables alone. After you upgrade the package, replace them
+in `bunfig.toml` with the new file. Do not append it to the old copy: rules that
+the new file no longer has would stay on. Keep the copy where it is, because a
+later table overrides an earlier one. To turn the rules off, delete the tables.
 
 ## Regenerating
 

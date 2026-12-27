@@ -158,7 +158,7 @@ bunx @pleaseai/code-style init --fast --plugins
 
 The interactive `init` also asks about them after you choose the fast mode. In a project that already uses the mode, `init --plugins` is enough.
 
-This installs what the plugins need as dev dependencies: eleven plugins, `eslint`, `typescript`, and two `@typescript-eslint` packages. ESLint itself never runs, but some plugins do not load without it. If your `package.json` lists TypeScript, `init` keeps your version, which has to be at least 5.0 and below 6.1. With another version, `init` warns. In an npm project that still lacks a plugin package, it stops before installing them instead. It upgrades an ESLint older than 10.12.
+This installs what the plugins need as dev dependencies: eleven plugins, `eslint`, `typescript`, and two `@typescript-eslint` packages. ESLint itself never runs, but some plugins do not load without it. If your `package.json` lists TypeScript, `init` keeps your version, which has to be at least 5.0 and below 6.1. With another version, `init` warns. In an npm project where any of these packages still has to be installed, it stops before installing them instead. The ESLint version has to be 10.12 or a later 10.x; `init` replaces any other version, older or newer.
 
 After that, a later `init` keeps the rules on. `doctor` says whether they are on and names each missing package.
 
@@ -199,7 +199,7 @@ Copy the file to the end of `bunfig.toml`, after the managed block. `init` keeps
 cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 ```
 
-After you upgrade the package, replace the copy yourself. To turn the rules off, delete the tables copied from `strict.toml` from `bunfig.toml`; `init` leaves them alone.
+`init` leaves the copied tables alone. After you upgrade the package, replace them in `bunfig.toml` with the new file. Do not append it to the old copy: rules that the new file no longer has would stay on. Keep the copy where it is, because a later table overrides an earlier one. To turn the rules off, delete the tables.
 
 ## What the mode covers
 

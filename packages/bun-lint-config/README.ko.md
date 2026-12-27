@@ -397,8 +397,10 @@ Bun은 `jsdoc`과 `n`이라는 이름을 이미 쓰고 있고, `eslint-comments`
 cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 ```
 
-규칙을 끄려면 `strict.toml`에서 복사한 테이블을 `bunfig.toml`에서 삭제하세요. `init`은 이
-테이블을 건드리지 않습니다.
+`init`은 복사한 테이블을 건드리지 않습니다. 패키지를 업그레이드한 뒤에는 `bunfig.toml`에서
+이 테이블을 새 파일의 내용으로 바꾸세요. 이전 내용을 두고 덧붙이면 새 파일에서 빠진 규칙이
+계속 켜져 있습니다. 뒤에 있는 테이블이 앞의 테이블보다 우선하므로 위치는 그대로 두세요.
+규칙을 끄려면 테이블을 삭제하세요.
 
 ## 다시 생성하기
 

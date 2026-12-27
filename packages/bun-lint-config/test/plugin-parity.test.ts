@@ -1,7 +1,7 @@
 import type { PluginCases } from './plugin-cases/types'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -43,7 +43,7 @@ const FILES = Object.fromEntries([
 
 interface FileResult {
   filePath: string
-  messages: { ruleId: string | null, line: number, column: number, message: string, fatal?: boolean, fix?: { text: string } }[]
+  messages: { ruleId: string | null, line: number, column: number, message: string, fatal?: boolean, fix?: { range: [start: number, end: number], text: string } }[]
 }
 
 interface Finding {
@@ -51,18 +51,21 @@ interface Finding {
   /** The rule's ESLint id. */
   rule: string
   line: number
-  /** Where the problem starts, the message, and the text of the fix. */
+  /** Where the problem starts, the message, and the range and text of the fix. */
   problem: string
 }
 
 function toFindings(root: string, results: FileResult[]): Finding[] {
   return results.flatMap(({ filePath, messages }) => messages.flatMap(({ ruleId, line, column, message, fatal, fix }) => {
-    const file = filePath.slice(root.length + 1)
+    const file = relative(root, filePath).replaceAll(sep, '/')
     if (fatal) {
       throw new Error(`${file}:${line} is not valid code: ${message}`)
     }
+    // ESLint applies a fix that starts before the file, which `command/command` reports, from the start of the file. `bun
+    // lint` reports that start.
+    const range = fix?.range.map(offset => Math.max(0, offset))
     // Unused disable comments have no rule.
-    return ruleId === null ? [] : [{ file, rule: eslintIds.get(ruleId) ?? ruleId, line, problem: JSON.stringify([line, column, message, fix?.text]) }]
+    return ruleId === null ? [] : [{ file, rule: eslintIds.get(ruleId) ?? ruleId, line, problem: JSON.stringify([line, column, message, range, fix?.text]) }]
   }))
 }
 

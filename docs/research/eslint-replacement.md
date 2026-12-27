@@ -12,18 +12,18 @@ Tracks whether a project can drop ESLint and lint and format with `bun lint`, `a
 
 ### Rule coverage
 
-Rules that `pleaseai()` turns on for at least one JS/TS file, by the tool that can take them over:
+Rules that `pleaseai()` turns on for at least one JS/TS file, by the tool that can take them over. The columns are two ESLint configs, not modes of `init`: an opt-in row counts the rules a project gains by turning that part on. `strict.toml` also makes `eqeqeq`, counted in the first row, stricter.
 
-| Covered by                                      | Default | With `quality` and `strict` |
-| ----------------------------------------------- | ------- | --------------------------- |
-| `bun lint`, the same rule                       | 153     | 153                         |
-| `bun lint`, a native rule it is mapped onto     | 23      | 23                          |
-| ast-grep `quality/`                             | 0       | 12                          |
-| `bun lint`, opt-in `strict.toml`                | 0       | 4                           |
-| `bun lint`, opt-in plugin rules                 | 122     | 122                         |
-| Layout rules (`style/*`), replaced by `bun fmt` | 54      | 54                          |
-| Nothing                                         | 7       | 7                           |
-| **Total**                                       | **359** | **375**                     |
+| Covered by                                      | Default config | With `quality` and `strict` |
+| ----------------------------------------------- | -------------- | --------------------------- |
+| `bun lint`, the same rule                       | 153            | 153                         |
+| `bun lint`, a native rule it is mapped onto     | 23             | 23                          |
+| ast-grep `quality/`                             | 0              | 12                          |
+| `bun lint`, opt-in `strict.toml`                | 0              | 4                           |
+| `bun lint`, opt-in plugin rules                 | 122            | 122                         |
+| Layout rules (`style/*`), replaced by `bun fmt` | 54             | 54                          |
+| Nothing                                         | 7              | 7                           |
+| **Total**                                       | **359**        | **375**                     |
 
 Leaving out the 54 layout rules in that row, Bun's built-in rules cover 176 of 305 rules (58%) in the default config, and 298 (98%) with the plugin rules; the 176 include the 11 `style/jsx-*` rules mapped onto `react/jsx-*`. Another 91 rules check JSON, YAML, TOML, and Markdown, and none of them has a lint replacement; `bun fmt` takes over only their layout.
 
