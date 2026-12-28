@@ -1,14 +1,12 @@
 import type { PluginCases } from './plugin-cases/types'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join, relative, sep } from 'node:path'
-import process from 'node:process'
-import { fileURLToPath } from 'node:url'
+import { readFileSync, rmSync } from 'node:fs'
+import { relative, sep } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ESLint } from 'eslint'
 import { KNOWN_PLUGIN_DIFFERENCES, PARTLY_DUPLICATE_PLUGIN_RULES, PLUGINS } from '../src/plugin-rules'
 import { loadEslintConfigs } from '../src/sources'
 import { DIFFERENT_CASES, DISABLE_COMMENT_CASES, PLUGIN_CASES } from './plugin-cases/index'
+import { bunInAsync, createBunProject, readFiles } from './test-utils/bun-project'
 
 // Runs `bun lint` with lint-plugins.toml and ESLint with the config it is
 // generated from on the same code. ESLint decides the expected result: `bun
@@ -75,20 +73,9 @@ afterAll(() => {
 })
 
 function project(bunfig: string): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'bun-lint-config-')))
+  const root = createBunProject({ ...FILES, 'bunfig.toml': bunfig })
   dirs.push(root)
-  symlinkSync(fileURLToPath(new URL('../../../node_modules', import.meta.url)), join(root, 'node_modules'))
-  for (const [file, code] of Object.entries({ ...FILES, 'bunfig.toml': bunfig })) {
-    mkdirSync(dirname(join(root, file)), { recursive: true })
-    writeFileSync(join(root, file), code)
-  }
   return root
-}
-
-async function bun(cwd: string, ...args: string[]): Promise<{ exitCode: number, stdout: string, stderr: string }> {
-  const child = Bun.spawn([process.execPath, ...args], { cwd, env: { ...process.env, NO_COLOR: '1' }, stdout: 'pipe', stderr: 'pipe' })
-  const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
-  return { exitCode, stdout, stderr }
 }
 
 test('every plugin rule in the settings has a case', () => {
@@ -104,7 +91,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   /** `bun fmt`, `bun lint --fix`, and the `bun fmt` of the second round, which lays out the code the fixes wrote. */
   async function formatAndFix(root: string): Promise<void> {
     for (const [args, expected] of [[['fmt', '.'], 0], [['lint', '--fix', '.'], 1], [['fmt', '.'], 0]] as const) {
-      const { exitCode, stderr } = await bun(root, ...args)
+      const { exitCode, stderr } = await bunInAsync(root, ...args)
       expect(exitCode, stderr).toBe(expected)
     }
   }
@@ -113,7 +100,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     formatted = project(`${read('fmt.toml')}\n${settings}`)
     firstRound = formatAndFix(formatted)
     const root = project(settings)
-    const running = bun(root, 'lint', '--format=json', '.')
+    const running = bunInAsync(root, 'lint', '--format=json', '.')
     const linter = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: await loadEslintConfigs() })
     eslint = toFindings(root, await linter.lintFiles(Object.keys(FILES)))
     const { stdout, stderr } = await running
@@ -164,12 +151,12 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   })
 
   test('after formatting and fixing, a second round fixes nothing more', async () => {
-    const contents = (): Record<string, string> => Object.fromEntries(Object.keys(FILES).map(file => [file, readFileSync(join(formatted, file), 'utf-8')]))
+    const contents = (): Record<string, string> => readFiles(formatted, Object.keys(FILES))
     await firstRound
     const fixed = contents()
     expect(fixed).not.toEqual(FILES)
-    expect((await bun(formatted, 'lint', '--fix', '.')).exitCode).toBe(1)
+    expect((await bunInAsync(formatted, 'lint', '--fix', '.')).exitCode).toBe(1)
     expect(contents()).toEqual(fixed)
-    expect((await bun(formatted, 'fmt', '--check', '.')).exitCode).toBe(0)
+    expect((await bunInAsync(formatted, 'fmt', '--check', '.')).exitCode).toBe(0)
   }, 60_000)
 })

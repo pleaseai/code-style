@@ -433,3 +433,95 @@ files = [ "**/*.config.{,[cm]}[jt]s{,x}", "**/*.config.*.{,[cm]}[jt]s{,x}" ]
 [lint.overrides.rules]
 "n/no-top-level-await" = "off"
 no-console = "off"
+
+[[lint.overrides]]
+files = [ "**/*.vue" ]
+
+[lint.overrides.rules]
+"@typescript-eslint/ban-ts-comment" = [ "error", { ts-expect-error = "allow-with-description" } ]
+"@typescript-eslint/consistent-type-definitions" = [ "error", "interface" ]
+"@typescript-eslint/consistent-type-imports" = [ "error", { disallowTypeAnnotations = false, fixStyle = "separate-type-imports", prefer = "type-imports" } ]
+"@typescript-eslint/method-signature-style" = [ "error", "property" ]
+"@typescript-eslint/no-array-constructor" = "off"
+"@typescript-eslint/no-duplicate-enum-values" = "error"
+"@typescript-eslint/no-empty-object-type" = [ "error", { allowInterfaces = "always" } ]
+"@typescript-eslint/no-explicit-any" = "off"
+"@typescript-eslint/no-extra-non-null-assertion" = "error"
+"@typescript-eslint/no-misused-new" = "error"
+"@typescript-eslint/no-namespace" = "error"
+"@typescript-eslint/no-non-null-asserted-nullish-coalescing" = "error"
+"@typescript-eslint/no-non-null-asserted-optional-chain" = "error"
+"@typescript-eslint/no-require-imports" = "error"
+"@typescript-eslint/no-this-alias" = "error"
+"@typescript-eslint/no-unnecessary-type-constraint" = "error"
+"@typescript-eslint/no-unsafe-declaration-merging" = "error"
+"@typescript-eslint/no-unsafe-function-type" = "error"
+"@typescript-eslint/no-useless-constructor" = "off"
+"@typescript-eslint/no-wrapper-object-types" = "off"
+"@typescript-eslint/prefer-as-const" = "error"
+"@typescript-eslint/prefer-literal-enum-member" = "error"
+"@typescript-eslint/prefer-namespace-keyword" = "error"
+"@typescript-eslint/triple-slash-reference" = "off"
+constructor-super = "off"
+getter-return = "off"
+"n/no-top-level-await" = "off"
+no-class-assign = "off"
+no-const-assign = "off"
+no-dupe-args = "off"
+no-dupe-keys = "off"
+no-extra-boolean-cast = "off"
+no-func-assign = "off"
+no-import-assign = "off"
+no-new-native-nonconstructor = "off"
+no-new-wrappers = "off"
+no-obj-calls = "off"
+no-setter-return = "off"
+no-this-before-super = "off"
+no-undef = "off"
+no-unreachable = "off"
+no-unsafe-negation = "off"
+no-var = "off"
+no-with = "off"
+prefer-exponentiation-operator = "off"
+prefer-object-has-own = "off"
+"slop/no-em-dash" = "error"
+"unused-imports/no-unused-imports" = "off"
+use-isnan = "off"
+valid-typeof = "off"
+
+[[lint.overrides]]
+files = [ "**/*.svelte" ]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-array-constructor" = "off"
+"@typescript-eslint/no-unused-vars" = [ "error", { args = "after-used", argsIgnorePattern = "^_", vars = "all", varsIgnorePattern = "^(_|\\$\\$Props$|\\$\\$Events$|\\$\\$Slots$)" } ]
+"import/no-mutable-exports" = "off"
+no-extra-boolean-cast = "off"
+no-labels = "off"
+no-new-wrappers = "off"
+no-self-assign = "off"
+no-undef = "off"
+no-undef-init = "off"
+no-unsafe-negation = "off"
+no-var = "off"
+prefer-exponentiation-operator = "off"
+prefer-object-has-own = "off"
+"slop/no-em-dash" = "error"
+"unused-imports/no-unused-imports" = "off"
+use-isnan = "off"
+valid-typeof = "off"
+
+[[lint.overrides]]
+files = [ "**/*.astro" ]
+
+[lint.overrides.rules]
+"n/no-top-level-await" = "off"
+no-extra-boolean-cast = "off"
+no-new-wrappers = "off"
+no-undef = "off"
+no-unsafe-negation = "off"
+no-var = "off"
+prefer-const = "off"
+"unused-imports/no-unused-imports" = "off"
+use-isnan = "off"
+valid-typeof = "off"

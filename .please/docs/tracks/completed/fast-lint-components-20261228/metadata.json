@@ -1,0 +1,15 @@
+{
+  "track_id": "fast-lint-components-20261228",
+  "type": "feature",
+  "status": "completed",
+  "created_at": "2026-12-28T07:07:41Z",
+  "updated_at": "2026-12-28T18:45:13Z",
+  "issue": "#142",
+  "pr": "#144",
+  "project": "",
+  "issue_linked": true,
+  "code_branch": "tracks/fast-lint-components-20261228",
+  "stack_tool": "gh-stack",
+  "project_item_id": "",
+  "code_pr": "#144"
+}

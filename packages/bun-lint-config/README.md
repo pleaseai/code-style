@@ -42,6 +42,9 @@ What is left out:
   `unused-imports`, `eslint-comments`, `command`, and `e18e`. In a project that
   uses `bun fmt`, [`lint-plugins.toml`](#plugin-rules) adds most of these rules;
 - JSON, YAML, TOML, and Markdown, which `bun lint` does not lint;
+- Vue, Svelte, and Astro files, whose scripts `lint-fmt.toml` and
+  `lint-plugins.toml` cover. See
+  [Vue, Svelte, and Astro files](#vue-svelte-and-astro-files);
 - formatting, which `bun fmt` does. See [Formatting with `bun fmt`](#formatting-with-bun-fmt).
 
 An `off` setting is written only where it turns off a rule that is on by
@@ -331,6 +334,83 @@ export default pleaseai({
     'yaml/block-sequence': 'off',
   },
 })
+```
+
+## Vue, Svelte, and Astro files
+
+`bun lint` skips these files by default. `lint-fmt.toml` and `lint-plugins.toml`
+have one override for each of the three types, and this command checks the
+`<script>` blocks and the Astro frontmatter with them:
+
+```bash
+bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern "**/*.{vue,svelte,astro}"
+```
+
+In a project that has such files, `please-style init --fast` adds the command to
+the `lint` and `lint:fix` scripts, after `bun lint` for the JavaScript and
+TypeScript files. The commands are joined with `&&`, so a problem in one of those
+files stops the script before it reaches the component files.
+
+- **What it checks:** the rules that `@pleaseai/eslint-config` turns on for the
+  scripts of each type, as far as the file has them.
+- **What it does not check:** templates, markup, styles, the rules of the `vue`,
+  `svelte`, and `astro` ESLint plugins, unused variables and imports, `var`
+  declarations (the fix of `no-var` can make a variable that the template assigns
+  a `const`), and scripts whose `type` is an expression. In Vue and Svelte files
+  also `no-array-constructor`, `no-new-wrappers`,
+  `prefer-exponentiation-operator`, and `prefer-object-has-own`, and in Vue files `no-wrapper-object-types`:
+  their fix rewrites the use of a name such as `Math`, also when the other script
+  of the file imports its own `Math`. `no-extra-boolean-cast` is off for all three
+  types, because its fix removes the call of a `Boolean` that the file itself
+  imports. `use-isnan` and `valid-typeof` are off for all three types too, in
+  Svelte and Astro files `no-unsafe-negation`, and in Astro files
+  `no-new-wrappers`: with this command, their fix changes what the code does, such
+  as `value === NaN` to `isNaN(value)`. In Vue files, `no-import-type-side-effects`
+  is off, because its fix turns `import {} from './register'` into a type import,
+  which no longer runs the module. `strict.toml` does not apply to these files.
+- **Known differences:** `src/component-rules.ts` lists the rules that are left
+  out, the ones that report nothing, and the ones that differ from ESLint, each
+  with the reason. `test/component-parity.test.ts` compares every rule with ESLint.
+  Many differences in Vue and Svelte files have one cause: `bun lint` checks each
+  script on its own, while ESLint reads both as one module. A rule that needs both
+  scripts can miss a problem or report one, and an `eslint-disable` comment covers
+  only its own script.
+- **Client scripts of Astro:** ESLint checks each client `<script>` of an Astro file
+  as a TypeScript file. `bun lint` selects rules by path, so it gives these scripts
+  the rules of the frontmatter. Most TypeScript rules, `no-var`, `prefer-const`, and
+  `n/no-top-level-await` do not run there. `ASTRO_CLIENT_SCRIPT_DIFFERENCES` in
+  `src/component-rules.ts` lists all of them.
+- **The options:** Bun does not document them for this use, so a test fails when a
+  Bun version no longer checks the files this way. `--flavor=oxlint` makes
+  `bun lint` read the files. `--allow=correctness` turns off default rules that the
+  ESLint config does not have. The two plugin options add the `import/*` and `n/*`
+  rules.
+
+The second command parses every `<script>` of a file as code, also a JSON-LD
+script in `<svelte:head>` and a `<script>` inside a string in a template
+attribute or interpolation, where `lint:fix` can rewrite it. A valid Svelte file
+with a JSON-LD script gives a parse error, and the command fails. Bun has no
+option for this, and disable comments and an empty override do not help. Write
+the tag with `{@html}` instead. Keep the backslash in `<\/script>`:
+
+```svelte
+<svelte:head>
+  {@html `<script type="application/ld+json">{"@context": "x"}<\/script>`}
+</svelte:head>
+```
+
+A `<script>` inside a custom block of a Vue file fails the same way. Astro files
+with a JSON-LD script pass.
+
+To change a rule for these files only, add an override after the managed block, or
+after the tables you copied:
+
+```toml
+[[lint.overrides]]
+files = [ "**/*.{vue,svelte,astro}" ]
+
+[lint.overrides.rules]
+curly = "off"
 ```
 
 ## Plugin rules

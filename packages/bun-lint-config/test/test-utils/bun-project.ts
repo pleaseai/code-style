@@ -1,29 +1,50 @@
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { afterEach } from 'bun:test'
 
 const NODE_MODULES = fileURLToPath(new URL('../../../../node_modules', import.meta.url))
 
-/** Returns a function that creates a temporary project with the packages of this repository, removed after the test. */
-export function useBunProjects(): () => string {
+/** Creates a temporary project with the packages of this repository. The caller removes it. */
+export function createBunProject(files: Record<string, string> = {}): string {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'bun-lint-config-')))
+  // Plugins resolve from the directory of bunfig.toml upward.
+  symlinkSync(NODE_MODULES, join(dir, 'node_modules'))
+  for (const [file, code] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true })
+    writeFileSync(join(dir, file), code)
+  }
+  return dir
+}
+
+/** Returns `createBunProject` for the tests of a file, with each project removed after its test. */
+export function useBunProjects(): typeof createBunProject {
   const dirs: string[] = []
   afterEach(() => {
     dirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true }))
   })
-  return () => {
-    const dir = mkdtempSync(join(tmpdir(), 'bun-lint-config-'))
+  return (files) => {
+    const dir = createBunProject(files)
     dirs.push(dir)
-    // Plugins resolve from the directory of bunfig.toml upward.
-    symlinkSync(NODE_MODULES, join(dir, 'node_modules'))
     return dir
   }
+}
+
+export function readFiles(dir: string, names: string[]): Record<string, string> {
+  return Object.fromEntries(names.map(name => [name, readFileSync(join(dir, name), 'utf-8')]))
 }
 
 /** Runs the Bun of this test run in `dir`. */
 export function bunIn(dir: string, ...args: string[]) {
   const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, ...args], { cwd: dir, env: { ...process.env, NO_COLOR: '1' } })
-  return { exitCode, output: `${stdout}${stderr}` }
+  return { exitCode, stdout: `${stdout}`, output: `${stdout}${stderr}` }
+}
+
+/** Like `bunIn`, but several can run at once. */
+export async function bunInAsync(dir: string, ...args: string[]) {
+  const child = Bun.spawn([process.execPath, ...args], { cwd: dir, env: { ...process.env, NO_COLOR: '1' }, stdout: 'pipe', stderr: 'pipe' })
+  const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+  return { exitCode, stdout, stderr }
 }

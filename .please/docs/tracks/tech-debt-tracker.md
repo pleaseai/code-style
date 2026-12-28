@@ -22,6 +22,9 @@
 | TD-015 | bun-lint-plugins-20261227      | A TypeScript that is only an optional peer counts as the project's own, so `init --fast --plugins` stops in an npm project where another package brings a version outside the range           | Low      | 2026-12-28 |
 | TD-016 | bun-lint-plugins-20261227      | `installPackages` starts the package manager without a shell, so the `.cmd` shims of npm, pnpm, and Yarn probably do not start on Windows; affects every `init`, and is older than this track | Low      | 2026-12-28 |
 | TD-017 | bun-lint-plugins-20261227      | The README does not say that `bun lint` reports TypeScript imports used only in JSDoc comments as unused, which ESLint accepts; older than this track                                         | Low      | 2026-12-28 |
+| TD-018 | fast-lint-components-20261228  | `init` and `doctor` do not report a nested lint config in a directory whose name differs only in case from a `.gitignore` pattern; older than this track                                      | Low      | 2026-12-29 |
+| TD-019 | fast-lint-components-20261228  | The component command relies on file patterns with `--flavor=oxlint`, which Bun does not document for this use; replace it when `bun lint` supports component files itself                    | Low      | 2026-12-29 |
+| TD-020 | fast-lint-components-20261228  | Known issues of PR #144: fixes that reach code of the other script or a `<script>` in a template string, and ignore files or symbolic links that `init` and `bun lint` read differently       | Low      | 2026-12-29 |
 
 ## Resolved
 

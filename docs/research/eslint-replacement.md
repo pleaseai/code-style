@@ -4,8 +4,8 @@ Tracks whether a project can drop ESLint and lint and format with `bun lint`, `a
 
 [`bun-lint-compatibility.md`](./bun-lint-compatibility.md) answers a different question: how the ESLint config behaves when `bun lint` runs it. Here, no ESLint config is loaded at all; the opt-in plugin rules load ESLint plugins, without an ESLint config.
 
-- **Status:** not a full replacement. It works as a fast mode for JS/TS projects that accept the losses below. With the opt-in plugin rules, one JS/TS check is lost; the rules for other file types stay uncovered, except that component scripts can be linted with [a second config](#component-scripts).
-- **Last measured:** rule coverage and speed on 2026-12-27, the rest on 2026-12-26, with Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 10.0.0, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
+- **Status:** not a full replacement. It works as a fast mode for JS/TS projects that accept the losses below. With the opt-in plugin rules, one JS/TS check is lost; the rules for other file types stay uncovered, except the scripts of [Vue, Svelte, and Astro files](#component-scripts).
+- **Last measured:** component scripts on 2026-12-28, rule coverage and speed on 2026-12-27, the rest on 2026-12-26, with Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 10.0.0, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
 - **Exit condition:** every row under [Open gaps](#open-gaps) is either covered or accepted as a loss. Then decide whether `@pleaseai/eslint-config` stays the default.
 
 ## Current results
@@ -37,53 +37,65 @@ The plugin rules are off by default because they make `bun lint` slower ([Speed]
 
 ### File types
 
-| Files            | Lint                                                                      | Format with `bun fmt` |
-| ---------------- | ------------------------------------------------------------------------- | --------------------- |
-| JS, TS, JSX, TSX | `bun lint` and ast-grep                                                   | yes                   |
-| JSON, YAML, TOML | none                                                                      | yes                   |
-| Markdown, MDX    | none                                                                      | yes                   |
-| Vue, Svelte      | none by default; scripts only, with [a second config](#component-scripts) | yes                   |
-| Astro            | none by default; scripts only, with [a second config](#component-scripts) | no                    |
+| Files            | Lint                                                                 | Format with `bun fmt` |
+| ---------------- | -------------------------------------------------------------------- | --------------------- |
+| JS, TS, JSX, TSX | `bun lint` and ast-grep                                              | yes                   |
+| JSON, YAML, TOML | none                                                                 | yes                   |
+| Markdown, MDX    | none                                                                 | yes                   |
+| Vue, Svelte      | scripts only, with [a second `bun lint` command](#component-scripts) | yes                   |
+| Astro            | scripts only, with [a second `bun lint` command](#component-scripts) | no                    |
 
-`bun lint` configured through `bunfig.toml` ignores every file type except JS/TS, even when `[[lint.overrides]]` names the others.
+Without extra options, `bun lint` configured through `bunfig.toml` ignores every file type except JS/TS, even when `[[lint.overrides]]` names the others.
 
 ### Component scripts
 
-`bun lint` can check the scripts of Vue, Svelte, and Astro files today, but only when it reads an Oxlint config file. It then lints the `<script>` blocks and the Astro frontmatter, and still applies the rules in `[lint]` of `bunfig.toml`. `please-style init --fast` does not set this up yet; [#142](https://github.com/pleaseai/code-style/issues/142) tracks that.
-
-Put the environments and the framework's globals in a separate file, here `components.oxlintrc.json`:
-
-```json
-{
-  "env": { "browser": true, "node": true, "es2025": true },
-  "globals": { "defineProps": "readonly", "defineEmits": "readonly" }
-}
-```
-
-Then run it as a second command. The pattern can name file types that the project does not have, but `bun lint` exits with 1 when no file matches at all:
+In a project that has Vue, Svelte, or Astro files, `please-style init --fast` adds a second command that checks their `<script>` blocks and the Astro frontmatter ([#142](https://github.com/pleaseai/code-style/issues/142)):
 
 ```bash
-bun lint --no-script
-bun lint --no-script --config components.oxlintrc.json '**/*.{vue,svelte,astro}'
+bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern "**/*.{vue,svelte,astro}"
 ```
 
-Do not name the file `.oxlintrc.json`. Bun then loads it in the first command too, which changes the JS/TS results. Measured on VueUse (commit `2f66fc6`, 216 `.vue` files) with `lint-fmt.toml`:
+**Method.** `--flavor=oxlint` makes `bun lint` read these files without an Oxlint config, and it still applies `[lint]` of `bunfig.toml`. By itself, it also turns on Oxlint's default rules and leaves the `import/*` and `n/*` rules out; the other three options correct that. Bun does not document the options for this use. `lint-fmt.toml` and `lint-plugins.toml` have one override per file type, generated from the rules that ESLint resolves for a file of that type.
 
-| Setup                                    | JS/TS problems        | `.vue` problems  |
-| ---------------------------------------- | --------------------- | ---------------- |
-| `bunfig.toml` only                       | 917                   | 0, files ignored |
-| `.oxlintrc.json` next to it, one command | 886                   | 82               |
-| Separate config file, second command     | 917, output identical | 65               |
+**Coverage.** Rules that `pleaseai()` turns on for one component file of each type:
 
-The second command lists the Vue macros under `globals`; 17 of the 82 problems were `no-undef` reports for them.
+| Covered by                                                 | Vue     | Svelte  | Astro   |
+| ---------------------------------------------------------- | ------- | ------- | ------- |
+| `bun lint`, built-in rules                                 | 103     | 96      | 102     |
+| `bun lint`, opt-in plugin rules                            | 78      | 78      | 77      |
+| On, but reports nothing in these scripts                   | 7       | 6       | 5       |
+| Left out, because it reports or breaks correct code        | 11      | 13      | 9       |
+| Nothing, because the rule contradicts `bun fmt`            | 4       | 4       | 4       |
+| Layout rules (`style/*`)                                   | 64      | 62      | 60      |
+| Nothing: rules of the `vue`, `svelte`, and `astro` plugins | 150     | 45      | 8       |
+| **Total**                                                  | **417** | **304** | **265** |
 
-Limits:
+`bun fmt` replaces the layout rules in Vue and Svelte files. It skips Astro files, so nothing replaces them there.
 
-- Templates and markup are not linted, and `bun lint` has no `vue/*` rules. A project that needs those keeps ESLint for its components.
-- `no-unused-vars` reported nothing in component scripts, so unused variables and imports stay unnoticed.
-- Rules that need types, such as `typescript/no-floating-promises`, do not run in `.vue` files, and Bun does not say so. [`vue-typecheck lint`](https://github.com/mttzzz/vue-typecheck#lint-rules-that-need-types) is a third-party tool for them, not tested here.
-- Turning `no-undef` off in the Oxlint config had no effect, because the rule in `bunfig.toml` applied. List the framework's globals instead, such as `$state` and `$props` for Svelte and `Astro` for Astro.
-- The plugin rules were not tested on component files. Svelte and Astro were tested on small samples only.
+**Comparison with ESLint.** `test/component-parity.test.ts` runs every rule that is on for a type under both linters, on at least one case that ESLint reports. [`src/component-rules.ts`](../../packages/bun-lint-config/src/component-rules.ts) lists what differs, with the reason: 7 rules that report nothing in at least one type, and 48 that report most problems as ESLint does. That is 45 rules in Vue files, 49 in Svelte files, and 20 in Astro files. Many differences in Vue and Svelte files have one cause: `bun lint` checks each script on its own, while ESLint reads both as one module. A rule that needs both scripts can miss a problem or report one, and an `eslint-disable` comment covers only its own script. Then both linters ran with the plugin rules on the component files of four projects. This comparison counts only the rules that are on for the type, so it does not show the gap for the client scripts of Astro below:
+
+| Project                 | Component files | Other than the listed differences                      |
+| ----------------------- | --------------- | ------------------------------------------------------ |
+| VueUse                  | 195             | none                                                   |
+| shadcn-svelte `bca34ee` | 2,191           | none                                                   |
+| Starlight `a919937`     | 95              | none                                                   |
+| AstroWind `14e1a69`     | 91              | one script, whose `type` is an expression, is not read |
+
+ESLint took 7 to 40 s for these files and `bun lint` 1.2 to 2.5 s. These are the times of the comparison on macOS, not a benchmark.
+
+**Gaps.**
+
+- Templates, markup, and styles are not linted, and `bun lint` has none of the framework rules. A project that needs those keeps ESLint for its components.
+- Unused variables and imports stay unnoticed. `bun lint` skips `no-unused-vars` in these files, and the fix of `unused-imports/no-unused-imports` deletes imports that only the template uses, so that rule is left out.
+- `var` is not reported in these files. The fix of `no-var` does not see the writes in the template and makes a variable that only the template assigns a `const`, so that rule is left out.
+- Five rules are left out in Vue files, and the first four of them in Svelte files too: `no-array-constructor`, `no-new-wrappers`, `prefer-exponentiation-operator`, `prefer-object-has-own`, and `no-wrapper-object-types`. Their fix rewrites the use of a global name such as `Math`, also when the other script of the file imports its own `Math`.
+- `no-extra-boolean-cast` is left out for all three types, because its fix removes the call of a `Boolean` that the file itself imports.
+- `use-isnan` and `valid-typeof` are left out for all three types, `no-unsafe-negation` in Svelte and Astro files, and `no-new-wrappers` in Astro files too. With `--flavor=oxlint`, `bun lint --fix` rewrites `value === NaN` to `isNaN(value)`, `typeof value === undefined` to `typeof value === "undefined"`, `!key in value` to `!(key in value)`, and `new String(value)` to `String(value)`, which changes what the code does. ESLint has no fix for these rules, and `bun lint --fix` makes none in JS and TS files. A TypeScript type check reports `value === NaN` and `!key in value`, but not `value === Number.NaN` or `typeof value === undefined`. `component-parity.test.ts` checks that these lines stay as they are.
+- `@typescript-eslint/no-import-type-side-effects` is left out in Vue files. There, `bun lint` also reports `import {} from './register'`, and its fix makes that a type import, which no longer runs the module. `import/consistent-type-specifier-style` still reports `import { type Size }`.
+- The client `<script>` blocks of an Astro file get the rules of the frontmatter. ESLint checks them as TypeScript files, and `bun lint` selects rules by path. So 91 rules of the ESLint config do not run there, such as `no-var`, `prefer-const`, `n/no-top-level-await`, and most TypeScript rules, and 13 others do. `ASTRO_CLIENT_SCRIPT_DIFFERENCES` in `src/component-rules.ts` lists them.
+- `no-undef` is off for all three types, because it reports compiler macros and auto-imported names. ESLint turns it off for Vue and Svelte too. An earlier version of this document said that it cannot be turned off. It can, in an override of `bunfig.toml` for these files; an entry in an Oxlint config has no effect.
+- Rules that need types do not run in component files. [`vue-typecheck lint`](https://github.com/mttzzz/vue-typecheck#lint-rules-that-need-types) is a third-party tool for them in Vue files, not tested here.
+- A problem in a JS/TS file stops the `lint` script before it reaches the component files.
 
 ### Formatting
 
@@ -168,7 +180,7 @@ The routes are candidates, not decisions. "Covered by the opt-in" means that the
 | `strict` rules missing from `lint.toml`   | 4     | The opt-in `strict.toml` has them                                                                                                                                                                                                                                                                                                                         | covered by the opt-in |
 | `quality/*` cases the ast-grep ports miss | –     | Accepted per rule in #127 step 1, documented in each guide                                                                                                                                                                                                                                                                                                | accepted              |
 | JSON, YAML, TOML, Markdown rules          | 91    | `bun fmt` for layout. Checks such as `jsonc/no-dupe-keys` and `markdown/no-missing-link-fragments` need another tool or stay in ESLint                                                                                                                                                                                                                    | open                  |
-| Astro, Vue, Svelte files                  | –     | Scripts can be linted with [a second config](#component-scripts); #142 tracks it for `init --fast`. Templates and framework rules wait for Bun, and projects that need them keep ESLint                                                                                                                                                                   | open                  |
+| Astro, Vue, Svelte files                  | –     | `init --fast` lints [the scripts](#component-scripts) (#142). Templates and framework rules wait for Bun, and projects that need them keep ESLint                                                                                                                                                                                                         | open                  |
 | Code style of `bun fmt`                   | 54    | Accepted for the fast mode in #127 step 2: `fmt.toml` sets the Prettier style closest to ours, and `lint-fmt.toml` does not contradict it, except for one import case described above                                                                                                                                                                     | accepted              |
 | Disable comments                          | –     | Mapped rules need the native name: `eslint-disable antfu/no-top-level-await` does not silence `n/no-top-level-await`. With the plugin rules, `jsdoc/*`, `node/*`, and `eslint-comments/*` have other names too; the [guide](https://code-style.pages.dev/en/fast-lint-mode#disable-comments-for-plugin-rules) lists them. ast-grep uses `ast-grep-ignore` | open                  |
 
@@ -203,7 +215,8 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
 
 4. For the formatting table, append `packages/bun-lint-config/fmt.toml` to `bunfig.toml` in a second copy that still has `eslint.config.ts`. Run `bun fmt --no-script` on the JS/TS files, then `eslint --no-cache` on the same files. For the Markdown row, format one copy of the `.md` and `.mdx` files with `bun fmt` and one with Prettier, using the same options but `sortImports = false` and no `ignorePatterns`, and compare them with `diff -r`. Then format a third copy with `bun fmt` and `sortImports = true`, and compare it with the Prettier copy.
 5. Lint one file of each type in the file type table that contains a `debugger` statement, a duplicate key, or a broken link.
-6. Update the tables, the gap states, "Last measured", and the log.
+6. Run the tests of `packages/bun-lint-config`. They fail when a Bun version no longer checks component scripts with the options above, or when a rule differs from ESLint in a new way.
+7. Update the tables, the gap states, "Last measured", and the log.
 
 ## Watch list
 
@@ -224,3 +237,4 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
 | 2026-12-27 | `1.5.0+9749a871a` | 129 of 359            | Counted again, no change. The canary `1.5.1-canary.1+f4d77acea` lists the same rules, and its `bun fmt` output on this repository with `fmt.toml` is identical |
 | 2026-12-27 | `1.5.0+9749a871a` | 7 of 359              | #136: added the opt-in plugin rules (122 of the 129) and `strict.toml`, and measured the speed again. Without the opt-ins, still 129                           |
 | 2026-12-28 | `1.5.0+9749a871a` | 7 of 359              | Rules not counted again. Found that an Oxlint config makes `bun lint` check Vue, Svelte, and Astro scripts, and tested it on VueUse (#142)                     |
+| 2026-12-28 | `1.5.0+9749a871a` | 7 of 359              | #142: `init --fast` lints the scripts of Vue, Svelte, and Astro files, compared with ESLint per rule and on four projects                                      |

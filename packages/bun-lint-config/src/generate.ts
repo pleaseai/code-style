@@ -1,5 +1,7 @@
 import type { Linter } from 'eslint'
+import type { ComponentType } from './component-rules'
 import { stringify } from 'smol-toml'
+import { COMPONENT_TYPES, LEFT_OUT_COMPONENT_RULES } from './component-rules'
 import { PLUGIN_PEERS, PLUGINS } from './plugin-rules'
 import { OPTION_VALUE_MAP, RULE_MAP } from './rule-map'
 
@@ -166,6 +168,11 @@ function toGlobs(patterns: unknown[]): string[] {
   })
 }
 
+/** The Bun.Glob patterns of a `files` value, in which a nested list matches the files that all of its globs match. */
+function fileGlobs(files: NonNullable<Linter.Config['files']>): string[] {
+  return files.flatMap(entry => Array.isArray(entry) ? intersectGlobs(entry) : toGlobs([entry]))
+}
+
 function toToml(value: unknown, rule: string): TomlValue {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     return value
@@ -314,9 +321,7 @@ function intersectGlobs(patterns: string[]): string[] {
 /** The files an item's rules apply to: `undefined` for every file, an empty list when no linted file matches. */
 function scopeOf(item: Linter.Config, excludeFiles: string[]): string[] | undefined {
   if (item.files !== undefined && item.files !== null) {
-    return item.files
-      .flatMap(entry => Array.isArray(entry) ? intersectGlobs(entry) : toGlobs([entry]))
-      .filter(isLintedGlob)
+    return fileGlobs(item.files).filter(isLintedGlob)
   }
   return excludeFiles.some(isLintedGlob) ? ['**/*'] : undefined
 }
@@ -445,6 +450,88 @@ function completePairs(overrides: Override[], base: Map<string, RuleEntry>, inde
   })
 }
 
+function matches(globs: string[], path: string): boolean {
+  return globs.some(glob => new Bun.Glob(glob).match(path))
+}
+
+/** The rules `configs` set for the file at `path`, as ESLint combines them. */
+function rulesForFile(configs: Linter.Config[], path: string, index: RuleIndex): Map<string, RuleEntry> {
+  const rules = new Map<string, RuleEntry>()
+  for (const item of configs) {
+    const applies = item.files === undefined || matches(fileGlobs(item.files), path)
+    if (item.rules === undefined || !applies || matches(toGlobs(item.ignores ?? []), path)) {
+      continue
+    }
+    for (const [rule, entry] of collectRules(item, index)) {
+      rules.set(rule, withOptions(entry, rules.get(rule)))
+    }
+  }
+  return rules
+}
+
+/** Moves the entry of every core rule to its `@typescript-eslint` version, unless that one is on. */
+function mergePairs(rules: Map<string, RuleEntry>, index: RuleIndex): void {
+  for (const id of index.onByDefault.keys()) {
+    const core = id.replace(/^@typescript-eslint\//, '')
+    const entry = rules.get(core)
+    if (core === id || entry === undefined || !index.onByDefault.has(core)) {
+      continue
+    }
+    rules.delete(core)
+    if (severityOf(rules.get(id) ?? 'off') === 'off') {
+      rules.set(id, entry)
+    }
+  }
+}
+
+/**
+ * The entries of `wanted` that `base` does not have. The lint command for
+ * component scripts turns the default rules off, so a rule that is on is
+ * written even when `bun lint` turns it on by itself.
+ */
+function changedRules(wanted: Map<string, RuleEntry>, base: Map<string, RuleEntry>, index: RuleIndex): Map<string, RuleEntry> {
+  const rules = new Map<string, RuleEntry>()
+  for (const [rule, entry] of wanted) {
+    const previous = base.get(rule)
+    if (severityOf(entry) === 'off') {
+      const wasOn = previous === undefined ? index.onByDefault.get(rule) === true : severityOf(previous) !== 'off'
+      if (wasOn) {
+        rules.set(rule, 'off')
+      }
+      continue
+    }
+    if (Bun.deepEquals(entry, previous)) {
+      continue
+    }
+    const wouldKeepOptions = !Array.isArray(entry) && Array.isArray(previous)
+    if (wouldKeepOptions) {
+      throw new Error(`"${rule}" has no options for component scripts, but would keep those of [lint.rules]`)
+    }
+    rules.set(rule, entry)
+  }
+  return rules
+}
+
+/**
+ * The override for the scripts of one component type: how the rules `configs`
+ * set for such a file differ from `base`. `bun lint` reads these scripts as
+ * TypeScript, also without `lang="ts"`, so of a core rule and its
+ * `@typescript-eslint` version, only the entry of the latter counts.
+ */
+function componentOverride(type: ComponentType, configs: Linter.Config[], base: Map<string, RuleEntry>, overrides: Override[], index: RuleIndex): Override {
+  // The files do not have to exist.
+  const path = `src/Component.${type}`
+  if (overrides.some(({ files }) => matches(files, path))) {
+    throw new Error(`An override for JS and TS files also matches ${path}`)
+  }
+  const wanted = rulesForFile(configs, path, index)
+  const before = new Map(base)
+  mergePairs(wanted, index)
+  mergePairs(before, index)
+  Object.keys(LEFT_OUT_COMPONENT_RULES[type]).forEach(rule => wanted.set(rule, 'off'))
+  return { files: [`**/*.${type}`], rules: changedRules(wanted, before, index) }
+}
+
 /** ignorePatterns are .gitignore lines, which have no braces. */
 function addIgnorePatterns(ignorePatterns: Set<string>, globs: string[]): void {
   for (const glob of globs) {
@@ -471,8 +558,10 @@ interface LintTables {
  * dropped, and any of them that is not `off` throws.
  * `plugins` are the ESLint plugins `bun lint` loads, whose rules
  * `builtinRules` then also has to hold.
+ * `componentConfigs` are the same configs with the component types on. They add
+ * one override for the scripts of each type and change nothing else.
  */
-export function generateLintToml(configs: Linter.Config[], builtinRules: BuiltinRules, ruleMap: Record<string, string> = RULE_MAP, header: string = HEADER, plugins: PluginSpec[] = []): string {
+export function generateLintToml(configs: Linter.Config[], builtinRules: BuiltinRules, ruleMap: Record<string, string> = RULE_MAP, header: string = HEADER, plugins: PluginSpec[] = [], componentConfigs?: Linter.Config[]): string {
   const index = indexRules(builtinRules, ruleMap)
   const ignorePatterns = new Set<string>()
   const base = new Map<string, RuleEntry>()
@@ -506,6 +595,9 @@ export function generateLintToml(configs: Linter.Config[], builtinRules: Builtin
   pruneRules(base, overrides, index.onByDefault, turnedOn)
   overrides.forEach((override, i) => pruneRules(override.rules, overrides.slice(i + 1), index.onByDefault, turnedOn))
   completePairs(overrides, base, index, builtinRules)
+  if (componentConfigs !== undefined) {
+    overrides.push(...COMPONENT_TYPES.map(type => componentOverride(type, componentConfigs, base, overrides, index)))
+  }
 
   const lint: Partial<LintTables> = {}
   if (ignorePatterns.size > 0) {

@@ -14,6 +14,7 @@ import {
   usesFastMode,
   usesPluginRules,
 } from './bunfig.js'
+import { checksComponentScripts } from './fast-scripts.js'
 import {
   buildMarkerBlock,
   isPackageInstalled,
@@ -168,6 +169,10 @@ const AGENTS_FAST_MODE = `- Linters: \`bun lint\` and \`ast-grep scan\`; formatt
 const AGENTS_PLUGIN_RULES = `- \`bun lint\` also runs rules of ESLint plugins; in a disable comment, use the rule name it prints
 `
 
+const AGENTS_COMPONENTS = `- The \`lint\` script also checks the scripts of Vue, Svelte, and Astro files, but not their templates or styles; plain
+  \`bun lint\` skips these files
+`
+
 const AGENTS_TYPESCRIPT = `- No semicolons, single quotes, 2-space indent, trailing commas, LF line endings
 - ESM only: never emit \`require\`/\`module.exports\`
 - TypeScript: \`strict: true\`, prefer \`type\` over \`interface\`, no implicit \`any\`
@@ -208,8 +213,9 @@ function agentsBody(ctx: ToolContext, languages: Language[], fast: boolean): str
     ? `${guides.slice(0, -1).join(', ')} and ${guides.at(-1)}`
     : guides[0]
   const plugins = fast && (ctx.plugins ?? usesPluginRules(ctx.cwd)) ? AGENTS_PLUGIN_RULES : ''
-  const linter = fast ? `${AGENTS_FAST_MODE}${plugins}` : AGENTS_ESLINT
-  const typescript = languages.includes('typescript') ? `${linter}${AGENTS_TYPESCRIPT}` : ''
+  const components = fast && checksComponentScripts(ctx.cwd) ? AGENTS_COMPONENTS : ''
+  const linter = fast ? `${AGENTS_FAST_MODE}${components}${plugins}` : AGENTS_ESLINT
+  const typescript = languages.includes('typescript') ? `${linter}${AGENTS_TYPESCRIPT}` : components
   return `${AGENTS_INTRO}${typescript}${AGENTS_GENERAL}${wantsCodeOrganization(ctx) ? AGENTS_CODE_ORGANIZATION : ''}- Conventional Commits for all commit messages
 
 For the full rules (what an AI coding assistant needs to know before writing code),
