@@ -15,13 +15,12 @@ import {
   assertFastModePossible,
   bunStatus,
   dropReplacedFormatSettings,
-  FAST_MODE_SCRIPTS,
   FAST_MODE_TOOLS,
   fastModeConflicts,
-  readScripts,
   REPLACED_TOOL_IDS,
 } from './fast-mode.js'
 import { askPluginRules, installPluginPackages, leftoverPluginPackages, leftoverPluginRuleEntries, missingPluginPackages } from './fast-plugins.js'
+import { FAST_MODE_SCRIPTS, readScripts } from './fast-scripts.js'
 import {
   detectPackageManager,
   execCommand,

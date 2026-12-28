@@ -37,7 +37,8 @@ interface Messages {
   fastOwnLintSettings: string
   fastOutdatedConfig: string
   fastFilesMissing: string
-  fastBunAfterInstall: (problem: string) => string
+  fastNoComponentSettings: string
+  fastStoppedAfterInstall: (problem: string) => string
   fastFormatFailed: (reason: string) => string
   pluginsNeedFast: string
   pluginsConfirm: string
@@ -132,7 +133,8 @@ const messages: Record<Locale, Messages> = {
     fastOwnLintSettings: 'bunfig.toml has its own lint settings. Remove its [lint] tables and lint.* keys. After the setup, add your own rules as [[lint.overrides]] tables after the managed block.',
     fastOutdatedConfig: 'The installed @pleaseai/bun-lint-config is missing lint-fmt.toml or fmt.toml. Upgrade it to the latest version.',
     fastFilesMissing: 'The packages were installed, but @pleaseai/bun-lint-config is missing lint-fmt.toml or fmt.toml, so no settings were written. Upgrade it to the latest version and run init again.',
-    fastBunAfterInstall: problem => `The packages were installed, but no settings were written. ${problem}`,
+    fastNoComponentSettings: 'The installed @pleaseai/bun-lint-config has no settings for the scripts of Vue, Svelte, and Astro files, which this project has. Upgrade it to the latest version and run init again.',
+    fastStoppedAfterInstall: problem => `The packages were installed, but no settings were written. ${problem}`,
     fastFormatFailed: reason => `\`bun fmt\` could not format the bunfig.toml settings: ${reason}`,
     pluginsNeedFast: '--plugins needs the fast lint mode, which this project does not use. Run `init --fast --plugins`. Nothing was installed or changed.',
     pluginsConfirm: 'Turn on the plugin rules? They add most of the remaining rules through ESLint plugins, at the cost of more packages and a slower lint.',
@@ -244,7 +246,8 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     fastOwnLintSettings: 'bunfig.toml에 직접 추가한 lint 설정이 있습니다. [lint] 테이블과 lint.* 키를 지우세요. 설정이 끝나면 관리 블록 뒤에 [[lint.overrides]] 테이블로 원하는 규칙을 추가하세요.',
     fastOutdatedConfig: '설치된 @pleaseai/bun-lint-config에 lint-fmt.toml이나 fmt.toml이 없습니다. 최신 버전으로 올리세요.',
     fastFilesMissing: '패키지는 설치했지만 @pleaseai/bun-lint-config에 lint-fmt.toml이나 fmt.toml이 없어 설정을 쓰지 않았습니다. 최신 버전으로 올린 뒤 init을 다시 실행하세요.',
-    fastBunAfterInstall: problem => `패키지는 설치했지만 설정을 쓰지 않았습니다. ${problem}`,
+    fastNoComponentSettings: '이 프로젝트에는 Vue, Svelte, Astro 파일이 있는데 설치된 @pleaseai/bun-lint-config에 이 파일들의 스크립트 설정이 없습니다. 최신 버전으로 올린 뒤 init을 다시 실행하세요.',
+    fastStoppedAfterInstall: problem => `패키지는 설치했지만 설정을 쓰지 않았습니다. ${problem}`,
     fastFormatFailed: reason => `\`bun fmt\`가 bunfig.toml 설정을 포맷하지 못했습니다: ${reason}`,
     pluginsNeedFast: '--plugins는 빠른 린트 모드가 필요한데 이 프로젝트는 사용하지 않습니다. `init --fast --plugins`를 실행하세요. 아무것도 설치하거나 바꾸지 않았습니다.',
     pluginsConfirm: '플러그인 규칙을 켤까요? 남은 규칙 대부분을 ESLint 플러그인으로 검사하는 대신 패키지가 늘고 린트가 느려집니다.',

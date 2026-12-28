@@ -66,7 +66,7 @@ Rejected in the debate before the spec: a separate Oxlint config, which would ho
       Validation: every rule that is on for a component type has a case that ESLint reports, and `bun lint` reports the same or the difference is listed; `--fix` keeps an import that only the template uses; a rule applies in plain and `lang="ts"` scripts, a file without a script causes no error, and both scripts of a file are checked; a test fails when `bun lint` stops checking one of the three types; the full results on one real project per type agree with ESLint apart from the listed differences.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and both linters on copies of VueUse and of one open-source Svelte and one Astro project
       STOP: more than ten rules differ from ESLint for one component type. The promise to follow the ESLint config is then in doubt.
-- [ ] T003 Write the matching lint commands in `init` (depends on T001, file: packages/cli/src/fast-mode.ts) [FR-1, FR-2, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-004, AC-005, AC-011, AC-012, AC-013]
+- [x] T003 Write the matching lint commands in `init` (depends on T001, file: packages/cli/src/fast-mode.ts) [FR-1, FR-2, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-004, AC-005, AC-011, AC-012, AC-013]
       Validation: with a component file, `lint` reports `debugger` in its script, also without any JS or TS file, and `lint:fix` adds missing braces and changes nothing else in the file; without one, or with one only in an ignored place, the scripts are the same as before; a later run follows an added or removed component file, asks before it replaces a changed script, and changes nothing the second time; an installed `@pleaseai/bun-lint-config` without the component settings stops the run before the scripts change.
       Method: `bun run test` in `packages/cli` on Bun 1.5.0, plus the built CLI with packed workspace packages in an empty project
 - [ ] T004 Report component checks in `doctor` and `AGENTS.md` (depends on T003, file: packages/cli/src/commands.ts) [FR-8, FR-9, NFR-2, AC-014, AC-015, AC-016]
@@ -144,6 +144,8 @@ graph LR
       Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> 200 pass, 0 fail; `git diff --numstat` -> 53 added lines in `lint-fmt.toml`, 58 in `lint-plugins.toml`, none removed; `lint.toml` and `strict.toml` have no diff
 - [x] (2026-12-28 KST) T002 Compare the component rules with ESLint
       Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> all files pass, 22 tests in `component-parity.test.ts`; both linters on the component files of VueUse (195), shadcn-svelte `bca34ee` (2,191), Starlight `a919937` (95), and AstroWind `14e1a69` (91) -> the script problems differ only by the listed rules and by one Astro script whose `type` is an expression, which `bun lint` skips; the problems that only `bun lint` reports come from `antfu/top-level-function` and `import/newline-after-import`, both listed
+- [x] (2026-12-28 KST) T003 Write the matching lint commands in `init`
+      Evidence: `bun test` in `packages/cli` on Bun 1.5.0 -> `fast-mode-components.test.ts` 8 pass, `fast-mode.test.ts` 53 pass, plugin and message tests 40 pass, 0 fail; the packed CLI in two empty Vue projects, one with `--plugins` and neither with a JS or TS file -> `lint` reports `debugger` and `curly` and ignores `dist/Built.vue`, `lint:fix` adds the braces, a second `init` changes nothing
 
 ## Decision Log
 

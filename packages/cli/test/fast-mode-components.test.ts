@@ -1,0 +1,145 @@
+import type { PackageJson } from '../src/fs-utils.js'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import * as prompts from '@clack/prompts'
+import { describe, expect, spyOn, test } from 'bun:test'
+import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.js'
+import { hasComponentFiles } from '../src/fast-files.js'
+import { FAST_MODE_TOOLS } from '../src/fast-mode.js'
+import { COMPONENT_SCRIPTS, FAST_MODE_SCRIPTS } from '../src/fast-scripts.js'
+import { bin, bun, dir, hasBunFmt, installPackages, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
+
+const VUE = '<script setup lang="ts">\nconst props = defineProps<{ name: string }>()\n</script>\n\n<template>\n  <p>{{ props.name }}</p>\n</template>\n'
+
+useFastProject()
+
+function scripts(): PackageJson[string] {
+  return (JSON.parse(read('package.json')) as PackageJson).scripts
+}
+
+function init(): void {
+  const res = run(['init', '--yes'])
+  expect(res.stderr).toBe('')
+  expect(res.status).toBe(0)
+}
+
+describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
+  test('sets up commands that check the scripts of all three types, also without a JS or TS file', () => {
+    write('App.vue', VUE)
+    setUp()
+    expect(scripts()).toEqual({ ...COMPONENT_SCRIPTS })
+    expect(bun('run', 'lint').status).toBe(0)
+
+    rmSync(join(dir, 'index.ts'))
+    const files = {
+      'Bad.vue': '<script setup>\ndebugger\n</script>\n',
+      'Bad.svelte': '<script>\n  debugger\n</script>\n',
+      'Bad.astro': '---\ndebugger\n---\n<p>Hi</p>\n',
+    }
+    for (const [name, code] of Object.entries(files)) {
+      write(name, code)
+      const res = bun('run', 'lint')
+      expect(res.stdout).toContain('no-debugger')
+      expect(res.stdout).toContain(name)
+      expect(res.status).not.toBe(0)
+      rmSync(join(dir, name))
+    }
+  })
+
+  test('sets up a lint:fix that changes nothing but the problem', () => {
+    const code = (body: string): string => `<script setup lang="ts">\nimport Child from './Child.vue'\n\nconst props = defineProps<{ on: boolean }>()\n${body}\n</script>\n\n<template>\n  <Child   :on = "props.on"/>\n</template>\n\n<style>\np{color:red}\n</style>\n`
+    write('App.vue', code('if (props.on)\n  close()'))
+    setUp()
+    bun('run', 'lint:fix')
+    // Only the braces: spacing and line breaks are left to `bun fmt`.
+    expect(read('App.vue')).toBe(code('if (props.on)\n  {close()}'))
+  })
+
+  test('follows the component files of the project, and changes nothing in a second run', () => {
+    setUp()
+    expect(scripts()).toEqual({ ...FAST_MODE_SCRIPTS })
+    const without = snapshot()
+
+    write('App.vue', VUE)
+    init()
+    expect(scripts()).toEqual({ ...COMPONENT_SCRIPTS })
+    const first = snapshot()
+    init()
+    expect(snapshot()).toEqual(first)
+
+    rmSync(join(dir, 'App.vue'))
+    // Until then, the lint command still passes.
+    expect(bun('run', 'lint').status).toBe(0)
+    init()
+    expect(snapshot()).toEqual(without)
+  })
+
+  test('asks before it replaces a script', async () => {
+    setUp()
+    write('App.vue', VUE)
+    const confirm = spyOn(prompts, 'confirm').mockResolvedValue(false)
+    try {
+      const tool = FAST_MODE_TOOLS.find(({ id }) => id === 'bun-lint-config')
+      const result = await tool?.apply({ cwd: dir, autoAccept: false, fast: true })
+      expect(result?.skipped).toEqual(['package.json#scripts.lint', 'package.json#scripts.lint:fix'])
+    }
+    finally {
+      confirm.mockRestore()
+    }
+    expect(scripts()).toEqual({ ...FAST_MODE_SCRIPTS })
+  })
+})
+
+test('the commands use the options that the settings are tested with', () => {
+  expect(COMPONENT_SCRIPTS.lint).toContain(`bun lint --no-script ${COMPONENT_LINT_ARGS.join(' ')} `)
+  expect(COMPONENT_SCRIPTS['lint:fix']).toContain(`bun lint --no-script ${COMPONENT_LINT_ARGS.join(' ')} --fix `)
+})
+
+test('does not count component files that the lint commands skip', () => {
+  spawnSync('git', ['init', '-q'], { cwd: dir })
+  write('.gitignore', 'node_modules\nignored\nGenerated.vue\n')
+  write('Generated.vue', VUE)
+  for (const path of ['node_modules/lib', 'dist', 'ignored/deep', '.nuxt']) {
+    mkdirSync(join(dir, path), { recursive: true })
+    write(join(path, 'App.vue'), VUE)
+  }
+  expect(hasComponentFiles(dir)).toBe(false)
+
+  mkdirSync(join(dir, 'src/pages'), { recursive: true })
+  write('src/pages/index.astro', '')
+  expect(hasComponentFiles(dir)).toBe(true)
+})
+
+describe('a @pleaseai/bun-lint-config from before the component settings', () => {
+  const OLD = '[lint.rules]\nno-var = "error"\n'
+  const settings = 'node_modules/@pleaseai/bun-lint-config/lint-fmt.toml'
+
+  test.skipIf(!hasBunFmt)('stops init before any change, only with component files', () => {
+    installPackages()
+    write(settings, OLD)
+    write('App.vue', VUE)
+    const before = snapshot()
+    const res = run(['init', '--fast', '--yes'])
+    expect(res.stderr).toContain('has no settings for the scripts of Vue, Svelte, and Astro files')
+    expect(res.status).toBe(1)
+    expect(snapshot()).toEqual(before)
+    expect(readdirSync(root)).not.toContain('install.txt')
+
+    rmSync(join(dir, 'App.vue'))
+    expect(run(['init', '--fast', '--yes']).status).toBe(0)
+  })
+
+  test.skipIf(!hasBunFmt)('stops init before it writes when the install brings one', () => {
+    installPackages()
+    write('App.vue', VUE)
+    write('old.toml', OLD)
+    writeFileSync(join(bin, 'pnpm'), `#!/bin/sh\ncp old.toml "${settings}"\n`, { mode: 0o755 })
+    const before = snapshot(dir)
+    const res = run(['init', '--fast', '--yes'])
+    expect(res.stderr).toContain('no settings were written')
+    expect(res.stderr).toContain('has no settings for the scripts')
+    expect(res.status).toBe(1)
+    expect(snapshot(dir)).toEqual(before)
+  })
+})

@@ -1,10 +1,8 @@
-import type { Dirent } from 'node:fs'
-import type { JsonValue } from './fs-utils.js'
 import type { Tool, ToolApplyResult, ToolContext, ToolId } from './tools.js'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, delimiter, dirname, join, relative, resolve, sep } from 'node:path'
+import { delimiter, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
 import {
@@ -19,6 +17,8 @@ import {
   usesPluginRules,
   withoutBlockFormatSettings,
 } from './bunfig.js'
+import { gitIgnoreCheck, hasComponentFiles, reachedDirs, readDir } from './fast-files.js'
+import { fastModeScripts, readScripts } from './fast-scripts.js'
 import {
   buildMarkerBlock,
   readFileOrNull,
@@ -34,13 +34,6 @@ import { mergeResults } from './tools.js'
 
 /** An older Bun has no `bun lint`: it runs the `lint` script instead, which then calls itself without end. */
 const FAST_MODE_BUN = '1.5.0'
-
-export const FAST_MODE_SCRIPTS = {
-  'lint': 'bun lint --no-script && ast-grep scan',
-  'lint:fix': 'bun lint --no-script --fix',
-  'format': 'bun fmt --no-script',
-  'format:check': 'bun fmt --no-script --check',
-} as const
 
 /** In the order they apply. */
 const FAST_MODE_ORDER: ToolId[] = ['editorconfig', 'bun-lint-config', 'agents-md', 'ast-grep']
@@ -72,44 +65,6 @@ const FORMAT_CONFIGS = new Set([
 ])
 const YAML_PRETTIER_KEY = /^(?:prettier|"prettier"|'prettier')[ \t]*:/m
 
-// The directories in the `ignorePatterns` of the mode. Neither command loads a config from one.
-const UNCHECKED_DIRS = new Set([
-  '.git',
-  'node_modules',
-  'dist',
-  'output',
-  'coverage',
-  'temp',
-  '.temp',
-  'tmp',
-  '.tmp',
-  '.history',
-  '.nuxt',
-  '.next',
-  '.svelte-kit',
-  '.vercel',
-  '.changeset',
-  '.idea',
-  '.cache',
-  '.output',
-  '.vite-inspect',
-  '.yarn',
-  '__snapshots__',
-  '.context',
-  '.claude',
-  '.agents',
-])
-const UNCHECKED_PATH = /(?:^|\/)(?:\.vitepress\/cache|\.[^/]*\/skills)\//
-
-function readDir(dir: string): Dirent[] {
-  try {
-    return readdirSync(dir, { withFileTypes: true })
-  }
-  catch {
-    return []
-  }
-}
-
 function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
   const pkg = files.includes('package.json') ? readPackageJsonOrNull(dir) ?? {} : {}
   const yaml = files.includes('package.yaml') ? readFileOrNull(join(dir, 'package.yaml')) ?? '' : ''
@@ -126,44 +81,13 @@ function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
   return [...lint.map(name => t('fastLintConflict')(label(name))), ...format.map(name => t('fastFormatConflict')(label(name)))]
 }
 
-/**
- * Whether git ignores a directory inside the project. Each directory on the way down is asked about in the repository of
- * its parent, so an ignored submodule or embedded repository counts, and outside git nothing is ignored. In a project
- * that is an ignored directory of its own repository, nothing counts as ignored either. That can report more than Bun
- * 1.5.0 loads there: `bun fmt` loads no nested config, and `bun lint` none below a directory that a pattern matches itself.
- */
-function gitIgnoreCheck(cwd: string): (dir: string) => boolean {
-  const known = new Map<string, boolean>()
-  const ask = (dir: string): boolean => {
-    const args = ['-C', dirname(dir), 'check-ignore', '-q', '--no-index', `./${basename(dir)}`]
-    const answer = known.get(dir) ?? spawnSync('git', args).status === 0
-    known.set(dir, answer)
-    return answer
-  }
-  // At the root of a repository or worktree, `ask(cwd)` asks the repository around it, so it cannot tell on its own.
-  const isBelowRoot = (): boolean => spawnSync('git', ['-C', cwd, 'rev-parse', '--show-prefix'], { encoding: 'utf-8' }).stdout.trim() !== ''
-  const ignoredItself = ask(cwd) && isBelowRoot()
-  return (dir) => {
-    const chain = selfAndAncestors(dir)
-    return chain.slice(0, chain.indexOf(cwd)).reverse().some(ask) && !ignoredItself
-  }
-}
-
 /** The conflicts in the directories inside the project that `bun lint` and `bun fmt` reach. */
 function nestedConflicts(cwd: string): string[] {
   const isIgnored = gitIgnoreCheck(cwd)
-  const visit = (parent: string, entries: Dirent[]): string[] => entries.flatMap((entry) => {
-    const dir = join(parent, entry.name)
-    const path = `${relative(cwd, dir).split(sep).join('/')}/`
-    // A symlink to a directory is not one here, so the walk cannot run in a circle.
-    if (!entry.isDirectory() || UNCHECKED_DIRS.has(entry.name) || UNCHECKED_PATH.test(path)) {
-      return []
-    }
-    const inside = readDir(dir)
-    const found = dirConflicts(cwd, dir, inside.map(({ name }) => name))
-    return [...found.length > 0 && isIgnored(dir) ? [] : found, ...visit(dir, inside)]
+  return [...reachedDirs(cwd)].flatMap(({ dir, entries }) => {
+    const found = dir === cwd ? [] : dirConflicts(cwd, dir, entries.map(({ name }) => name))
+    return found.length > 0 && isIgnored(dir) ? [] : found
   })
-  return visit(cwd, readDir(cwd))
 }
 
 function configConflicts(cwd: string): string[] {
@@ -174,6 +98,12 @@ function configConflicts(cwd: string): string[] {
 
 function hasFastModeFiles(cwd: string): boolean {
   return readBunLintFile(cwd, 'lint-fmt.toml') !== null && readBunLintFile(cwd, 'fmt.toml') !== null
+}
+
+/** Whether the project has component files, but the installed settings are from before the ones for their scripts. */
+function lacksComponentSettings(cwd: string): boolean {
+  const settings = readBunLintFile(cwd, 'lint-fmt.toml')
+  return settings !== null && !settings.includes('"**/*.vue"') && hasComponentFiles(cwd)
 }
 
 /** What keeps the fast mode from working in this project, apart from the Bun version. */
@@ -187,6 +117,9 @@ export function fastModeConflicts(cwd: string): string[] {
   }
   if (readBunLintFile(cwd, 'lint.toml') !== null && !hasFastModeFiles(cwd)) {
     conflicts.push(t('fastOutdatedConfig'))
+  }
+  if (lacksComponentSettings(cwd)) {
+    conflicts.push(t('fastNoComponentSettings'))
   }
   return conflicts
 }
@@ -267,10 +200,13 @@ export function assertFastModePossible(cwd: string, hasPackageJson: boolean): vo
   }
 }
 
-/** Throws when the install left a `@pleaseai/bun-lint-config` without the files of the mode. */
+/** Throws when the install left a `@pleaseai/bun-lint-config` without the files of the mode or the settings the project needs. */
 export function assertFastModeFiles(cwd: string): void {
   if (!hasFastModeFiles(cwd)) {
     throw new Error(t('fastFilesMissing'))
+  }
+  if (lacksComponentSettings(cwd)) {
+    throw new Error(t('fastStoppedAfterInstall')(t('fastNoComponentSettings')))
   }
 }
 
@@ -278,7 +214,7 @@ export function assertFastModeFiles(cwd: string): void {
 export function assertFastModeBun(cwd: string): void {
   const bun = bunStatus(cwd)
   if (!bun.ok) {
-    throw new Error(t('fastBunAfterInstall')(bun.problem))
+    throw new Error(t('fastStoppedAfterInstall')(bun.problem))
   }
 }
 
@@ -384,15 +320,10 @@ function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
   return result
 }
 
-export function readScripts(cwd: string): { [key: string]: JsonValue } {
-  const { scripts } = readPackageJson(cwd)
-  return typeof scripts === 'object' && scripts !== null && !Array.isArray(scripts) ? { ...scripts } : {}
-}
-
 async function applyScripts(ctx: ToolContext): Promise<ToolApplyResult> {
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   const scripts = readScripts(ctx.cwd)
-  for (const [name, command] of Object.entries(FAST_MODE_SCRIPTS)) {
+  for (const [name, command] of Object.entries(fastModeScripts(ctx.cwd))) {
     const label = `package.json#scripts.${name}`
     const current = scripts[name]
     if (current === command) {
