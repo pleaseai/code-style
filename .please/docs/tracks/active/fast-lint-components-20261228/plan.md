@@ -62,7 +62,7 @@ Rejected in the debate before the spec: a separate Oxlint config, which would ho
 - [x] T001 Generate the settings for component scripts (file: packages/bun-lint-config/src/generate.ts) [FR-3, FR-4, FR-6, NFR-1, AC-007, AC-008, AC-009]
       Validation: `lint-fmt.toml` and `lint-plugins.toml` have one override each for `.vue`, `.svelte`, and `.astro` that Bun 1.5.0 loads; `defineProps`, `$state`, `Astro`, an auto-imported `ref`, and a `$:` statement are not reported; the rest of both files, `lint.toml`, and `strict.toml` do not change; the tests fail when a rule of a component type is neither on nor listed.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and `git diff` of the four generated files
-- [ ] T002 Compare the component rules with ESLint (depends on T001, file: packages/bun-lint-config/test/component-parity.test.ts) [FR-4, FR-5, FR-6, NFR-3, NFR-4, AC-006, AC-010]
+- [x] T002 Compare the component rules with ESLint (depends on T001, file: packages/bun-lint-config/test/component-parity.test.ts) [FR-4, FR-5, FR-6, NFR-3, NFR-4, AC-006, AC-010]
       Validation: every rule that is on for a component type has a case that ESLint reports, and `bun lint` reports the same or the difference is listed; `--fix` keeps an import that only the template uses; a rule applies in plain and `lang="ts"` scripts, a file without a script causes no error, and both scripts of a file are checked; a test fails when `bun lint` stops checking one of the three types; the full results on one real project per type agree with ESLint apart from the listed differences.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and both linters on copies of VueUse and of one open-source Svelte and one Astro project
       STOP: more than ten rules differ from ESLint for one component type. The promise to follow the ESLint config is then in doubt.
@@ -142,11 +142,15 @@ graph LR
 
 - [x] (2026-12-28 KST) T001 Generate the settings for component scripts
       Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> 200 pass, 0 fail; `git diff --numstat` -> 53 added lines in `lint-fmt.toml`, 58 in `lint-plugins.toml`, none removed; `lint.toml` and `strict.toml` have no diff
+- [x] (2026-12-28 KST) T002 Compare the component rules with ESLint
+      Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> all files pass, 22 tests in `component-parity.test.ts`; both linters on the component files of VueUse (195), shadcn-svelte `bca34ee` (2,191), Starlight `a919937` (95), and AstroWind `14e1a69` (91) -> the script problems differ only by the listed rules and by one Astro script whose `type` is an expression, which `bun lint` skips; the problems that only `bun lint` reports come from `antfu/top-level-function` and `import/newline-after-import`, both listed
 
 ## Decision Log
 
 - 2026-12-28: The user chose the second command only in projects with component files, joined with `&&`, and a `doctor` report in both directions.
 - 2026-12-28: One override per component type, taken from the rules ESLint resolves for a sample file, replaces widening the file patterns of the existing overrides.
+- 2026-12-28: T002 reached its STOP condition: 18, 21, and 16 rules differ from ESLint for Vue, Svelte, and Astro, most of them on rare code. The user chose to list the differences with their reasons and to go on.
+- 2026-12-28: The second command also gets `--allow=correctness --import-plugin --node-plugin`, as the user decided. Without them no `import/*` rule runs, and Oxlint rules that the ESLint config does not have are on.
 
 ## Surprises & Discoveries
 
@@ -155,4 +159,7 @@ graph LR
 - Observation: ESLint already turns `no-undef` off for Vue and Svelte, so only Astro lists it as left out.
   Evidence: `packages/bun-lint-config/test/components.test.ts` failed on the two entries that were not needed
 - Observation: rules that `bun lint` turns on by itself and the ESLint config does not set also run in component scripts, as in JS and TS files. Bun leaves out the ones that do not fit, such as `no-unassigned-vars` in Vue and Svelte.
+  This no longer matters for the lint command, whose `--allow=correctness` turns these defaults off.
   Evidence: six components with template-only assignments, `bind:this`, and `$:` -> no problem; the same code in a `.ts` file is reported
+- Observation: with the `import` rules on, `import/no-mutable-exports` reports `export let`, the prop syntax of Svelte 4. It is left out for Svelte.
+  Evidence: `packages/bun-lint-config/test/components.test.ts` failed on `Reactive.svelte`
