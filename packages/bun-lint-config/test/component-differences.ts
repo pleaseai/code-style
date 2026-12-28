@@ -81,6 +81,10 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     'no-control-regex': [
       '-vue/regexp/control-character-escape/0/ts.vue:4',
     ],
+    'no-cond-assign': [
+      '+vue/no-cond-assign/js.vue:3',
+      '+vue/no-cond-assign/ts.vue:3',
+    ],
     'no-irregular-whitespace': [
       '-vue/regexp/no-invisible-character/0/ts.vue:2',
       '-vue/regexp/no-invisible-character/0/ts.vue:3',
@@ -123,10 +127,13 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     ],
     ...acrossScripts('vue'),
     'import/no-duplicates': [
+      '-vue/import/no-duplicates/js.vue:3',
+      '-vue/import/no-duplicates/ts.vue:3',
       '-vue/two-scripts/duplicate-import/ts.vue:2',
       '-vue/two-scripts/duplicate-import/ts.vue:6',
     ],
     '@typescript-eslint/no-unsafe-declaration-merging': [
+      '-vue/@typescript-eslint/no-unsafe-declaration-merging/ts.vue:5',
       '-vue/two-scripts/merged-declaration/ts.vue:2',
     ],
     '@typescript-eslint/no-require-imports': [
@@ -171,6 +178,14 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
       '+svelte/import/newline-after-import/ts.svelte:2',
       '-svelte/import/newline-after-import/js.svelte:4',
       '-svelte/import/newline-after-import/ts.svelte:4',
+    ],
+    'import/no-duplicates': [
+      '-svelte/import/no-duplicates/js.svelte:3',
+      '-svelte/import/no-duplicates/ts.svelte:3',
+    ],
+    'no-cond-assign': [
+      '+svelte/no-cond-assign/js.svelte:3',
+      '+svelte/no-cond-assign/ts.svelte:3',
     ],
     'no-control-regex': [
       '-svelte/regexp/control-character-escape/0/ts.svelte:4',
@@ -272,6 +287,12 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     'import/newline-after-import': [
       '+astro/import/newline-after-import/ts.astro:2',
       '-astro/import/newline-after-import/ts.astro:4',
+    ],
+    'import/no-duplicates': [
+      '-astro/import/no-duplicates/ts.astro:3',
+    ],
+    'no-cond-assign': [
+      '+astro/no-cond-assign/ts.astro:3',
     ],
     'no-control-regex': [
       '-astro/regexp/control-character-escape/0/ts.astro:4',

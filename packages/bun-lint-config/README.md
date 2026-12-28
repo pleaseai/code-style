@@ -364,7 +364,10 @@ files stops the script before it reaches the component files.
   Many differences in Vue and Svelte files have one cause: `bun lint` checks each
   script on its own, while ESLint reads both as one module. A rule that needs both
   scripts can miss a problem or report one, and an `eslint-disable` comment covers
-  only its own script.
+  only its own script. A name that one script declares or imports over a
+  JavaScript global is unknown to the other one: after
+  `import { Math } from './money'` in one script, `--fix` rewrites
+  `Math.pow(2, 3)` in the other to `2 ** 3`.
 - **The options:** Bun does not document them for this use, so a test fails when a
   Bun version no longer checks the files this way. `--flavor=oxlint` makes
   `bun lint` read the files. `--allow=correctness` turns off default rules that the

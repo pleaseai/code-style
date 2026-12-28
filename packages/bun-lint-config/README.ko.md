@@ -351,7 +351,10 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
   파일의 차이는 원인이 같은 것이 많습니다. `bun lint`는 스크립트를 각각 따로 검사하지만
   ESLint는 두 스크립트를 하나의 모듈로 읽습니다. 그래서 두 스크립트를 함께 봐야 하는
   규칙은 문제를 놓치거나 더 보고할 수 있고, `eslint-disable` 주석은 자신이 있는
-  스크립트에만 적용됩니다.
+  스크립트에만 적용됩니다. 한 스크립트가 JavaScript 전역과 같은 이름을 선언하거나
+  import해도 다른 스크립트는 알지 못합니다. 한 스크립트에
+  `import { Math } from './money'`가 있으면 `--fix`는 다른 스크립트의
+  `Math.pow(2, 3)`를 `2 ** 3`으로 바꿉니다.
 - **옵션:** Bun 문서에는 이 용도로 나와 있지 않습니다. 그래서 새 Bun 버전이 이 방법으로
   파일을 검사하지 않으면 테스트가 실패합니다. `--flavor=oxlint`는 `bun lint`가 이 파일을
   읽게 하고, `--allow=correctness`는 ESLint 설정에 없는 기본 규칙을 끕니다. 두 플러그인

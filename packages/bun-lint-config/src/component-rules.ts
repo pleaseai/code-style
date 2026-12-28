@@ -52,7 +52,7 @@ export type ComponentDifferences = Record<string, ComponentDifference>
 
 // `bun lint` checks each script of a Vue or Svelte file on its own, while ESLint reads both as one module.
 const ACROSS_SCRIPTS = 'misses a problem whose parts are in both scripts of a file'
-const OTHER_SCRIPT_NAME = 'also reports a global name that the other script of the file declares or imports'
+const OTHER_SCRIPT_NAME = 'also reports a global name that the other script of the file declares or imports, and the fix of such a rule can rewrite that use'
 const BOTH_SCRIPT_TYPES = ['vue', 'svelte'] as const
 
 /** Rules that are on but report nothing in the scripts of `types`. */
@@ -76,7 +76,7 @@ export const KNOWN_COMPONENT_DIFFERENCES = {
   '@typescript-eslint/no-redeclare': { types: ['vue', 'svelte'], difference: 'also reports a class and an interface of the same name; in Svelte, ESLint reports nothing at the top level; in a Vue file, misses a name that both scripts declare' },
   'antfu/top-level-function': { types: ['svelte'], difference: 'also reports the functions at the top level, which ESLint does not see there in a Svelte file' },
   '@typescript-eslint/no-require-imports': { types: ['vue'], difference: OTHER_SCRIPT_NAME },
-  '@typescript-eslint/no-unsafe-declaration-merging': { types: ['vue'], difference: ACROSS_SCRIPTS },
+  '@typescript-eslint/no-unsafe-declaration-merging': { types: ['vue'], difference: 'reports a class and an interface of the same name once, not once for each, and misses them when each is in another script of a file' },
   '@typescript-eslint/no-unsafe-function-type': { types: ['vue'], difference: OTHER_SCRIPT_NAME },
   '@typescript-eslint/no-use-before-define': { types: ['svelte'], difference: 'misses a name that the instance script declares and the module script reads, and also reports an export in the instance script of a name of the module script' },
   '@typescript-eslint/no-wrapper-object-types': { types: ['vue'], difference: OTHER_SCRIPT_NAME },
@@ -84,9 +84,10 @@ export const KNOWN_COMPONENT_DIFFERENCES = {
   'command/command': { types: COMPONENT_TYPES, difference: 'reports the line above the comment, and does not run a command above the first statement when more follow' },
   'import/first': { types: ['vue', 'svelte'], difference: 'reports late imports, which ESLint does not see in a Svelte file; in a Vue file, misses an import in the second script that follows code in the first' },
   'import/newline-after-import': { types: COMPONENT_TYPES, difference: 'reports the first line of an import that has several, not the last one' },
-  'import/no-duplicates': { types: ['vue'], difference: ACROSS_SCRIPTS },
+  'import/no-duplicates': { types: COMPONENT_TYPES, difference: 'reports the imports of one module as one problem, not one for each; in a Vue file, also misses them when they are in both scripts' },
   'no-alert': { types: BOTH_SCRIPT_TYPES, difference: OTHER_SCRIPT_NAME },
   'no-class-assign': { types: ['svelte'], difference: ACROSS_SCRIPTS },
+  'no-cond-assign': { types: COMPONENT_TYPES, difference: 'reports each assignment twice' },
   'no-const-assign': { types: ['svelte'], difference: ACROSS_SCRIPTS },
   'no-control-regex': { types: COMPONENT_TYPES, difference: 'misses a tab character that is typed in the pattern' },
   'no-extend-native': { types: BOTH_SCRIPT_TYPES, difference: OTHER_SCRIPT_NAME },

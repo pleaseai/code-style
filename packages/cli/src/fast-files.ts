@@ -148,6 +148,10 @@ function addRoots(links: string[], targets: Set<string>, roots: string[]): void 
  * Whether the project has a Vue, Svelte, or Astro file that `bun lint` would check, also behind a symlink. Outside a
  * git repository, and for the files in a linked directory, it can count a file that a .gitignore makes Bun ignore,
  * which only adds a command that checks nothing. The same is so for a file that only .eslintignore excludes.
+ *
+ * It can also miss a file: .eslintignore is not read, so one that git ignores and a `!` there includes again is not
+ * counted. And a directory with several links is walked through the first one only, so a file that is ignored under the
+ * path of that link alone, such as `skills/` behind a link whose name starts with a dot, is missed.
  */
 export function hasComponentFiles(cwd: string): boolean {
   const project = resolve(cwd)

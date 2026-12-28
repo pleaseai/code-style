@@ -1,7 +1,7 @@
 import type { PackageJson } from '../src/fs-utils.js'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import * as prompts from '@clack/prompts'
 import { describe, expect, spyOn, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.js'
@@ -219,6 +219,25 @@ test('does not count component files that the ignore patterns of the mode name',
 
   write('CHANGELOG.svelte', VUE)
   expect(hasComponentFiles(dir)).toBe(true)
+})
+
+// The patterns that only match files of another type.
+const NOT_COMPONENT_PATTERNS = new Set(['**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml', '**/bun.lockb', '**/CHANGELOG*.md', '**/auto-import.d.ts', '**/auto-imports.d.ts', '**/components.d.ts'])
+
+test('does not count a component file that any ignore pattern of lint-fmt.toml matches', () => {
+  const settings = readFileSync(new URL('../../bun-lint-config/lint-fmt.toml', import.meta.url), 'utf-8')
+  const { ignorePatterns } = (Bun.TOML.parse(settings) as { lint: { ignorePatterns: string[] } }).lint
+  const counted = ignorePatterns.filter(pattern => !NOT_COMPONENT_PATTERNS.has(pattern)).filter((pattern) => {
+    // A pattern that does not end in a component file name is taken as one of a directory.
+    const name = pattern.replace('**/', '').replace(/\.?\*$/, '.vue').replaceAll('*', 'x')
+    const path = name.endsWith('.vue') ? name : `${name}/App.vue`
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    write(path, VUE)
+    const isCounted = hasComponentFiles(dir)
+    rmSync(join(dir, path))
+    return isCounted
+  })
+  expect(counted).toEqual([])
 })
 
 describe('a @pleaseai/bun-lint-config from before the component settings', () => {

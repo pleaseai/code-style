@@ -146,6 +146,29 @@ function parseBunLint(stdout: string): { file: string, rule: string | undefined,
   ))
 }
 
+/**
+ * A largest one-to-one matching of problems in the same file that share a line, as the index in `actual` by the index in
+ * `expected`. So a second report of one problem, or a missing one, stays without a counterpart.
+ */
+function pairUp(expected: Problem[], actual: Problem[]): Map<number, number> {
+  const pairs = new Map<number, number>()
+  const assign = (from: number, seen: Set<number>): boolean => expected.some(({ file, lines }, to) => {
+    const { file: otherFile, lines: otherLines } = actual[from]!
+    if (seen.has(to) || file !== otherFile || !otherLines.some(line => lines.includes(line))) {
+      return false
+    }
+    seen.add(to)
+    const taken = pairs.get(to)
+    const isFree = taken === undefined || assign(taken, seen)
+    if (isFree) {
+      pairs.set(to, from)
+    }
+    return isFree
+  })
+  actual.forEach((_, from) => assign(from, new Set()))
+  return pairs
+}
+
 const caseOf = (file: string): string => dirname(file).slice(file.indexOf('/') + 1)
 
 describe('the known differences', () => {
@@ -200,9 +223,11 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   function differences(rule: string, type: ComponentType): string[] {
     const skipped = new Set([eslint, bunLint].flatMap(results => results.get(type)!.unparsed))
     const [expected, actual] = [eslint, bunLint].map(results => (results.get(type)!.problems.get(rule) ?? []).filter(({ file }) => !skipped.has(file)))
-    const only = (list: Problem[], others: Problem[], sign: string): string[] => list
-      .flatMap(({ file, lines }) => others.some(other => other.file === file && other.lines.some(line => lines.includes(line))) ? [] : [`${sign}${file}:${lines.join()}`])
-    return [...only(expected!, actual!, '-'), ...only(actual!, expected!, '+')]
+    const pairs = pairUp(expected!, actual!)
+    const matched = new Set(pairs.values())
+    const only = (list: Problem[], isMatched: (index: number) => boolean, sign: string): string[] => list
+      .flatMap(({ file, lines }, index) => isMatched(index) ? [] : [`${sign}${file}:${lines.join()}`])
+    return [...only(expected!, index => pairs.has(index), '-'), ...only(actual!, index => matched.has(index), '+')]
   }
 
   const reported = (results: Map<ComponentType, Results>, rule: string, type: ComponentType): string[] =>

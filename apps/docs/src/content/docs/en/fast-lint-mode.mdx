@@ -79,7 +79,7 @@ In a project with `.vue`, `.svelte`, or `.astro` files, `init` writes lint comma
 }
 ```
 
-The second `bun lint` command checks the `<script>` blocks and the Astro frontmatter. It uses the rules that `@pleaseai/eslint-config` has for these files, from the same block in `bunfig.toml`. `bun lint` checks each script of a Vue or Svelte file on its own, while ESLint reads both as one module. A rule that needs both scripts can therefore miss a problem or report one, and an `eslint-disable` comment covers only its own script. The command does not check:
+The second `bun lint` command checks the `<script>` blocks and the Astro frontmatter. It uses the rules that `@pleaseai/eslint-config` has for these files, from the same block in `bunfig.toml`. `bun lint` checks each script of a Vue or Svelte file on its own, while ESLint reads both as one module. A rule that needs both scripts can therefore miss a problem or report one, and an `eslint-disable` comment covers only its own script. A name that one script declares or imports over a JavaScript global is unknown to the other one: after `import { Math } from './money'` in one script, `--fix` rewrites `Math.pow(2, 3)` in the other to `2 ** 3`. The command does not check:
 
 - templates, markup, and styles, and the rules of the `vue`, `svelte`, and `astro` ESLint plugins
 - unused variables and imports, because the template may use them
