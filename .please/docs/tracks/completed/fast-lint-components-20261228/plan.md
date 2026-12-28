@@ -123,13 +123,13 @@ graph LR
 
 ### Automated Tests
 
-- [ ] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
-- [ ] `bun run generate` leaves no diff
+- [x] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
+- [x] `bun run generate` leaves no diff
 
 ### Manual Testing
 
-- [ ] The documented steps work in a new Vue project outside this repository
-- [ ] The JS and TS results on VueUse are the same as before
+- [x] The documented steps work in a new Vue project outside this repository
+- [x] The JS and TS results on VueUse are the same as before
 
 ## Review Focus
 
@@ -150,6 +150,7 @@ graph LR
       Evidence: all test files of `packages/cli` on Bun 1.5.0 -> 426 pass, 0 fail (9 in `fast-mode-components.test.ts`); eslint and tsc report nothing
 - [x] (2026-12-28 KST) T005 Document component scripts
       Evidence: in `apps/docs`, `bun run typecheck` -> 0 errors, `bun run lint:docs` -> 26 files without problems, `bun run build` -> 27 pages; browser check of `/en/fast-lint-mode` and `/ko/fast-lint-mode` -> the new section, tables, and anchors are there, no console errors
+- [x] (2026-12-29 KST) Review-stage commits (SHA: `df4f302`, `b82fb98`, `cd58f56`, `b0f2a1b`, `ea73c4e`, `53ac08f`, `9792816`, `b04a6dd`, `5214d78`, `d08dad1`, `2a379ff`, `f06a06f`, `17d8f92`)
 
 ## Decision Log
 
@@ -173,3 +174,27 @@ graph LR
   Evidence: `bun fmt --no-script` in the packed Vue project changed `App.vue` and `A.svelte`, not `A.astro`
 - Observation: the default output format of `bun lint` depends on the environment. The tests that read it passed in an agent session and found no problems under turbo, so they now use `--format=json`.
   Evidence: `component-parity.test.ts` with only `HOME` and `PATH` set -> 4 tests failed before, 22 pass after
+
+## Outcomes & Retrospective
+
+### What Was Shipped
+
+- In projects with Vue, Svelte, or Astro files, `please-style init --fast` sets up lint commands that also check the scripts of these files. A later `init` follows added and removed files, and `doctor` reports commands that do not match.
+- `lint-fmt.toml` and `lint-plugins.toml` have one generated override per component type. `src/component-rules.ts` names each rule that is left out (11, 13, and 9 for Vue, Svelte, and Astro) or that differs from ESLint (45, 49, and 20), with the reason.
+- The docs page in both languages, the READMEs, and the research document say what is checked and what is not. The results for JS and TS files, and the commands of projects without component files, did not change.
+
+### What Went Well
+
+- One override per component type left the existing part of the settings unchanged, so the JS and TS results stayed the same without extra work.
+- Running both linters on real projects and on one case per rule found rules that are on but report nothing, which the settings alone do not show.
+- The STOP condition of T002 brought the question about the many differences to the user before the CLI work started.
+
+### What Could Improve
+
+- The parity tests compared what the rules report, not what `--fix` writes. The review found rules whose fix changes the code in component files, over several rounds. A track that turns on autofixes needs a comparison of the fixed code from the start.
+- The finding about `prefer-object-has-own` was rejected more than once because ESLint makes the same fix for one form of the call. It does not for the other form. Each form that a finding names needs its own check.
+- The case of ignored names was first matched for every git check, which broke the config search for `bun fmt` (`f06a06f`, corrected in `17d8f92`). `bun lint` and `bun fmt` ignore files by different rules, so a change to a shared helper has to be tested with both.
+
+### Tech Debt Created
+
+- TD-018 to TD-020 in the [tech debt tracker](../../tech-debt-tracker.md)
