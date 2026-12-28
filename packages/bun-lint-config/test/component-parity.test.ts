@@ -265,8 +265,10 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
 
   test('its fix keeps a variable that only the template assigns, and an optional prop of Svelte 4', () => {
     const files = {
-      'a.astro': '---\nlet index = 0\nconst items = [1, 2]\n---\n\n{items.map(() => <p>{++index}</p>)}\n',
+      'a.astro': '---\nlet index = 0\nvar count = 0\nconst items = [1, 2]\n---\n\n{items.map(() => <p>{++index} {++count}</p>)}\n',
       'a.svelte': '<script>\n  export let size = undefined\n</script>\n\n<p>{size}</p>\n',
+      'b.svelte': '<script>\n  export var size = 1\n  var open = false\n</script>\n\n<button on:click={() => (open = !open)}>{size}</button>\n',
+      'a.vue': '<script setup>\nvar open = false\n</script>\n\n<template>\n  <button @click="open = !open">{{ open }}</button>\n</template>\n',
     }
     const { dir, exitCode, output } = lint(files, '--fix')
     expect(exitCode, output).toBe(0)

@@ -77,8 +77,8 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
 
   test('doctor and AGENTS.md report whether the lint script checks the component files', () => {
     const CHECKED = 'also checks the scripts of Vue, Svelte, and Astro files, but not their templates'
-    const UNCHECKED = 'its lint script does not check them. Run `please-style init`'
-    const GONE = 'but this project has none. Run `please-style init`'
+    const UNCHECKED = 'do not check them: lint, lint:fix. Run `please-style init`'
+    const GONE = 'lint, lint:fix, but this project has none. Run `please-style init`'
     const doctor = (): string => run(['doctor']).stdout
     setUp()
     declarePackages()
@@ -103,6 +103,15 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
     expect(doctor()).toContain(GONE)
     expect(run(['update']).status).toBe(0)
     expect(read('AGENTS.md')).toBe(agents)
+  })
+
+  test('doctor names a lint:fix that was kept without the component files', () => {
+    setUp()
+    declarePackages()
+    write('App.vue', VUE)
+    const pkg = JSON.parse(read('package.json')) as PackageJson
+    write('package.json', JSON.stringify({ ...pkg, scripts: { ...COMPONENT_SCRIPTS, 'lint:fix': FAST_MODE_SCRIPTS['lint:fix'] } }))
+    expect(run(['doctor']).stdout).toContain('do not check them: lint:fix. Run `please-style init`')
   })
 
   test('asks before it replaces a script', async () => {

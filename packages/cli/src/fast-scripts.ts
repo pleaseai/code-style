@@ -34,8 +34,8 @@ export function readScripts(cwd: string): { [key: string]: JsonValue } {
   return scriptsOf(readPackageJson(cwd))
 }
 
-/** Whether the project's `lint` script checks component files, whichever files the project has. */
-export function checksComponentScripts(cwd: string): boolean {
-  const { lint } = scriptsOf(readPackageJsonOrNull(cwd) ?? {})
-  return typeof lint === 'string' && lint.includes(COMPONENT_LINT_OPTION)
+/** Whether a lint script of the project checks component files, whichever files the project has. */
+export function checksComponentScripts(cwd: string, name: 'lint' | 'lint:fix' = 'lint'): boolean {
+  const script = scriptsOf(readPackageJsonOrNull(cwd) ?? {})[name]
+  return typeof script === 'string' && script.includes(COMPONENT_LINT_OPTION)
 }

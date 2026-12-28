@@ -342,8 +342,9 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 - **검사하는 것:** `@pleaseai/eslint-config`가 파일 유형별 스크립트에 켜는 규칙 가운데
   해당 설정 파일에 있는 규칙입니다.
 - **검사하지 않는 것:** 템플릿, 마크업, 스타일, `vue`·`svelte`·`astro` ESLint 플러그인의
-  규칙, 쓰지 않는 변수와 import, `type`이 표현식인 스크립트입니다. `strict.toml`은 이
-  파일에 적용되지 않습니다.
+  규칙, 쓰지 않는 변수와 import, `var` 선언(`no-var`의 자동 수정이 템플릿에서 대입하는
+  변수를 `const`로 바꿀 수 있습니다), `type`이 표현식인 스크립트입니다. `strict.toml`은
+  이 파일에 적용되지 않습니다.
 - **알려진 차이:** `src/component-rules.ts`에 뺀 규칙, 아무것도 보고하지 않는 규칙,
   ESLint와 다르게 동작하는 규칙이 이유와 함께 있습니다.
   `test/component-parity.test.ts`가 모든 규칙을 ESLint와 비교합니다.
@@ -352,7 +353,10 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
   읽게 하고, `--allow=correctness`는 ESLint 설정에 없는 기본 규칙을 끕니다. 두 플러그인
   옵션은 `import/*`와 `n/*` 규칙을 추가합니다.
 
-두 번째 명령은 파일의 모든 `<script>`를 코드로 파싱하며, `<svelte:head>`의 JSON-LD 스크립트도 마찬가지입니다. 그런 스크립트가 있는 올바른 Svelte 파일은 파싱 오류가 나고 명령이 실패합니다. Bun에는 이를 바꾸는 옵션이 없고, disable 주석과 빈 override도 소용이 없습니다. 대신 `{@html}`로 태그를 쓰세요. `<\/script>`의 백슬래시는 꼭 필요합니다.
+두 번째 명령은 파일의 모든 `<script>`를 코드로 파싱하며, `<svelte:head>`의 JSON-LD
+스크립트도 마찬가지입니다. 그런 스크립트가 있는 올바른 Svelte 파일은 파싱 오류가 나고
+명령이 실패합니다. Bun에는 이를 바꾸는 옵션이 없고, disable 주석과 빈 override도 소용이
+없습니다. 대신 `{@html}`로 태그를 쓰세요. `<\/script>`의 백슬래시는 꼭 필요합니다.
 
 ```svelte
 <svelte:head>
@@ -360,7 +364,8 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 </svelte:head>
 ```
 
-Vue 파일의 커스텀 블록 안에 있는 `<script>`도 같은 방식으로 실패합니다. JSON-LD 스크립트가 있는 Astro 파일은 통과합니다.
+Vue 파일의 커스텀 블록 안에 있는 `<script>`도 같은 방식으로 실패합니다. JSON-LD 스크립트가
+있는 Astro 파일은 통과합니다.
 
 이 파일에서만 규칙을 바꾸려면 관리 블록이나 직접 복사한 테이블 뒤에 override를
 추가하세요.

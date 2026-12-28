@@ -376,8 +376,9 @@ function logPluginRules(cwd: string): void {
 
 function logComponentChecks(cwd: string): void {
   const needed = hasComponentFiles(cwd)
-  if (needed !== checksComponentScripts(cwd)) {
-    log.warn(`  ${t(needed ? 'doctorComponentsUnchecked' : 'doctorComponentsGone')}`)
+  const stale = (['lint', 'lint:fix'] as const).filter(name => checksComponentScripts(cwd, name) !== needed)
+  if (stale.length > 0) {
+    log.warn(`  ${t(needed ? 'doctorComponentsUnchecked' : 'doctorComponentsGone')(stale.join(', '))}`)
   }
 }
 

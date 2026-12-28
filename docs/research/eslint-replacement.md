@@ -61,10 +61,10 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 
 | Covered by                                                 | Vue     | Svelte  | Astro   |
 | ---------------------------------------------------------- | ------- | ------- | ------- |
-| `bun lint`, built-in rules                                 | 113     | 105     | 108     |
+| `bun lint`, built-in rules                                 | 112     | 104     | 107     |
 | `bun lint`, opt-in plugin rules                            | 78      | 78      | 77      |
 | On, but reports nothing in these scripts                   | 7       | 6       | 5       |
-| Left out, because it reports or breaks correct code        | 1       | 4       | 3       |
+| Left out, because it reports or breaks correct code        | 2       | 5       | 4       |
 | Nothing, because the rule contradicts `bun fmt`            | 4       | 4       | 4       |
 | Layout rules (`style/*`)                                   | 64      | 62      | 60      |
 | Nothing: rules of the `vue`, `svelte`, and `astro` plugins | 150     | 45      | 8       |
@@ -87,6 +87,7 @@ ESLint took 7 to 40 s for these files and `bun lint` 1.2 to 2.5 s. These are the
 
 - Templates, markup, and styles are not linted, and `bun lint` has none of the framework rules. A project that needs those keeps ESLint for its components.
 - Unused variables and imports stay unnoticed. `bun lint` skips `no-unused-vars` in these files, and the fix of `unused-imports/no-unused-imports` deletes imports that only the template uses, so that rule is left out.
+- `var` is not reported in these files. The fix of `no-var` does not see the writes in the template and makes a variable that only the template assigns a `const`, so that rule is left out.
 - `no-undef` is off for all three types, because it reports compiler macros and auto-imported names. ESLint turns it off for Vue and Svelte too. An earlier version of this document said that it cannot be turned off. It can, in an override of `bunfig.toml` for these files; an entry in an Oxlint config has no effect.
 - Rules that need types do not run in component files. [`vue-typecheck lint`](https://github.com/mttzzz/vue-typecheck#lint-rules-that-need-types) is a third-party tool for them in Vue files, not tested here.
 - A problem in a JS/TS file stops the `lint` script before it reaches the component files.

@@ -15,6 +15,7 @@ export const COMPONENT_LINT_ARGS = ['--flavor=oxlint', '--allow=correctness', '-
 export type ComponentType = (typeof COMPONENT_TYPES)[number]
 
 const NO_UNUSED_IMPORTS = 'its fix deletes imports that only the template uses, which bun lint does not see'
+const NO_VAR = 'its fix does not see the writes in the template, so it makes a `var` that only the template assigns a `const`, as it does with `export var`, a prop of Svelte 4'
 
 /**
  * Rules that eslint-config turns on for the scripts of a component type and
@@ -22,6 +23,7 @@ const NO_UNUSED_IMPORTS = 'its fix deletes imports that only the template uses, 
  */
 export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, string>> = {
   vue: {
+    'no-var': NO_VAR,
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
   },
   svelte: {
@@ -29,9 +31,11 @@ export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, stri
     'import/no-mutable-exports': 'reports `export let`, which declares a prop in Svelte 4',
     'no-labels': 'reports the `$:` statements of Svelte',
     'no-undef-init': 'its fix turns `export let size = undefined`, an optional prop in Svelte 4, into a required one',
+    'no-var': NO_VAR,
   },
   astro: {
     'no-undef': 'reports the global `Astro`; the ESLint config already turns it off for Vue and Svelte',
+    'no-var': NO_VAR,
     'prefer-const': 'does not see the writes in the template, so its fix makes a variable that the template assigns a `const`',
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
   },

@@ -354,8 +354,10 @@ files stops the script before it reaches the component files.
 - **What it checks:** the rules that `@pleaseai/eslint-config` turns on for the
   scripts of each type, as far as the file has them.
 - **What it does not check:** templates, markup, styles, the rules of the `vue`,
-  `svelte`, and `astro` ESLint plugins, unused variables and imports, and scripts
-  whose `type` is an expression. `strict.toml` does not apply to these files.
+  `svelte`, and `astro` ESLint plugins, unused variables and imports, `var`
+  declarations (the fix of `no-var` can make a variable that the template assigns
+  a `const`), and scripts whose `type` is an expression. `strict.toml` does not
+  apply to these files.
 - **Known differences:** `src/component-rules.ts` lists the rules that are left
   out, the ones that report nothing, and the ones that differ from ESLint, each
   with the reason. `test/component-parity.test.ts` compares every rule with ESLint.
@@ -365,7 +367,11 @@ files stops the script before it reaches the component files.
   ESLint config does not have. The two plugin options add the `import/*` and `n/*`
   rules.
 
-The second command parses every `<script>` of a file as code, also a JSON-LD script in `<svelte:head>`. A valid Svelte file with such a script gives a parse error, and the command fails. Bun has no option for this, and disable comments and an empty override do not help. Write the tag with `{@html}` instead. Keep the backslash in `<\/script>`:
+The second command parses every `<script>` of a file as code, also a JSON-LD
+script in `<svelte:head>`. A valid Svelte file with such a script gives a parse
+error, and the command fails. Bun has no option for this, and disable comments
+and an empty override do not help. Write the tag with `{@html}` instead. Keep
+the backslash in `<\/script>`:
 
 ```svelte
 <svelte:head>
@@ -373,7 +379,8 @@ The second command parses every `<script>` of a file as code, also a JSON-LD scr
 </svelte:head>
 ```
 
-A `<script>` inside a custom block of a Vue file fails the same way. Astro files with a JSON-LD script pass.
+A `<script>` inside a custom block of a Vue file fails the same way. Astro files
+with a JSON-LD script pass.
 
 To change a rule for these files only, add an override after the managed block, or
 after the tables you copied:
