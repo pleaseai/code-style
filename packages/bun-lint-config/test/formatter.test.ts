@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { afterEach, describe, expect, test } from 'bun:test'
+import { COMPONENT_TYPES } from '../src/component-rules'
 import { FORMATTER_RULES, withoutFormatterRules } from '../src/formatter-rules'
 import { FMT_HEADER, generateLintToml } from '../src/generate'
 import { loadBuiltinRules, loadEslintConfigs } from '../src/sources'
@@ -11,15 +12,18 @@ const read = (name: string): string => readFileSync(new URL(`../${name}`, import
 
 describe('lint-fmt.toml', () => {
   test('is up to date (run `bun run generate`)', async () => {
-    expect(read('lint-fmt.toml')).toBe(generateLintToml(await loadEslintConfigs(), withoutFormatterRules(loadBuiltinRules()), undefined, FMT_HEADER))
+    expect(read('lint-fmt.toml')).toBe(generateLintToml(await loadEslintConfigs(), withoutFormatterRules(loadBuiltinRules()), undefined, FMT_HEADER, undefined, await loadEslintConfigs({ components: true })))
   })
 
-  test('is lint.toml without the rules in FORMATTER_RULES', () => {
+  test('is lint.toml without the rules in FORMATTER_RULES, followed by the component overrides', () => {
     const tables = (toml: string): string[] => toml.slice(toml.indexOf('\n[lint]')).split('\n')
     const lines = tables(read('lint.toml'))
     const leftOut = Object.keys(FORMATTER_RULES).flatMap(id => lines.filter(line => line.startsWith(`"${id}" = `)))
     expect(leftOut).toHaveLength(Object.keys(FORMATTER_RULES).length)
-    expect(tables(read('lint-fmt.toml'))).toEqual(lines.filter(line => !leftOut.includes(line)))
+    const expected = lines.filter(line => !leftOut.includes(line))
+    const actual = tables(read('lint-fmt.toml'))
+    expect(actual.slice(0, expected.length)).toEqual(expected)
+    expect(actual.slice(expected.length).filter(line => line.startsWith('files = '))).toEqual(COMPONENT_TYPES.map(type => `files = [ "**/*.${type}" ]`))
   })
 
   test('has the ignorePatterns that fmt.toml copies', () => {

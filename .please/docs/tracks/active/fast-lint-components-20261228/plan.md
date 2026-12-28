@@ -59,7 +59,7 @@ Rejected in the debate before the spec: a separate Oxlint config, which would ho
 
 ## Tasks
 
-- [ ] T001 Generate the settings for component scripts (file: packages/bun-lint-config/src/generate.ts) [FR-3, FR-4, FR-6, NFR-1, AC-007, AC-008, AC-009]
+- [x] T001 Generate the settings for component scripts (file: packages/bun-lint-config/src/generate.ts) [FR-3, FR-4, FR-6, NFR-1, AC-007, AC-008, AC-009]
       Validation: `lint-fmt.toml` and `lint-plugins.toml` have one override each for `.vue`, `.svelte`, and `.astro` that Bun 1.5.0 loads; `defineProps`, `$state`, `Astro`, an auto-imported `ref`, and a `$:` statement are not reported; the rest of both files, `lint.toml`, and `strict.toml` do not change; the tests fail when a rule of a component type is neither on nor listed.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and `git diff` of the four generated files
 - [ ] T002 Compare the component rules with ESLint (depends on T001, file: packages/bun-lint-config/test/component-parity.test.ts) [FR-4, FR-5, FR-6, NFR-3, NFR-4, AC-006, AC-010]
@@ -140,9 +140,19 @@ graph LR
 
 ## Progress
 
+- [x] (2026-12-28 KST) T001 Generate the settings for component scripts
+      Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> 200 pass, 0 fail; `git diff --numstat` -> 53 added lines in `lint-fmt.toml`, 58 in `lint-plugins.toml`, none removed; `lint.toml` and `strict.toml` have no diff
+
 ## Decision Log
 
 - 2026-12-28: The user chose the second command only in projects with component files, joined with `&&`, and a `doctor` report in both directions.
 - 2026-12-28: One override per component type, taken from the rules ESLint resolves for a sample file, replaces widening the file patterns of the existing overrides.
 
 ## Surprises & Discoveries
+
+- Observation: `bun lint` reads every component script as TypeScript, also without `lang="ts"`. Of a core rule and its `@typescript-eslint` version, only the entry of the latter counts, so the generator merges the two.
+  Evidence: with the core rule on and the other off, nothing is reported in a plain script; the other way around, the problem is reported in all of them
+- Observation: ESLint already turns `no-undef` off for Vue and Svelte, so only Astro lists it as left out.
+  Evidence: `packages/bun-lint-config/test/components.test.ts` failed on the two entries that were not needed
+- Observation: rules that `bun lint` turns on by itself and the ESLint config does not set also run in component scripts, as in JS and TS files. Bun leaves out the ones that do not fit, such as `no-unassigned-vars` in Vue and Svelte.
+  Evidence: six components with template-only assignments, `bind:this`, and `$:` -> no problem; the same code in a `.ts` file is reported

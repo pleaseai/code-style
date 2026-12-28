@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { ESLint } from 'eslint'
+import { COMPONENT_TYPES } from '../src/component-rules'
 import { FORMATTER_RULES, withoutFormatterRules } from '../src/formatter-rules'
 import { generateLintToml, PLUGINS_HEADER } from '../src/generate'
 import { isOn, LEFT_OUT_PLUGIN_RULES, PLUGIN_PEERS, PLUGINS, toPluginRule, withPluginRules } from '../src/plugin-rules'
@@ -29,17 +30,19 @@ interface Installed {
 }
 
 interface LintToml {
-  lint: { rules: Linter.RulesRecord, overrides: { rules: Linter.RulesRecord }[] }
+  lint: { rules: Linter.RulesRecord, overrides: { files: string[], rules: Linter.RulesRecord }[] }
 }
 
 let configs: Linter.Config[]
+let componentConfigs: Linter.Config[]
 beforeAll(async () => {
   configs = await loadEslintConfigs()
+  componentConfigs = await loadEslintConfigs({ components: true })
 })
 
 function generate(leftOut?: Record<string, string>): string {
-  const input = withPluginRules(configs, withoutFormatterRules(loadBuiltinRules()), RULE_MAP, leftOut)
-  return generateLintToml(input.configs, input.builtinRules, undefined, PLUGINS_HEADER, input.plugins)
+  const [input, components] = [configs, componentConfigs].map(items => withPluginRules(items, withoutFormatterRules(loadBuiltinRules()), RULE_MAP, leftOut))
+  return generateLintToml(input!.configs, input!.builtinRules, undefined, PLUGINS_HEADER, input!.plugins, components!.configs)
 }
 
 /** The rules the ESLint config turns on for a JS or TS file. */
@@ -60,7 +63,9 @@ async function eslintRules(): Promise<string[]> {
 /** The ESLint rules that are neither in the settings nor left out with a reason. Layout rules are `bun fmt`'s. */
 function unaccounted(rules: string[], toml: string, leftOut: Record<string, string>): string[] {
   const { lint } = Bun.TOML.parse(toml) as LintToml
-  const written = new Set([lint.rules, ...lint.overrides.map(override => override.rules)].flatMap(table => Object.keys(table)))
+  // An entry for component scripts says nothing about JS and TS files.
+  const overrides = lint.overrides.filter(({ files }) => !COMPONENT_TYPES.some(type => files.includes(`**/*.${type}`)))
+  const written = new Set([lint.rules, ...overrides.map(override => override.rules)].flatMap(table => Object.keys(table)))
   const ruleMap: Partial<Record<string, string>> = RULE_MAP
   return rules.filter(id => !id.startsWith('style/')
     && !Object.hasOwn(leftOut, id)

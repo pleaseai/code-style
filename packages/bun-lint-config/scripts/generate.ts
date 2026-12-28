@@ -7,13 +7,14 @@ import { RULE_MAP } from '../src/rule-map'
 import { loadBuiltinRules, loadEslintConfigs } from '../src/sources'
 
 const configs = await loadEslintConfigs()
+const componentConfigs = await loadEslintConfigs({ components: true })
 const builtinRules = loadBuiltinRules()
 
 // Generate all before writing any, so an error does not leave one of them stale.
 const lint = generateLintToml(configs, builtinRules)
-const lintFmt = generateLintToml(configs, withoutFormatterRules(builtinRules), undefined, FMT_HEADER)
+const lintFmt = generateLintToml(configs, withoutFormatterRules(builtinRules), undefined, FMT_HEADER, undefined, componentConfigs)
 const withPlugins = withPluginRules(configs, withoutFormatterRules(builtinRules), RULE_MAP)
-const lintPlugins = generateLintToml(withPlugins.configs, withPlugins.builtinRules, undefined, PLUGINS_HEADER, withPlugins.plugins)
+const lintPlugins = generateLintToml(withPlugins.configs, withPlugins.builtinRules, undefined, PLUGINS_HEADER, withPlugins.plugins, withPluginRules(componentConfigs, withoutFormatterRules(builtinRules), RULE_MAP).configs)
 const strict = generateStrictToml(await loadEslintConfigs({ strict: true }), builtinRules)
 
 writeFileSync(new URL('../lint.toml', import.meta.url), lint)

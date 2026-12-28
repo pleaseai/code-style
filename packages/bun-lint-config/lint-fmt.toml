@@ -261,3 +261,56 @@ files = [ "**/*.config.{,[cm]}[jt]s{,x}", "**/*.config.*.{,[cm]}[jt]s{,x}" ]
 [lint.overrides.rules]
 "n/no-top-level-await" = "off"
 no-console = "off"
+
+[[lint.overrides]]
+files = [ "**/*.vue" ]
+
+[lint.overrides.rules]
+"@typescript-eslint/ban-ts-comment" = [ "error", { ts-expect-error = "allow-with-description" } ]
+"@typescript-eslint/consistent-type-definitions" = [ "error", "interface" ]
+"@typescript-eslint/consistent-type-imports" = [ "error", { disallowTypeAnnotations = false, fixStyle = "separate-type-imports", prefer = "type-imports" } ]
+"@typescript-eslint/method-signature-style" = [ "error", "property" ]
+"@typescript-eslint/no-empty-object-type" = [ "error", { allowInterfaces = "always" } ]
+"@typescript-eslint/no-explicit-any" = "off"
+"@typescript-eslint/no-import-type-side-effects" = "error"
+"@typescript-eslint/no-non-null-asserted-nullish-coalescing" = "error"
+"@typescript-eslint/no-require-imports" = "error"
+"@typescript-eslint/no-unused-expressions" = [ "error", { allowShortCircuit = true, allowTaggedTemplates = true, allowTernary = true } ]
+"@typescript-eslint/no-useless-constructor" = "off"
+"@typescript-eslint/prefer-literal-enum-member" = "error"
+"@typescript-eslint/triple-slash-reference" = "off"
+constructor-super = "off"
+getter-return = "off"
+"n/no-top-level-await" = "off"
+no-class-assign = "off"
+no-const-assign = "off"
+no-dupe-args = "off"
+no-dupe-keys = "off"
+no-func-assign = "off"
+no-import-assign = "off"
+no-new-native-nonconstructor = "off"
+no-obj-calls = "off"
+no-setter-return = "off"
+no-this-before-super = "off"
+no-undef = "off"
+no-unreachable = "off"
+no-unsafe-negation = "off"
+no-with = "off"
+
+[[lint.overrides]]
+files = [ "**/*.svelte" ]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-unused-expressions" = [ "error", { allowShortCircuit = true, allowTaggedTemplates = true, allowTernary = true } ]
+"@typescript-eslint/no-unused-vars" = [ "error", { args = "after-used", argsIgnorePattern = "^_", vars = "all", varsIgnorePattern = "^(_|\\$\\$Props$|\\$\\$Events$|\\$\\$Slots$)" } ]
+no-labels = "off"
+no-self-assign = "off"
+no-undef = "off"
+
+[[lint.overrides]]
+files = [ "**/*.astro" ]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-unused-expressions" = [ "error", { allowShortCircuit = true, allowTaggedTemplates = true, allowTernary = true } ]
+"n/no-top-level-await" = "off"
+no-undef = "off"
