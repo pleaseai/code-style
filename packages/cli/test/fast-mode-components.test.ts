@@ -167,6 +167,14 @@ test('finds the one component file that git does not ignore among many', () => {
   expect(hasComponentFiles(dir)).toBe(true)
 })
 
+test('counts a component file that .gitignore names in another case', () => {
+  spawnSync('git', ['init', '-q'], { cwd: dir })
+  spawnSync('git', ['config', 'core.ignorecase', 'true'], { cwd: dir })
+  write('.gitignore', 'app.vue\n')
+  write('App.vue', VUE)
+  expect(hasComponentFiles(dir)).toBe(true)
+})
+
 test('counts component files that only the global ignore file of git names', () => {
   spawnSync('git', ['init', '-q'], { cwd: dir })
   const excludes = join(root, 'global-ignore')

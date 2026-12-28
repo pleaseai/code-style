@@ -60,9 +60,10 @@ function git(dir: string, args: string[]): SpawnSyncReturns<string> {
   return spawnSync('git', ['-C', dir, ...args], { encoding: 'utf-8' })
 }
 
-// Bun does not apply the global ignore file of the user, which an empty `core.excludesFile` switches off.
+// Bun does not apply the global ignore file of the user, which an empty `core.excludesFile` switches off, and it matches
+// the case of a name, also where git does not (`core.ignorecase` is on by default on macOS and Windows).
 function checkIgnore(dir: string, paths: string[]): SpawnSyncReturns<string> {
-  return git(dir, ['-c', 'core.excludesFile=', 'check-ignore', '--no-index', ...paths.map(path => `./${basename(path)}`)])
+  return git(dir, ['-c', 'core.excludesFile=', '-c', 'core.ignorecase=false', 'check-ignore', '--no-index', ...paths.map(path => `./${basename(path)}`)])
 }
 
 /**
