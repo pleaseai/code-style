@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.2.0...bun-lint-config-v2.3.0) (2026-12-28)
+
+
+### Features
+
+* lint the scripts of vue, svelte, and astro files in the fast lint mode ([#144](https://github.com/pleaseai/code-style/issues/144)) ([4413033](https://github.com/pleaseai/code-style/commit/4413033416bed5bff6c39dc648bf74b9903cd78c))
+
 ## [2.2.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.1.0...bun-lint-config-v2.2.0) (2026-12-28)
 
 

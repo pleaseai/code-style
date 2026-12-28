@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/pleaseai/code-style/compare/code-style-v0.1.7...code-style-v0.1.8) (2026-12-28)
+
+
+### Features
+
+* lint the scripts of vue, svelte, and astro files in the fast lint mode ([#144](https://github.com/pleaseai/code-style/issues/144)) ([4413033](https://github.com/pleaseai/code-style/commit/4413033416bed5bff6c39dc648bf74b9903cd78c))
+
 ## [0.1.7](https://github.com/pleaseai/code-style/compare/code-style-v0.1.6...code-style-v0.1.7) (2026-12-28)
 
 
