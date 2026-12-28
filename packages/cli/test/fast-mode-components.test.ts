@@ -155,6 +155,18 @@ test('does not count component files that the lint commands skip', () => {
   expect(hasComponentFiles(dir)).toBe(true)
 })
 
+test('finds the one component file that git does not ignore among many', () => {
+  spawnSync('git', ['init', '-q'], { cwd: dir })
+  write('.gitignore', '*.vue\n!Kept.vue\n')
+  for (let i = 0; i < 250; i++) {
+    write(`App${i}.vue`, '')
+  }
+  expect(hasComponentFiles(dir)).toBe(false)
+
+  write('Kept.vue', '')
+  expect(hasComponentFiles(dir)).toBe(true)
+})
+
 test('counts component files that only the global ignore file of git names', () => {
   spawnSync('git', ['init', '-q'], { cwd: dir })
   const excludes = join(root, 'global-ignore')

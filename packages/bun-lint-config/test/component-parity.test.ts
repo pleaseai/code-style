@@ -302,6 +302,14 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
     expect(readFiles(dir, Object.keys(files))).toEqual(files)
   })
 
+  // `bun lint` has fixes for these problems only with `--flavor=oxlint`, and each changes what the code does.
+  test('its fix keeps a comparison with NaN, a negated left operand, and a wrapper object', () => {
+    const code = 'export function check(key, value) {\n  return [!key in value, value === Number.NaN, new String(key)]\n}\n'
+    const files = Object.fromEntries(COMPONENT_TYPES.map(type => [`a.${type}`, WRAPPERS[type](code, 'js')]))
+    const { dir } = lint(files, '--fix')
+    expect(readFiles(dir, Object.keys(files))).toEqual(files)
+  })
+
   // Fails when a Bun version no longer parses these scripts as code: then remove the limit from the docs.
   test('parses a JSON-LD script in <svelte:head> or in a custom block of a Vue file as code, unlike one in {@html}', () => {
     const json = '<script type="application/ld+json">{"@context": "x"}</script>'

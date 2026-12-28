@@ -46,9 +46,12 @@ export function readDir(dir: string): Dirent[] {
 
 export interface IgnoreCheck {
   isIgnored: (path: string) => boolean
-  /** Whether all of these entries of a directory are ignored. One process answers for all of them. */
+  /** Whether all of these entries of a directory are ignored. One process answers for up to `MAX_IGNORE_ARGS` of them. */
   areAllIgnored: (dir: string, paths: string[]) => boolean
 }
+
+// Keeps the command below the shortest limit, about 32,000 characters on Windows, where a name has at most 255.
+const MAX_IGNORE_ARGS = 100
 
 const NOTHING_IGNORED: IgnoreCheck = { isIgnored: () => false, areAllIgnored: () => false }
 
@@ -81,9 +84,18 @@ export function gitIgnoreCheck(cwd: string): IgnoreCheck {
   return {
     isIgnored,
     areAllIgnored: (dir, paths) => {
-      // git prints one line for each ignored path, with a line break in a name escaped.
-      const countIgnored = (): number => spawnSync('git', checkIgnoreArgs(dir, paths), { encoding: 'utf-8' }).stdout?.split('\n').filter(Boolean).length ?? 0
-      return isIgnored(dir) || countIgnored() === paths.length
+      if (isIgnored(dir)) {
+        return true
+      }
+      for (let i = 0; i < paths.length; i += MAX_IGNORE_ARGS) {
+        const some = paths.slice(i, i + MAX_IGNORE_ARGS)
+        // git prints one line for each ignored path, with a line break in a name escaped.
+        const { stdout } = spawnSync('git', checkIgnoreArgs(dir, some), { encoding: 'utf-8' })
+        if (stdout?.split('\n').filter(Boolean).length !== some.length) {
+          return false
+        }
+      }
+      return true
     },
   }
 }

@@ -108,9 +108,6 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
     'no-eval': [
       `+${type}/two-scripts/imported-global-calls/ts.${type}:7`,
     ],
-    'use-isnan': [
-      `+${type}/two-scripts/imported-global-calls/ts.${type}:8`,
-    ],
     'accessor-pairs': [
       `+${type}/two-scripts/imported-global-calls/ts.${type}:9`,
     ],
@@ -250,9 +247,6 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     ],
     'no-lone-blocks': [
       '+astro/no-empty/ts.astro:3',
-    ],
-    'no-new-wrappers': [
-      '+astro/no-new-native-nonconstructor/ts.astro:2',
     ],
     'no-this-before-super': [
       '+astro/no-this-before-super/ts.astro:3',

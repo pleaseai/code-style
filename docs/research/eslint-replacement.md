@@ -61,10 +61,10 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 
 | Covered by                                                 | Vue     | Svelte  | Astro   |
 | ---------------------------------------------------------- | ------- | ------- | ------- |
-| `bun lint`, built-in rules                                 | 107     | 100     | 106     |
+| `bun lint`, built-in rules                                 | 106     | 98      | 103     |
 | `bun lint`, opt-in plugin rules                            | 78      | 78      | 77      |
 | On, but reports nothing in these scripts                   | 7       | 6       | 5       |
-| Left out, because it reports or breaks correct code        | 7       | 9       | 5       |
+| Left out, because it reports or breaks correct code        | 8       | 11      | 8       |
 | Nothing, because the rule contradicts `bun fmt`            | 4       | 4       | 4       |
 | Layout rules (`style/*`)                                   | 64      | 62      | 60      |
 | Nothing: rules of the `vue`, `svelte`, and `astro` plugins | 150     | 45      | 8       |
@@ -72,7 +72,7 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 
 `bun fmt` replaces the layout rules in Vue and Svelte files. It skips Astro files, so nothing replaces them there.
 
-**Comparison with ESLint.** `test/component-parity.test.ts` runs every rule that is on for a type under both linters, on at least one case that ESLint reports. [`src/component-rules.ts`](../../packages/bun-lint-config/src/component-rules.ts) lists what differs, with the reason: 7 rules that report nothing in at least one type, and 50 that report most problems as ESLint does. That is 47 rules in Vue files, 51 in Svelte files, and 21 in Astro files. Many differences in Vue and Svelte files have one cause: `bun lint` checks each script on its own, while ESLint reads both as one module. A rule that needs both scripts can miss a problem or report one, and an `eslint-disable` comment covers only its own script. Then both linters ran with the plugin rules on the component files of four projects. This comparison counts only the rules that are on for the type, so it does not show the gap for the client scripts of Astro below:
+**Comparison with ESLint.** `test/component-parity.test.ts` runs every rule that is on for a type under both linters, on at least one case that ESLint reports. [`src/component-rules.ts`](../../packages/bun-lint-config/src/component-rules.ts) lists what differs, with the reason: 7 rules that report nothing in at least one type, and 48 that report most problems as ESLint does. That is 46 rules in Vue files, 50 in Svelte files, and 20 in Astro files. Many differences in Vue and Svelte files have one cause: `bun lint` checks each script on its own, while ESLint reads both as one module. A rule that needs both scripts can miss a problem or report one, and an `eslint-disable` comment covers only its own script. Then both linters ran with the plugin rules on the component files of four projects. This comparison counts only the rules that are on for the type, so it does not show the gap for the client scripts of Astro below:
 
 | Project                 | Component files | Other than the listed differences                      |
 | ----------------------- | --------------- | ------------------------------------------------------ |
@@ -90,7 +90,8 @@ ESLint took 7 to 40 s for these files and `bun lint` 1.2 to 2.5 s. These are the
 - `var` is not reported in these files. The fix of `no-var` does not see the writes in the template and makes a variable that only the template assigns a `const`, so that rule is left out.
 - Four rules are left out in Vue files, and the first three of them in Svelte files too: `no-array-constructor`, `no-new-wrappers`, `prefer-exponentiation-operator`, and `no-wrapper-object-types`. Their fix rewrites the use of a global name such as `Math`, also when the other script of the file imports its own `Math`.
 - `no-extra-boolean-cast` is left out for all three types, because its fix removes the call of a `Boolean` that the file itself imports.
-- The client `<script>` blocks of an Astro file get the rules of the frontmatter. ESLint checks them as TypeScript files, and `bun lint` selects rules by path. So 88 rules of the ESLint config do not run there, such as `no-var`, `prefer-const`, `n/no-top-level-await`, and most TypeScript rules, and 14 others do. `ASTRO_CLIENT_SCRIPT_DIFFERENCES` in `src/component-rules.ts` lists them.
+- `use-isnan` is left out for all three types, `no-unsafe-negation` in Svelte and Astro files, and `no-new-wrappers` in Astro files too. With `--flavor=oxlint`, `bun lint --fix` rewrites `value === NaN` to `isNaN(value)`, `!key in value` to `!(key in value)`, and `new String(value)` to `String(value)`, which changes what the code does. ESLint has no fix for these rules, and `bun lint --fix` makes none in JS and TS files. A TypeScript type check reports the first two, but not `value === Number.NaN`. `component-parity.test.ts` checks that these lines stay as they are.
+- The client `<script>` blocks of an Astro file get the rules of the frontmatter. ESLint checks them as TypeScript files, and `bun lint` selects rules by path. So 90 rules of the ESLint config do not run there, such as `no-var`, `prefer-const`, `n/no-top-level-await`, and most TypeScript rules, and 13 others do. `ASTRO_CLIENT_SCRIPT_DIFFERENCES` in `src/component-rules.ts` lists them.
 - `no-undef` is off for all three types, because it reports compiler macros and auto-imported names. ESLint turns it off for Vue and Svelte too. An earlier version of this document said that it cannot be turned off. It can, in an override of `bunfig.toml` for these files; an entry in an Oxlint config has no effect.
 - Rules that need types do not run in component files. [`vue-typecheck lint`](https://github.com/mttzzz/vue-typecheck#lint-rules-that-need-types) is a third-party tool for them in Vue files, not tested here.
 - A problem in a JS/TS file stops the `lint` script before it reaches the component files.

@@ -17,6 +17,10 @@ export type ComponentType = (typeof COMPONENT_TYPES)[number]
 const NO_UNUSED_IMPORTS = 'its fix deletes imports that only the template uses, which bun lint does not see'
 const NO_VAR = 'its fix does not see the writes in the template, so it makes a `var` that only the template assigns a `const`, as it does with `export var`, a prop of Svelte 4'
 const OTHER_SCRIPT_GLOBAL = 'its fix rewrites the use of a global name, such as `Math`, also when the other script of the file declares or imports that name, which bun lint does not see'
+// ESLint has no fix for these rules, and plain `bun lint` makes none in JS and TS files.
+const UNSAFE_FIX = 'with `--flavor=oxlint`, its fix changes what the code does: '
+const NAN_FIX = `${UNSAFE_FIX}\`value === NaN\` becomes \`isNaN(value)\``
+const NEGATION_FIX = `${UNSAFE_FIX}\`!key in value\` becomes \`!(key in value)\``
 const OWN_BOOLEAN = 'its fix also removes the call of a `Boolean` that the file itself declares or imports'
 
 /**
@@ -32,6 +36,7 @@ export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, stri
     'no-var': NO_VAR,
     'prefer-exponentiation-operator': OTHER_SCRIPT_GLOBAL,
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
+    'use-isnan': NAN_FIX,
   },
   svelte: {
     '@typescript-eslint/no-array-constructor': OTHER_SCRIPT_GLOBAL,
@@ -42,14 +47,19 @@ export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, stri
     'no-labels': 'reports the `$:` statements of Svelte',
     'no-extra-boolean-cast': OWN_BOOLEAN,
     'no-undef-init': 'its fix turns `export let size = undefined`, an optional prop in Svelte 4, into a required one',
+    'no-unsafe-negation': NEGATION_FIX,
     'no-var': NO_VAR,
+    'use-isnan': NAN_FIX,
   },
   astro: {
     'no-extra-boolean-cast': OWN_BOOLEAN,
+    'no-new-wrappers': `${UNSAFE_FIX}\`new String(value)\` becomes \`String(value)\``,
     'no-undef': 'reports the global `Astro`; the ESLint config already turns it off for Vue and Svelte',
+    'no-unsafe-negation': NEGATION_FIX,
     'no-var': NO_VAR,
     'prefer-const': 'does not see the writes in the template, so its fix makes a variable that the template assigns a `const`',
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
+    'use-isnan': NAN_FIX,
   },
 }
 
@@ -115,7 +125,6 @@ export const KNOWN_COMPONENT_DIFFERENCES = {
   'no-lone-blocks': { types: COMPONENT_TYPES, difference: 'also reports an empty block of an `if`' },
   'no-new-func': { types: BOTH_SCRIPT_TYPES, difference: OTHER_SCRIPT_NAME },
   'no-new-native-nonconstructor': { types: ['svelte'], difference: OTHER_SCRIPT_NAME },
-  'no-new-wrappers': { types: ['astro'], difference: 'also reports `new Symbol()`' },
   'no-obj-calls': { types: ['svelte'], difference: OTHER_SCRIPT_NAME },
   'no-restricted-globals': { types: BOTH_SCRIPT_TYPES, difference: OTHER_SCRIPT_NAME },
   'no-this-before-super': { types: ['svelte', 'astro'], difference: 'reports the line of the constructor' },
@@ -130,7 +139,6 @@ export const KNOWN_COMPONENT_DIFFERENCES = {
   'regexp/prefer-d': { types: BOTH_SCRIPT_TYPES, difference: OTHER_SCRIPT_PATTERN },
   'regexp/sort-flags': { types: COMPONENT_TYPES, difference: 'misses the flags of a regular expression literal' },
   'symbol-description': { types: BOTH_SCRIPT_TYPES, difference: OTHER_SCRIPT_NAME },
-  'use-isnan': { types: BOTH_SCRIPT_TYPES, difference: OTHER_SCRIPT_NAME },
   'vars-on-top': { types: BOTH_SCRIPT_TYPES, difference: 'does not report a `var` at the top of a script, which ESLint reports in every Svelte file, and in a Vue file when code of the other script precedes it' },
 } satisfies ComponentDifferences
 
@@ -188,6 +196,7 @@ export const ASTRO_CLIENT_SCRIPT_DIFFERENCES = {
     'n/no-path-concat',
     'n/no-top-level-await',
     'no-extra-boolean-cast',
+    'no-new-wrappers',
     'no-var',
     'prefer-const',
     'slop/max-comment-length',
@@ -229,6 +238,7 @@ export const ASTRO_CLIENT_SCRIPT_DIFFERENCES = {
     'unicorn/prefer-type-error',
     'unicorn/throw-new-error',
     'unused-imports/no-unused-imports',
+    'use-isnan',
   ],
   extra: [
     '@typescript-eslint/no-useless-constructor',
@@ -243,7 +253,6 @@ export const ASTRO_CLIENT_SCRIPT_DIFFERENCES = {
     'no-obj-calls',
     'no-this-before-super',
     'no-unreachable',
-    'no-unsafe-negation',
     'no-with',
   ],
 }
