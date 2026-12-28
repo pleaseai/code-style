@@ -18,6 +18,7 @@ export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, stri
   },
   svelte: {
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
+    'import/no-mutable-exports': 'reports `export let`, which declares a prop in Svelte 4',
     'no-labels': 'reports the `$:` statements of Svelte',
   },
   astro: {

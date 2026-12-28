@@ -29,13 +29,13 @@ function paired(id: string): string {
   return builtinIds.has(`@typescript-eslint/${id}`) ? `@typescript-eslint/${id}` : id
 }
 
-/** The rules that `name` turns on for a component type, with the defaults of `bun lint`. */
+/** The rules that `name` turns on for a component type. The lint command turns the default rules of `bun lint` off. */
 function settingsRules(name: string, type: ComponentType): string[] {
   const { lint } = Bun.TOML.parse(read(name)) as LintToml
   const own = lint.overrides.filter(({ files }) => files.includes(`**/*.${type}`))
   expect(own).toHaveLength(1)
   const written: Linter.RulesRecord = { ...lint.rules, ...own[0]!.rules }
-  const on = new Map(builtinRules.map(rule => [rule.id, rule.on_by_default]))
+  const on = new Map<string, boolean>()
   for (const [id, entry] of Object.entries(written)) {
     // The `@typescript-eslint` entry of a pair counts, whatever the core rule has.
     if (paired(id) === id || !Object.hasOwn(written, paired(id))) {
@@ -78,9 +78,7 @@ describe('the component overrides', () => {
     const sets = eslintSets(name, type)
     const wanted = [...sets].flatMap(([id, on]) => on && !Object.hasOwn(LEFT_OUT_COMPONENT_RULES[type], id) ? [id] : [])
     expect(wanted.length).toBeGreaterThan(90)
-    // As in JS and TS files, `bun lint` keeps the rules it turns on by itself when ESLint does not set them.
-    const defaults = builtinRules.flatMap(({ id, on_by_default }) => on_by_default && paired(id) === id && !sets.has(id) ? [id] : [])
-    expect(settingsRules(name, type)).toEqual([...wanted, ...defaults].sort())
+    expect(settingsRules(name, type)).toEqual(wanted.sort())
   })
 
   test.each([...COMPONENT_TYPES])('every rule left out for %s is on in ESLint', (type) => {
@@ -116,7 +114,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     for (const [file, code] of Object.entries(COMPONENTS)) {
       writeFileSync(join(dir, file), code)
     }
-    const { exitCode, output } = bunIn(dir, 'lint', '--flavor=oxlint', '**/*.{vue,svelte,astro}')
+    const { exitCode, output } = bunIn(dir, 'lint', '--flavor=oxlint', '--allow=correctness', '--import-plugin', '--node-plugin', '**/*.{vue,svelte,astro}')
     expect(output).not.toMatch(/no-undef|no-labels|no-unused-labels/)
     expect(exitCode, output).toBe(0)
   })

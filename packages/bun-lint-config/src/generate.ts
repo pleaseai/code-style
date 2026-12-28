@@ -481,11 +481,16 @@ function mergePairs(rules: Map<string, RuleEntry>, index: RuleIndex): void {
   }
 }
 
-/** The entries of `wanted` that are not in effect with `before`. */
-function changedRules(wanted: Map<string, RuleEntry>, before: Map<string, RuleEntry>): Map<string, RuleEntry> {
+/**
+ * The entries of `wanted` that `base` does not have. The lint command for
+ * component scripts turns the default rules off, so a rule that is on is
+ * written even when `bun lint` turns it on by itself.
+ */
+function changedRules(wanted: Map<string, RuleEntry>, base: Map<string, RuleEntry>, index: RuleIndex): Map<string, RuleEntry> {
   const rules = new Map<string, RuleEntry>()
   for (const [rule, entry] of wanted) {
-    const previous = before.get(rule) ?? 'off'
+    const byDefault = severityOf(entry) === 'off' && index.onByDefault.get(rule) === true
+    const previous = base.get(rule) ?? (byDefault ? 'error' : 'off')
     const bothOff = severityOf(entry) === 'off' && severityOf(previous) === 'off'
     if (bothOff || Bun.deepEquals(entry, previous)) {
       continue
@@ -511,11 +516,11 @@ function componentOverride(type: ComponentType, configs: Linter.Config[], base: 
     throw new Error(`An override for JS and TS files also matches ${path}`)
   }
   const wanted = rulesForFile(configs, path, index)
-  const before = new Map([...index.onByDefault].map(([rule, on]): [string, RuleEntry] => [rule, base.get(rule) ?? (on ? 'error' : 'off')]))
+  const before = new Map(base)
   mergePairs(wanted, index)
   mergePairs(before, index)
   Object.keys(LEFT_OUT_COMPONENT_RULES[type]).filter(rule => index.onByDefault.has(rule)).forEach(rule => wanted.set(rule, 'off'))
-  return { files: [`**/*.${type}`], rules: changedRules(wanted, before) }
+  return { files: [`**/*.${type}`], rules: changedRules(wanted, before, index) }
 }
 
 /** ignorePatterns are .gitignore lines, which have no braces. */
