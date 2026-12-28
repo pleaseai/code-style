@@ -60,11 +60,11 @@ Put the environments and the framework's globals in a separate file, here `compo
 }
 ```
 
-Then run it as a second command, with only the component types that the project has. `bun lint` exits with 1 when no file matches:
+Then run it as a second command. The pattern can name types that the project does not have, but `bun lint` exits with 1 when no file matches at all:
 
 ```bash
 bun lint --no-script
-bun lint --no-script --config components.oxlintrc.json '**/*.vue'
+bun lint --no-script --config components.oxlintrc.json '**/*.{vue,svelte,astro}'
 ```
 
 Do not name the file `.oxlintrc.json`. Bun then loads it in the first command too, which changes the JS/TS results. Measured on VueUse (commit `2f66fc6`, 216 `.vue` files) with `lint-fmt.toml`:
