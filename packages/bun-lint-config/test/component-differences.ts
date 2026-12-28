@@ -24,9 +24,6 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
     'no-new-func': [
       `+${type}/two-scripts/imported-global/ts.${type}:9,9`,
     ],
-    'prefer-exponentiation-operator': [
-      `+${type}/two-scripts/imported-global/ts.${type}:9`,
-    ],
     '@typescript-eslint/prefer-promise-reject-errors': [
       `+${type}/two-scripts/imported-global/ts.${type}:9`,
     ],
@@ -76,11 +73,6 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
     'no-lone-blocks': [
       `+${type}/no-empty/js.${type}:3`,
       `+${type}/no-empty/ts.${type}:3`,
-    ],
-    'no-new-wrappers': [
-      `+${type}/no-new-native-nonconstructor/js.${type}:2`,
-      `+${type}/no-new-native-nonconstructor/ts.${type}:2`,
-      `+${type}/two-scripts/imported-global/ts.${type}:9`,
     ],
     'no-useless-catch': [
       `+${type}/no-useless-catch/js.${type}:6,7`,
@@ -142,9 +134,6 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     '@typescript-eslint/no-unsafe-function-type': [
       '+vue/two-scripts/declared-type/ts.vue:7',
     ],
-    '@typescript-eslint/no-wrapper-object-types': [
-      '+vue/two-scripts/declared-type/ts.vue:8',
-    ],
   },
   svelte: {
     '@typescript-eslint/no-redeclare': [
@@ -179,9 +168,6 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
       '-svelte/two-scripts/var-after-code/ts.svelte:8',
     ],
     ...inVueAndSvelte('svelte'),
-    '@typescript-eslint/no-array-constructor': [
-      '+svelte/two-scripts/imported-global/ts.svelte:9',
-    ],
     'no-new-native-nonconstructor': [
       '+svelte/two-scripts/imported-global/ts.svelte:9',
     ],

@@ -343,18 +343,19 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
   해당 설정 파일에 있는 규칙입니다.
 - **검사하지 않는 것:** 템플릿, 마크업, 스타일, `vue`·`svelte`·`astro` ESLint 플러그인의
   규칙, 쓰지 않는 변수와 import, `var` 선언(`no-var`의 자동 수정이 템플릿에서 대입하는
-  변수를 `const`로 바꿀 수 있습니다), `type`이 표현식인 스크립트입니다. `strict.toml`은
-  이 파일에 적용되지 않습니다.
+  변수를 `const`로 바꿀 수 있습니다), `type`이 표현식인 스크립트입니다. Vue와 Svelte
+  파일에서는 `no-array-constructor`, `no-new-wrappers`,
+  `prefer-exponentiation-operator`도, Vue 파일에서는 `no-wrapper-object-types`도
+  검사하지 않습니다. 파일의 다른 스크립트가 `Math` 같은 이름을 직접 import해도 이
+  규칙의 자동 수정은 전역인 줄 알고 코드를 바꾸기 때문입니다. `strict.toml`은 이 파일에
+  적용되지 않습니다.
 - **알려진 차이:** `src/component-rules.ts`에 뺀 규칙, 아무것도 보고하지 않는 규칙,
   ESLint와 다르게 동작하는 규칙이 이유와 함께 있습니다.
   `test/component-parity.test.ts`가 모든 규칙을 ESLint와 비교합니다. Vue와 Svelte
   파일의 차이는 원인이 같은 것이 많습니다. `bun lint`는 스크립트를 각각 따로 검사하지만
   ESLint는 두 스크립트를 하나의 모듈로 읽습니다. 그래서 두 스크립트를 함께 봐야 하는
   규칙은 문제를 놓치거나 더 보고할 수 있고, `eslint-disable` 주석은 자신이 있는
-  스크립트에만 적용됩니다. 한 스크립트가 JavaScript 전역과 같은 이름을 선언하거나
-  import해도 다른 스크립트는 알지 못합니다. 한 스크립트에
-  `import { Math } from './money'`가 있으면 `--fix`는 다른 스크립트의
-  `Math.pow(2, 3)`를 `2 ** 3`으로 바꿉니다.
+  스크립트에만 적용됩니다.
 - **옵션:** Bun 문서에는 이 용도로 나와 있지 않습니다. 그래서 새 Bun 버전이 이 방법으로
   파일을 검사하지 않으면 테스트가 실패합니다. `--flavor=oxlint`는 `bun lint`가 이 파일을
   읽게 하고, `--allow=correctness`는 ESLint 설정에 없는 기본 규칙을 끕니다. 두 플러그인

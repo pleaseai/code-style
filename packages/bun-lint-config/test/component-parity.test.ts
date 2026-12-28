@@ -317,6 +317,18 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
     expect(Object.fromEntries(Object.keys(files).map(file => [file, readFileSync(join(dir, file), 'utf-8')]))).toEqual(files)
   })
 
+  test('its fix keeps the use of a global name that the other script imports', () => {
+    const imports = 'import { Array, Math, Number } from \'./globals\'\n'
+    const code = 'console.warn(new Array(1, 2), Math.pow(2, 3), new Number(1))\n'
+    const files = {
+      'a.vue': TWO_SCRIPT_WRAPPERS.vue(imports, `const size: Number = 1\n\nconsole.warn(size)\n${code}`),
+      'a.svelte': TWO_SCRIPT_WRAPPERS.svelte(imports, code),
+    }
+    const { dir, exitCode, output } = lint(files, '--fix')
+    expect(exitCode, output).toBe(0)
+    expect(Object.fromEntries(Object.keys(files).map(file => [file, readFileSync(join(dir, file), 'utf-8')]))).toEqual(files)
+  })
+
   // Fails when a Bun version no longer parses these scripts as code: then remove the limit from the docs.
   test('parses a JSON-LD script in <svelte:head> or in a custom block of a Vue file as code, unlike one in {@html}', () => {
     const json = '<script type="application/ld+json">{"@context": "x"}</script>'
