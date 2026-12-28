@@ -170,6 +170,10 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
 ## Watch list
 
 - Bun releases: new native rules, `bun fmt` layout options, and support for Vue, Svelte, Astro, or data files in `bun lint`
+- [oven-sh/bun#45163](https://github.com/oven-sh/bun/issues/45163): native support for Vue, Svelte, and Astro files in `bun lint` and `bun check`
+- [oven-sh/bun#51675](https://github.com/oven-sh/bun/pull/51675): a pull request that adds the Astro part to `bun lint` and `bun fmt`. After it ships, check that `bun lint` also reads `.astro` files with the settings in `bunfig.toml`
+- [oven-sh/bun#47814](https://github.com/oven-sh/bun/issues/47814): native `perfectionist` rules. The default fast mode could then sort exports without the plugin
+- [oven-sh/bun#51760](https://github.com/oven-sh/bun/issues/51760): rules from JavaScript plugins on JSON, JSONC, and TOML files without ESLint
 - [#73](https://github.com/pleaseai/code-style/issues/73): Oxlint support in `@antfu/eslint-config`, an alternative route
 
 ## Log
