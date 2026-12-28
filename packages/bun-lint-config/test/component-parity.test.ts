@@ -1,35 +1,24 @@
 import type { Linter } from 'eslint'
 import type { ComponentDifferences, ComponentType } from '../src/component-rules'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join, relative, sep } from 'node:path'
-import process from 'node:process'
+import { readFileSync, rmSync } from 'node:fs'
+import { dirname, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS, COMPONENT_TYPES, KNOWN_COMPONENT_DIFFERENCES, UNREPORTED_COMPONENT_RULES } from '../src/component-rules'
-import { isOn, toPluginRule } from '../src/plugin-rules'
+import { toPluginRule } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
-import { loadBuiltinRules } from '../src/sources'
 import { COMPONENT_CASES, RULES_WITHOUT_COMPONENT_CASE, SVELTE_TWO_SCRIPT_CASES, TWO_SCRIPT_CASES, UNPARSED_COMPONENT_CASES } from './component-cases'
 import { EXPECTED_DIFFERENCES } from './component-differences'
 import { DIFFERENT_CASES, PLUGIN_CASES } from './plugin-cases/index'
-import { bunIn, useBunProjects } from './test-utils/bun-project'
+import { bunIn, bunInAsync, createBunProject, readFiles, useBunProjects } from './test-utils/bun-project'
+import { builtinIds, paired, rulesOn } from './test-utils/component-settings'
 
 // Runs `bun lint` as the fast mode does for component scripts and ESLint on the
 // same code. The output has Oxlint's format, whose messages and columns differ
 // from those of ESLint, so the comparison is by rule and line.
 
 const settings = readFileSync(new URL('../lint-plugins.toml', import.meta.url), 'utf-8')
-const { lint: tables } = Bun.TOML.parse(settings) as { lint: { rules: Linter.RulesRecord, overrides: { files: string[], rules: Linter.RulesRecord }[] } }
-
-const { rules: builtinRules } = loadBuiltinRules()
-const builtinIds = new Map(builtinRules.flatMap(({ id, aliases }) => [id, ...aliases].map(name => [name, id] as const)))
 const ruleMap: Partial<Record<string, string>> = RULE_MAP
-
-/** Bun runs a core rule and its `@typescript-eslint` version as one rule in a component script. */
-function paired(id: string): string {
-  return builtinIds.has(`@typescript-eslint/${id}`) ? `@typescript-eslint/${id}` : id
-}
 
 /** The `bun lint` id of an ESLint rule. */
 function toBunId(id: string): string {
@@ -45,14 +34,8 @@ function codeToBunId(code: string): string {
   return paired(`${CODE_PREFIXES.get(plugin) ?? `${plugin}/`}${name}`)
 }
 
-/** The rules the settings turn on for a component type. */
-function rulesOn(type: ComponentType): string[] {
-  const own = tables.overrides.find(({ files }) => files.includes(`**/*.${type}`))!
-  const written: Linter.RulesRecord = { ...tables.rules, ...own.rules }
-  return Object.keys(written)
-    .filter(id => isOn(written[id]) && !(paired(id) !== id && Object.hasOwn(written, paired(id))))
-    .map(paired)
-}
+/** The rules the settings turn on for each component type. */
+const RULES_ON = new Map(COMPONENT_TYPES.map(type => [type, rulesOn(settings, type)]))
 
 const WRAPPERS: Record<ComponentType, (code: string, lang: 'js' | 'ts') => string> = {
   vue: (code, lang) => `<script${lang === 'ts' ? ' setup lang="ts"' : ''}>\n${code}</script>\n\n<template>\n  <p />\n</template>\n`,
@@ -174,7 +157,7 @@ const caseOf = (file: string): string => dirname(file).slice(file.indexOf('/') +
 describe('the known differences', () => {
   test('are about rules that are on for their types', () => {
     const wrong = [...Object.entries(UNREPORTED_COMPONENT_RULES), ...Object.entries(KNOWN_COMPONENT_DIFFERENCES)]
-      .flatMap(([id, { types }]) => types.filter(type => !rulesOn(type).includes(id)).map(type => `${id} ${type}`))
+      .flatMap(([id, { types }]) => types.filter(type => !RULES_ON.get(type)!.includes(id)).map(type => `${id} ${type}`))
     expect(wrong).toEqual([])
   })
 })
@@ -186,20 +169,13 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   const bunLint = new Map<ComponentType, Results>()
 
   async function run(args: string[]): Promise<string> {
-    const child = Bun.spawn([process.execPath, ...args], { cwd: root, env: { ...process.env, NO_COLOR: '1' }, stdout: 'pipe', stderr: 'pipe' })
-    const [stdout, stderr] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+    const { stdout, stderr } = await bunInAsync(root, ...args)
     expect(stdout, stderr).toMatch(/^\s*[[{]/)
     return stdout
   }
 
   beforeAll(async () => {
-    root = realpathSync(mkdtempSync(join(tmpdir(), 'bun-lint-config-')))
-    symlinkSync(fileURLToPath(new URL('../../../node_modules', import.meta.url)), join(root, 'node_modules'))
-    writeFileSync(join(root, 'bunfig.toml'), settings)
-    for (const [file, code] of COMPONENT_TYPES.flatMap(caseFiles)) {
-      mkdirSync(dirname(join(root, file)), { recursive: true })
-      writeFileSync(join(root, file), code)
-    }
+    root = createBunProject({ ...Object.fromEntries(COMPONENT_TYPES.flatMap(caseFiles)), 'bunfig.toml': settings })
     const script = fileURLToPath(new URL('test-utils/eslint-results.ts', import.meta.url))
     await Promise.all(COMPONENT_TYPES.map(async (type) => {
       const [expected, actual] = await Promise.all([
@@ -236,17 +212,17 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   const isListed = (list: Partial<ComponentDifferences>, rule: string, type: ComponentType): boolean => list[rule]?.types.includes(type) === true
 
   test.each([...COMPONENT_TYPES])('every rule that is on for %s has a case that ESLint reports', (type) => {
-    const without = rulesOn(type).filter(id => !reported(eslint, id, type).length)
+    const without = RULES_ON.get(type)!.filter(id => !reported(eslint, id, type).length)
     expect(without.sort()).toEqual(Object.entries(RULES_WITHOUT_COMPONENT_CASE).flatMap(([id, { types }]) => types.includes(type) ? [id] : []).sort())
   })
 
   test.each([...COMPONENT_TYPES])('every rule reports the same as under ESLint for %s, except the known differences', (type) => {
-    const different = rulesOn(type).flatMap(id => isListed(UNREPORTED_COMPONENT_RULES, id, type) || isListed(KNOWN_COMPONENT_DIFFERENCES, id, type) ? [] : differences(id, type).map(at => `${id} ${at}`))
+    const different = RULES_ON.get(type)!.flatMap(id => isListed(UNREPORTED_COMPONENT_RULES, id, type) || isListed(KNOWN_COMPONENT_DIFFERENCES, id, type) ? [] : differences(id, type).map(at => `${id} ${at}`))
     expect(different).toEqual([])
   })
 
   test.each([...COMPONENT_TYPES])('no rule reports in %s that is not on', (type) => {
-    const on = new Set(rulesOn(type))
+    const on = new Set(RULES_ON.get(type)!)
     expect([...bunLint.get(type)!.problems.keys()].filter(id => !on.has(id))).toEqual([])
   })
 
@@ -276,10 +252,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
   const createProject = useBunProjects()
 
   function lint(files: Record<string, string>, ...args: string[]) {
-    const dir = createProject()
-    for (const [file, code] of Object.entries({ 'bunfig.toml': settings, ...files })) {
-      writeFileSync(join(dir, file), code)
-    }
+    const dir = createProject({ 'bunfig.toml': settings, ...files })
     return { dir, ...bunIn(dir, 'lint', ...COMPONENT_LINT_ARGS, ...args, '**/*.{vue,svelte,astro}') }
   }
 
@@ -314,7 +287,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
     }
     const { dir, exitCode, output } = lint(files, '--fix')
     expect(exitCode, output).toBe(0)
-    expect(Object.fromEntries(Object.keys(files).map(file => [file, readFileSync(join(dir, file), 'utf-8')]))).toEqual(files)
+    expect(readFiles(dir, Object.keys(files))).toEqual(files)
   })
 
   test('its fix keeps the use of a global name that the other script imports', () => {
@@ -326,7 +299,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
     }
     const { dir, exitCode, output } = lint(files, '--fix')
     expect(exitCode, output).toBe(0)
-    expect(Object.fromEntries(Object.keys(files).map(file => [file, readFileSync(join(dir, file), 'utf-8')]))).toEqual(files)
+    expect(readFiles(dir, Object.keys(files))).toEqual(files)
   })
 
   // Fails when a Bun version no longer parses these scripts as code: then remove the limit from the docs.
@@ -350,6 +323,6 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
     const files = (code: string): Record<string, string> => Object.fromEntries(COMPONENT_TYPES.map(type => [`a.${type}`, page(type, code)]))
     const { dir, exitCode, output } = lint(files(script), '--fix')
     expect(exitCode, output).toBe(0)
-    expect(Object.fromEntries(COMPONENT_TYPES.map(type => [`a.${type}`, readFileSync(join(dir, `a.${type}`), 'utf-8')]))).toEqual(files(fixed))
+    expect(readFiles(dir, COMPONENT_TYPES.map(type => `a.${type}`))).toEqual(files(fixed))
   })
 })

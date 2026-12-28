@@ -1,4 +1,5 @@
 import type { Linter } from 'eslint'
+import type { LintToml } from './test-utils/component-settings'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -27,10 +28,6 @@ interface Manifest {
 interface Installed {
   path: string
   manifest: Manifest
-}
-
-interface LintToml {
-  lint: { rules: Linter.RulesRecord, overrides: { files: string[], rules: Linter.RulesRecord }[] }
 }
 
 let configs: Linter.Config[]

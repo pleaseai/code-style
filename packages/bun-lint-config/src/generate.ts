@@ -168,6 +168,11 @@ function toGlobs(patterns: unknown[]): string[] {
   })
 }
 
+/** The Bun.Glob patterns of a `files` value, in which a nested list matches the files that all of its globs match. */
+function fileGlobs(files: NonNullable<Linter.Config['files']>): string[] {
+  return files.flatMap(entry => Array.isArray(entry) ? intersectGlobs(entry) : toGlobs([entry]))
+}
+
 function toToml(value: unknown, rule: string): TomlValue {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     return value
@@ -316,9 +321,7 @@ function intersectGlobs(patterns: string[]): string[] {
 /** The files an item's rules apply to: `undefined` for every file, an empty list when no linted file matches. */
 function scopeOf(item: Linter.Config, excludeFiles: string[]): string[] | undefined {
   if (item.files !== undefined && item.files !== null) {
-    return item.files
-      .flatMap(entry => Array.isArray(entry) ? intersectGlobs(entry) : toGlobs([entry]))
-      .filter(isLintedGlob)
+    return fileGlobs(item.files).filter(isLintedGlob)
   }
   return excludeFiles.some(isLintedGlob) ? ['**/*'] : undefined
 }
@@ -455,7 +458,7 @@ function matches(globs: string[], path: string): boolean {
 function rulesForFile(configs: Linter.Config[], path: string, index: RuleIndex): Map<string, RuleEntry> {
   const rules = new Map<string, RuleEntry>()
   for (const item of configs) {
-    const applies = item.files === undefined || item.files.some(entry => matches(Array.isArray(entry) ? intersectGlobs(entry) : toGlobs([entry]), path))
+    const applies = item.files === undefined || matches(fileGlobs(item.files), path)
     if (item.rules === undefined || !applies || matches(toGlobs(item.ignores ?? []), path)) {
       continue
     }
@@ -489,16 +492,22 @@ function mergePairs(rules: Map<string, RuleEntry>, index: RuleIndex): void {
 function changedRules(wanted: Map<string, RuleEntry>, base: Map<string, RuleEntry>, index: RuleIndex): Map<string, RuleEntry> {
   const rules = new Map<string, RuleEntry>()
   for (const [rule, entry] of wanted) {
-    const byDefault = severityOf(entry) === 'off' && index.onByDefault.get(rule) === true
-    const previous = base.get(rule) ?? (byDefault ? 'error' : 'off')
-    const bothOff = severityOf(entry) === 'off' && severityOf(previous) === 'off'
-    if (bothOff || Bun.deepEquals(entry, previous)) {
+    const previous = base.get(rule)
+    if (severityOf(entry) === 'off') {
+      const wasOn = previous === undefined ? index.onByDefault.get(rule) === true : severityOf(previous) !== 'off'
+      if (wasOn) {
+        rules.set(rule, 'off')
+      }
       continue
     }
-    if (severityOf(entry) !== 'off' && !Array.isArray(entry) && Array.isArray(previous)) {
+    if (Bun.deepEquals(entry, previous)) {
+      continue
+    }
+    const wouldKeepOptions = !Array.isArray(entry) && Array.isArray(previous)
+    if (wouldKeepOptions) {
       throw new Error(`"${rule}" has no options for component scripts, but would keep those of [lint.rules]`)
     }
-    rules.set(rule, severityOf(entry) === 'off' ? 'off' : entry)
+    rules.set(rule, entry)
   }
   return rules
 }
@@ -519,7 +528,7 @@ function componentOverride(type: ComponentType, configs: Linter.Config[], base: 
   const before = new Map(base)
   mergePairs(wanted, index)
   mergePairs(before, index)
-  Object.keys(LEFT_OUT_COMPONENT_RULES[type]).filter(rule => index.onByDefault.has(rule)).forEach(rule => wanted.set(rule, 'off'))
+  Object.keys(LEFT_OUT_COMPONENT_RULES[type]).forEach(rule => wanted.set(rule, 'off'))
   return { files: [`**/*.${type}`], rules: changedRules(wanted, before, index) }
 }
 

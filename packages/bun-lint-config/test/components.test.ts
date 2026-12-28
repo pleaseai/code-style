@@ -1,49 +1,21 @@
 import type { Linter } from 'eslint'
 import type { ComponentType } from '../src/component-rules'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { ESLint } from 'eslint'
-import { ASTRO_CLIENT_SCRIPT_DIFFERENCES, COMPONENT_TYPES, LEFT_OUT_COMPONENT_RULES } from '../src/component-rules'
+import { ASTRO_CLIENT_SCRIPT_DIFFERENCES, COMPONENT_LINT_ARGS, COMPONENT_TYPES, LEFT_OUT_COMPONENT_RULES } from '../src/component-rules'
 import { FORMATTER_RULES } from '../src/formatter-rules'
 import { generateLintToml } from '../src/generate'
 import { isOn, LEFT_OUT_PLUGIN_RULES, toPluginRule } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
 import { loadBuiltinRules, loadEslintConfigs } from '../src/sources'
 import { bunIn, useBunProjects } from './test-utils/bun-project'
+import { builtinIds, paired, rulesOn } from './test-utils/component-settings'
 
 const SETTINGS = ['lint-fmt.toml', 'lint-plugins.toml'] as const
 const EACH_TYPE = SETTINGS.flatMap(name => COMPONENT_TYPES.map(type => [name, type] as const))
 
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf-8')
-
-interface LintToml {
-  lint: { rules: Linter.RulesRecord, overrides: { files: string[], rules: Linter.RulesRecord }[] }
-}
-
-const { rules: builtinRules } = loadBuiltinRules()
-const builtinIds = new Map(builtinRules.flatMap(({ id, aliases }) => [id, ...aliases].map(name => [name, id] as const)))
-
-/** Bun runs a core rule and its `@typescript-eslint` version as one rule in a component script. */
-function paired(id: string): string {
-  return builtinIds.has(`@typescript-eslint/${id}`) ? `@typescript-eslint/${id}` : id
-}
-
-/** The rules that `name` turns on for a component type. The lint command turns the default rules of `bun lint` off. */
-function settingsRules(name: string, type: ComponentType): string[] {
-  const { lint } = Bun.TOML.parse(read(name)) as LintToml
-  const own = lint.overrides.filter(({ files }) => files.includes(`**/*.${type}`))
-  expect(own).toHaveLength(1)
-  const written: Linter.RulesRecord = { ...lint.rules, ...own[0]!.rules }
-  const on = new Map<string, boolean>()
-  for (const [id, entry] of Object.entries(written)) {
-    // The `@typescript-eslint` entry of a pair counts, whatever the core rule has.
-    if (paired(id) === id || !Object.hasOwn(written, paired(id))) {
-      on.set(paired(id), isOn(entry))
-    }
-  }
-  return [...on].flatMap(([id, value]) => value && paired(id) === id ? [id] : []).sort()
-}
 
 describe('the component overrides', () => {
   let configs: Linter.Config[]
@@ -80,7 +52,7 @@ describe('the component overrides', () => {
     const sets = eslintSets(name, type)
     const wanted = [...sets].flatMap(([id, on]) => on && !Object.hasOwn(LEFT_OUT_COMPONENT_RULES[type], id) ? [id] : [])
     expect(wanted.length).toBeGreaterThan(90)
-    expect(settingsRules(name, type)).toEqual(wanted.sort())
+    expect(rulesOn(read(name), type)).toEqual(wanted.sort())
   })
 
   test.each([...COMPONENT_TYPES])('every rule left out for %s is on in ESLint', (type) => {
@@ -90,7 +62,7 @@ describe('the component overrides', () => {
 
   test('the differences for the client scripts of Astro are the listed ones', () => {
     const sets = eslintSets('lint-plugins.toml', 'astro client script')
-    const on = settingsRules('lint-plugins.toml', 'astro')
+    const on = rulesOn(read('lint-plugins.toml'), 'astro')
     const unchecked = [...sets].flatMap(([id, isOnInEslint]) => isOnInEslint && !on.includes(id) ? [id] : [])
     expect({ unchecked: unchecked.sort(), extra: on.filter(id => sets.get(id) !== true) }).toEqual(ASTRO_CLIENT_SCRIPT_DIFFERENCES)
   })
@@ -118,12 +90,8 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   }
 
   test.each([...SETTINGS])('%s reports no macro, rune, auto-imported name, or reactive statement', (name) => {
-    const dir = createProject()
-    writeFileSync(join(dir, 'bunfig.toml'), read(name))
-    for (const [file, code] of Object.entries(COMPONENTS)) {
-      writeFileSync(join(dir, file), code)
-    }
-    const { exitCode, output } = bunIn(dir, 'lint', '--flavor=oxlint', '--allow=correctness', '--import-plugin', '--node-plugin', '**/*.{vue,svelte,astro}')
+    const dir = createProject({ 'bunfig.toml': read(name), ...COMPONENTS })
+    const { exitCode, output } = bunIn(dir, 'lint', ...COMPONENT_LINT_ARGS, '**/*.{vue,svelte,astro}')
     expect(output).not.toMatch(/no-undef|no-labels|no-unused-labels/)
     expect(exitCode, output).toBe(0)
   })

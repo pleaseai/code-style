@@ -1,4 +1,3 @@
-import type { PackageJson } from '../src/fs-utils.js'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -7,16 +6,13 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.js'
 import { hasComponentFiles } from '../src/fast-files.js'
 import { FAST_MODE_TOOLS } from '../src/fast-mode.js'
-import { COMPONENT_SCRIPTS, FAST_MODE_SCRIPTS } from '../src/fast-scripts.js'
+import { COMPONENT_SCRIPTS, FAST_MODE_SCRIPTS, readScripts } from '../src/fast-scripts.js'
+import { readPackageJson } from '../src/fs-utils.js'
 import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, problems, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
 
 const VUE = '<script setup lang="ts">\nconst props = defineProps<{ name: string }>()\n</script>\n\n<template>\n  <p>{{ props.name }}</p>\n</template>\n'
 
 useFastProject()
-
-function scripts(): PackageJson[string] {
-  return (JSON.parse(read('package.json')) as PackageJson).scripts
-}
 
 function init(): void {
   const res = run(['init', '--yes'])
@@ -28,7 +24,7 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
   test('sets up commands that check the scripts of all three types, also without a JS or TS file', () => {
     write('App.vue', VUE)
     setUp()
-    expect(scripts()).toEqual({ ...COMPONENT_SCRIPTS })
+    expect(readScripts(dir)).toEqual({ ...COMPONENT_SCRIPTS })
     expect(bun('run', 'lint').status).toBe(0)
 
     rmSync(join(dir, 'index.ts'))
@@ -58,12 +54,12 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
 
   test('follows the component files of the project, and changes nothing in a second run', () => {
     setUp()
-    expect(scripts()).toEqual({ ...FAST_MODE_SCRIPTS })
+    expect(readScripts(dir)).toEqual({ ...FAST_MODE_SCRIPTS })
     const without = snapshot()
 
     write('App.vue', VUE)
     init()
-    expect(scripts()).toEqual({ ...COMPONENT_SCRIPTS })
+    expect(readScripts(dir)).toEqual({ ...COMPONENT_SCRIPTS })
     const first = snapshot()
     init()
     expect(snapshot()).toEqual(first)
@@ -118,7 +114,7 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
     setUp()
     declarePackages()
     write('App.vue', VUE)
-    const pkg = JSON.parse(read('package.json')) as PackageJson
+    const pkg = readPackageJson(dir)
     write('package.json', JSON.stringify({ ...pkg, scripts: { ...COMPONENT_SCRIPTS, 'lint:fix': FAST_MODE_SCRIPTS['lint:fix'] } }))
     expect(run(['doctor']).stdout).toContain('do not check them: lint:fix. Run `please-style init`')
   })
@@ -135,7 +131,7 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
     finally {
       confirm.mockRestore()
     }
-    expect(scripts()).toEqual({ ...FAST_MODE_SCRIPTS })
+    expect(readScripts(dir)).toEqual({ ...FAST_MODE_SCRIPTS })
   })
 })
 

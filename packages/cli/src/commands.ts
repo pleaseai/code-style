@@ -374,8 +374,7 @@ function logPluginRules(cwd: string): void {
   }
 }
 
-function logComponentChecks(cwd: string): void {
-  const needed = hasComponentFiles(cwd)
+function logComponentChecks(cwd: string, needed: boolean): void {
   const stale = (['lint', 'lint:fix'] as const).filter(name => checksComponentScripts(cwd, name) !== needed)
   if (stale.length > 0) {
     log.warn(`  ${t(needed ? 'doctorComponentsUnchecked' : 'doctorComponentsGone')(stale.join(', '))}`)
@@ -391,10 +390,11 @@ function logFastMode(cwd: string): void {
   logPluginRules(cwd)
 
   const scripts = readScripts(cwd)
-  for (const [name, command] of Object.entries(fastModeScripts(cwd))) {
+  const hasComponents = hasComponentFiles(cwd)
+  for (const [name, command] of Object.entries(fastModeScripts(hasComponents))) {
     log.info(`  package.json#scripts.${name}: ${scriptStatus(scripts[name], command)}`)
   }
-  logComponentChecks(cwd)
+  logComponentChecks(cwd, hasComponents)
   for (const conflict of fastModeConflicts(cwd)) {
     log.warn(`  ${t('doctorConflict')(conflict)}`)
   }

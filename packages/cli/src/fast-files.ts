@@ -44,27 +44,47 @@ export function readDir(dir: string): Dirent[] {
   }
 }
 
+export interface IgnoreCheck {
+  isIgnored: (path: string) => boolean
+  /** Whether all of these entries of a directory are ignored. One process answers for all of them. */
+  areAllIgnored: (dir: string, paths: string[]) => boolean
+}
+
+const NOTHING_IGNORED: IgnoreCheck = { isIgnored: () => false, areAllIgnored: () => false }
+
+// Bun does not apply the global ignore file of the user, which an empty `core.excludesFile` switches off.
+function checkIgnoreArgs(dir: string, paths: string[]): string[] {
+  return ['-C', dir, '-c', 'core.excludesFile=', 'check-ignore', '--no-index', ...paths.map(path => `./${basename(path)}`)]
+}
+
 /**
  * Whether git ignores a file or directory inside the project. Each path on the way down is asked about in the repository
  * of its parent, so an ignored submodule or embedded repository counts, and outside git nothing is ignored. In a project
  * that is an ignored directory of its own repository, nothing counts as ignored either. That can report more than Bun
  * 1.5.0 loads there: `bun fmt` loads no nested config, and `bun lint` none below a directory that a pattern matches itself.
  */
-export function gitIgnoreCheck(cwd: string): (path: string) => boolean {
+export function gitIgnoreCheck(cwd: string): IgnoreCheck {
   const known = new Map<string, boolean>()
   const ask = (path: string): boolean => {
-    // Bun does not apply the global ignore file of the user, which an empty `core.excludesFile` switches off.
-    const args = ['-C', dirname(path), '-c', 'core.excludesFile=', 'check-ignore', '-q', '--no-index', `./${basename(path)}`]
-    const answer = known.get(path) ?? spawnSync('git', args).status === 0
+    const answer = known.get(path) ?? spawnSync('git', checkIgnoreArgs(dirname(path), [path])).status === 0
     known.set(path, answer)
     return answer
   }
   // At the root of a repository or worktree, `ask(cwd)` asks the repository around it, so it cannot tell on its own.
-  const isBelowRoot = (): boolean => spawnSync('git', ['-C', cwd, 'rev-parse', '--show-prefix'], { encoding: 'utf-8' }).stdout.trim() !== ''
-  const ignoredItself = ask(cwd) && isBelowRoot()
-  return (path) => {
+  if (ask(cwd) && spawnSync('git', ['-C', cwd, 'rev-parse', '--show-prefix'], { encoding: 'utf-8' }).stdout.trim() !== '') {
+    return NOTHING_IGNORED
+  }
+  const isIgnored = (path: string): boolean => {
     const chain = selfAndAncestors(path)
-    return chain.slice(0, chain.indexOf(cwd)).reverse().some(ask) && !ignoredItself
+    return chain.slice(0, chain.indexOf(cwd)).reverse().some(ask)
+  }
+  return {
+    isIgnored,
+    areAllIgnored: (dir, paths) => {
+      // git prints one line for each ignored path, with a line break in a name escaped.
+      const countIgnored = (): number => spawnSync('git', checkIgnoreArgs(dir, paths), { encoding: 'utf-8' }).stdout?.split('\n').filter(Boolean).length ?? 0
+      return isIgnored(dir) || countIgnored() === paths.length
+    },
   }
 }
 
@@ -121,25 +141,25 @@ function componentsAndLinks(project: string, { dir, entries }: Reached): Found {
   for (const entry of entries) {
     const path = join(dir, entry.name)
     const target = entry.isSymbolicLink() ? statOrNull(path) : entry
-    if (target?.isFile() && COMPONENT_FILE.test(entry.name)) {
-      if (!hasUncheckedName(project, path)) {
-        files.push(path)
-      }
+    if (hasUncheckedName(project, path)) {
+      continue
     }
-    else if (entry.isSymbolicLink() && target?.isDirectory() && isReached(project, path) && !hasUncheckedName(project, path)) {
+    if (target?.isFile() && COMPONENT_FILE.test(entry.name)) {
+      files.push(path)
+    }
+    else if (entry.isSymbolicLink() && target?.isDirectory() && isReached(project, path)) {
       links.push(path)
     }
   }
   return { files, links }
 }
 
-/** Adds the links whose target is not walked yet to `roots`. */
-function addRoots(links: string[], targets: Set<string>, roots: string[]): void {
+/** Adds the links whose target is not walked yet to `roots`, which holds each root by its target. */
+function addRoots(links: string[], roots: Map<string, string>): void {
   for (const link of links) {
     const target = realpathSync(link)
-    if (!targets.has(target)) {
-      targets.add(target)
-      roots.push(link)
+    if (!roots.has(target)) {
+      roots.set(target, link)
     }
   }
 }
@@ -155,20 +175,18 @@ function addRoots(links: string[], targets: Set<string>, roots: string[]): void 
  */
 export function hasComponentFiles(cwd: string): boolean {
   const project = resolve(cwd)
-  const isGitIgnored = gitIgnoreCheck(project)
+  const gitIgnore = gitIgnoreCheck(project)
   // The project, then the linked directories in it. Each target is walked once, so a cyclic link ends.
-  const roots = [project]
-  const targets = new Set([realpathSync(project)])
-  for (const root of roots) {
+  const roots = new Map([[realpathSync(project), project]])
+  for (const root of roots.values()) {
     // git cannot answer for a path beyond a link, and about the target it would answer what Bun does not apply.
-    const isIgnored = root === project ? isGitIgnored : () => false
+    const { isIgnored, areAllIgnored } = root === project ? gitIgnore : NOTHING_IGNORED
     for (const reached of reachedDirs(project, root)) {
       const { files, links } = componentsAndLinks(project, reached)
-      // The directory first: one answer covers all of its files.
-      if (files.length > 0 && !isIgnored(reached.dir) && files.some(file => !isIgnored(file))) {
+      if (files.length > 0 && !areAllIgnored(reached.dir, files)) {
         return true
       }
-      addRoots(links.filter(path => !isIgnored(path)), targets, roots)
+      addRoots(links.filter(path => !isIgnored(path)), roots)
     }
   }
   return false

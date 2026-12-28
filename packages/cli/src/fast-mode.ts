@@ -83,7 +83,7 @@ function dirConflicts(cwd: string, dir: string, files: string[]): string[] {
 
 /** The conflicts in the directories inside the project that `bun lint` and `bun fmt` reach. */
 function nestedConflicts(cwd: string): string[] {
-  const isIgnored = gitIgnoreCheck(cwd)
+  const { isIgnored } = gitIgnoreCheck(cwd)
   return [...reachedDirs(cwd)].flatMap(({ dir, entries }) => {
     const found = dir === cwd ? [] : dirConflicts(cwd, dir, entries.map(({ name }) => name))
     return found.length > 0 && isIgnored(dir) ? [] : found
@@ -323,7 +323,7 @@ function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
 async function applyScripts(ctx: ToolContext): Promise<ToolApplyResult> {
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   const scripts = readScripts(ctx.cwd)
-  for (const [name, command] of Object.entries(fastModeScripts(ctx.cwd))) {
+  for (const [name, command] of Object.entries(fastModeScripts(hasComponentFiles(ctx.cwd)))) {
     const label = `package.json#scripts.${name}`
     const current = scripts[name]
     if (current === command) {

@@ -1,5 +1,4 @@
 import type { JsonValue, PackageJson } from './fs-utils.js'
-import { hasComponentFiles } from './fast-files.js'
 import { readPackageJson, readPackageJsonOrNull } from './fs-utils.js'
 
 export const FAST_MODE_SCRIPTS = {
@@ -21,9 +20,9 @@ export const COMPONENT_SCRIPTS = {
   'lint:fix': `bun lint --no-script --fix --no-error-on-unmatched-pattern && ${COMPONENT_LINT} --fix ${COMPONENT_FILES}`,
 } as const
 
-/** The scripts of the mode for the files the project has now. */
-export function fastModeScripts(cwd: string): Record<keyof typeof FAST_MODE_SCRIPTS, string> {
-  return hasComponentFiles(cwd) ? COMPONENT_SCRIPTS : FAST_MODE_SCRIPTS
+/** The scripts of the mode for a project with or without component files. */
+export function fastModeScripts(hasComponents: boolean): Record<keyof typeof FAST_MODE_SCRIPTS, string> {
+  return hasComponents ? COMPONENT_SCRIPTS : FAST_MODE_SCRIPTS
 }
 
 function scriptsOf({ scripts }: PackageJson): { [key: string]: JsonValue } {
