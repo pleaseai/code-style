@@ -1,7 +1,7 @@
 import type { ComponentType } from '../src/component-rules'
 
-/** The differences of the two-script cases that a Vue and a Svelte file have in common. */
-function acrossScripts(type: 'vue' | 'svelte') {
+/** The differences that Vue and Svelte files have in common. */
+function inVueAndSvelte(type: 'vue' | 'svelte') {
   return {
     '@eslint-community/eslint-comments/no-duplicate-disable': [
       `-${type}/two-scripts/duplicate-disable/ts.${type}:7`,
@@ -42,6 +42,70 @@ function acrossScripts(type: 'vue' | 'svelte') {
     'no-restricted-globals': [
       `+${type}/two-scripts/declared-global/ts.${type}:8`,
     ],
+    '@eslint-community/eslint-comments/no-aggregating-enable': [
+      `+${type}/@eslint-community/eslint-comments/no-aggregating-enable/0/ts.${type}:4`,
+      `-${type}/@eslint-community/eslint-comments/no-aggregating-enable/0/ts.${type}:5`,
+    ],
+    '@eslint-community/eslint-comments/no-unlimited-disable': [
+      `+${type}/@eslint-community/eslint-comments/no-unlimited-disable/0/ts.${type}:1`,
+      `-${type}/@eslint-community/eslint-comments/no-unlimited-disable/0/ts.${type}:3`,
+      `-${type}/@eslint-community/eslint-comments/no-unlimited-disable/1/ts.${type}:2`,
+    ],
+    'command/command': [
+      `+${type}/command/command/0/ts.${type}:2`,
+      `-${type}/command/command/0/ts.${type}:3`,
+      `-${type}/command/command/1/ts.${type}:3`,
+    ],
+    'import/newline-after-import': [
+      `+${type}/import/newline-after-import/js.${type}:2`,
+      `+${type}/import/newline-after-import/ts.${type}:2`,
+      `-${type}/import/newline-after-import/js.${type}:4`,
+      `-${type}/import/newline-after-import/ts.${type}:4`,
+    ],
+    'no-control-regex': [
+      `-${type}/regexp/control-character-escape/0/ts.${type}:4`,
+    ],
+    'no-cond-assign': [
+      `+${type}/no-cond-assign/js.${type}:3`,
+      `+${type}/no-cond-assign/ts.${type}:3`,
+    ],
+    'no-irregular-whitespace': [
+      `-${type}/regexp/no-invisible-character/0/ts.${type}:2`,
+      `-${type}/regexp/no-invisible-character/0/ts.${type}:3`,
+    ],
+    'no-lone-blocks': [
+      `+${type}/no-empty/js.${type}:3`,
+      `+${type}/no-empty/ts.${type}:3`,
+    ],
+    'no-new-wrappers': [
+      `+${type}/no-new-native-nonconstructor/js.${type}:2`,
+      `+${type}/no-new-native-nonconstructor/ts.${type}:2`,
+      `+${type}/two-scripts/imported-global/ts.${type}:9`,
+    ],
+    'no-useless-catch': [
+      `+${type}/no-useless-catch/js.${type}:6,7`,
+      `+${type}/no-useless-catch/ts.${type}:6,7`,
+      `-${type}/no-useless-catch/js.${type}:3`,
+      `-${type}/no-useless-catch/ts.${type}:3`,
+    ],
+    'prefer-object-has-own': [
+      `-${type}/no-prototype-builtins/js.${type}:3`,
+      `-${type}/no-prototype-builtins/ts.${type}:3`,
+    ],
+    'prefer-template': [
+      `-${type}/prefer-template/js.${type}:4`,
+      `-${type}/prefer-template/ts.${type}:4`,
+    ],
+    'regexp/no-legacy-features': [
+      `+${type}/regexp/no-legacy-features/1/ts.${type}:3`,
+    ],
+    'regexp/no-missing-g-flag': [
+      `+${type}/regexp/no-missing-g-flag/1/ts.${type}:4`,
+      `-${type}/two-scripts/pattern-flag/ts.${type}:6`,
+    ],
+    'regexp/sort-flags': [
+      `-${type}/regexp/sort-flags/0/ts.${type}:2`,
+    ],
   }
 }
 
@@ -51,81 +115,17 @@ function acrossScripts(type: 'vue' | 'svelte') {
  */
 export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]>> = {
   vue: {
-    '@eslint-community/eslint-comments/no-aggregating-enable': [
-      '+vue/@eslint-community/eslint-comments/no-aggregating-enable/0/ts.vue:4',
-      '-vue/@eslint-community/eslint-comments/no-aggregating-enable/0/ts.vue:5',
-    ],
-    '@eslint-community/eslint-comments/no-unlimited-disable': [
-      '+vue/@eslint-community/eslint-comments/no-unlimited-disable/0/ts.vue:1',
-      '-vue/@eslint-community/eslint-comments/no-unlimited-disable/0/ts.vue:3',
-      '-vue/@eslint-community/eslint-comments/no-unlimited-disable/1/ts.vue:2',
-    ],
     '@typescript-eslint/no-redeclare': [
       '+vue/@typescript-eslint/no-unsafe-declaration-merging/ts.vue:2,5',
       '-vue/two-scripts/redeclare/ts.vue:6',
     ],
-    'command/command': [
-      '+vue/command/command/0/ts.vue:2',
-      '-vue/command/command/0/ts.vue:3',
-      '-vue/command/command/1/ts.vue:3',
-    ],
     'import/first': [
       '-vue/import/first/two-scripts.vue:6',
-    ],
-    'import/newline-after-import': [
-      '+vue/import/newline-after-import/js.vue:2',
-      '+vue/import/newline-after-import/ts.vue:2',
-      '-vue/import/newline-after-import/js.vue:4',
-      '-vue/import/newline-after-import/ts.vue:4',
-    ],
-    'no-control-regex': [
-      '-vue/regexp/control-character-escape/0/ts.vue:4',
-    ],
-    'no-cond-assign': [
-      '+vue/no-cond-assign/js.vue:3',
-      '+vue/no-cond-assign/ts.vue:3',
-    ],
-    'no-irregular-whitespace': [
-      '-vue/regexp/no-invisible-character/0/ts.vue:2',
-      '-vue/regexp/no-invisible-character/0/ts.vue:3',
-    ],
-    'no-lone-blocks': [
-      '+vue/no-empty/js.vue:3',
-      '+vue/no-empty/ts.vue:3',
-    ],
-    'no-new-wrappers': [
-      '+vue/no-new-native-nonconstructor/js.vue:2',
-      '+vue/no-new-native-nonconstructor/ts.vue:2',
-      '+vue/two-scripts/imported-global/ts.vue:9',
-    ],
-    'no-useless-catch': [
-      '+vue/no-useless-catch/js.vue:6,7',
-      '+vue/no-useless-catch/ts.vue:6,7',
-      '-vue/no-useless-catch/js.vue:3',
-      '-vue/no-useless-catch/ts.vue:3',
-    ],
-    'prefer-object-has-own': [
-      '-vue/no-prototype-builtins/js.vue:3',
-      '-vue/no-prototype-builtins/ts.vue:3',
-    ],
-    'prefer-template': [
-      '-vue/prefer-template/js.vue:4',
-      '-vue/prefer-template/ts.vue:4',
-    ],
-    'regexp/no-legacy-features': [
-      '+vue/regexp/no-legacy-features/1/ts.vue:3',
-    ],
-    'regexp/no-missing-g-flag': [
-      '+vue/regexp/no-missing-g-flag/1/ts.vue:4',
-      '-vue/two-scripts/pattern-flag/ts.vue:6',
-    ],
-    'regexp/sort-flags': [
-      '-vue/regexp/sort-flags/0/ts.vue:2',
     ],
     'vars-on-top': [
       '-vue/two-scripts/var-after-code/ts.vue:8',
     ],
-    ...acrossScripts('vue'),
+    ...inVueAndSvelte('vue'),
     'import/no-duplicates': [
       '-vue/import/no-duplicates/js.vue:3',
       '-vue/import/no-duplicates/ts.vue:3',
@@ -147,15 +147,6 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     ],
   },
   svelte: {
-    '@eslint-community/eslint-comments/no-aggregating-enable': [
-      '+svelte/@eslint-community/eslint-comments/no-aggregating-enable/0/ts.svelte:4',
-      '-svelte/@eslint-community/eslint-comments/no-aggregating-enable/0/ts.svelte:5',
-    ],
-    '@eslint-community/eslint-comments/no-unlimited-disable': [
-      '+svelte/@eslint-community/eslint-comments/no-unlimited-disable/0/ts.svelte:1',
-      '-svelte/@eslint-community/eslint-comments/no-unlimited-disable/0/ts.svelte:3',
-      '-svelte/@eslint-community/eslint-comments/no-unlimited-disable/1/ts.svelte:2',
-    ],
     '@typescript-eslint/no-redeclare': [
       '+svelte/@typescript-eslint/no-redeclare/js.svelte:2,3',
       '+svelte/@typescript-eslint/no-redeclare/ts.svelte:2,3',
@@ -164,74 +155,19 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     'antfu/top-level-function': [
       '+svelte/sonarjs/no-use-of-empty-return-value/1/ts.svelte:2',
     ],
-    'command/command': [
-      '+svelte/command/command/0/ts.svelte:2',
-      '-svelte/command/command/0/ts.svelte:3',
-      '-svelte/command/command/1/ts.svelte:3',
-    ],
     'import/first': [
       '+svelte/import/first/js.svelte:3',
       '+svelte/import/first/ts.svelte:3',
     ],
-    'import/newline-after-import': [
-      '+svelte/import/newline-after-import/js.svelte:2',
-      '+svelte/import/newline-after-import/ts.svelte:2',
-      '-svelte/import/newline-after-import/js.svelte:4',
-      '-svelte/import/newline-after-import/ts.svelte:4',
-    ],
     'import/no-duplicates': [
       '-svelte/import/no-duplicates/js.svelte:3',
       '-svelte/import/no-duplicates/ts.svelte:3',
-    ],
-    'no-cond-assign': [
-      '+svelte/no-cond-assign/js.svelte:3',
-      '+svelte/no-cond-assign/ts.svelte:3',
-    ],
-    'no-control-regex': [
-      '-svelte/regexp/control-character-escape/0/ts.svelte:4',
-    ],
-    'no-irregular-whitespace': [
-      '-svelte/regexp/no-invisible-character/0/ts.svelte:2',
-      '-svelte/regexp/no-invisible-character/0/ts.svelte:3',
-    ],
-    'no-lone-blocks': [
-      '+svelte/no-empty/js.svelte:3',
-      '+svelte/no-empty/ts.svelte:3',
-    ],
-    'no-new-wrappers': [
-      '+svelte/no-new-native-nonconstructor/js.svelte:2',
-      '+svelte/no-new-native-nonconstructor/ts.svelte:2',
-      '+svelte/two-scripts/imported-global/ts.svelte:9',
     ],
     'no-this-before-super': [
       '+svelte/no-this-before-super/js.svelte:3',
       '+svelte/no-this-before-super/ts.svelte:3',
       '-svelte/no-this-before-super/js.svelte:4',
       '-svelte/no-this-before-super/ts.svelte:4',
-    ],
-    'no-useless-catch': [
-      '+svelte/no-useless-catch/js.svelte:6,7',
-      '+svelte/no-useless-catch/ts.svelte:6,7',
-      '-svelte/no-useless-catch/js.svelte:3',
-      '-svelte/no-useless-catch/ts.svelte:3',
-    ],
-    'prefer-object-has-own': [
-      '-svelte/no-prototype-builtins/js.svelte:3',
-      '-svelte/no-prototype-builtins/ts.svelte:3',
-    ],
-    'prefer-template': [
-      '-svelte/prefer-template/js.svelte:4',
-      '-svelte/prefer-template/ts.svelte:4',
-    ],
-    'regexp/no-legacy-features': [
-      '+svelte/regexp/no-legacy-features/1/ts.svelte:3',
-    ],
-    'regexp/no-missing-g-flag': [
-      '+svelte/regexp/no-missing-g-flag/1/ts.svelte:4',
-      '-svelte/two-scripts/pattern-flag/ts.svelte:6',
-    ],
-    'regexp/sort-flags': [
-      '-svelte/regexp/sort-flags/0/ts.svelte:2',
     ],
     'vars-on-top': [
       '-svelte/@typescript-eslint/no-redeclare/js.svelte:2',
@@ -242,7 +178,7 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
       '-svelte/no-var/ts.svelte:2',
       '-svelte/two-scripts/var-after-code/ts.svelte:8',
     ],
-    ...acrossScripts('svelte'),
+    ...inVueAndSvelte('svelte'),
     '@typescript-eslint/no-array-constructor': [
       '+svelte/two-scripts/imported-global/ts.svelte:9',
     ],
