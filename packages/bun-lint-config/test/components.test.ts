@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { ESLint } from 'eslint'
-import { COMPONENT_TYPES, LEFT_OUT_COMPONENT_RULES } from '../src/component-rules'
+import { ASTRO_CLIENT_SCRIPT_DIFFERENCES, COMPONENT_TYPES, LEFT_OUT_COMPONENT_RULES } from '../src/component-rules'
 import { FORMATTER_RULES } from '../src/formatter-rules'
 import { generateLintToml } from '../src/generate'
 import { isOn, LEFT_OUT_PLUGIN_RULES, toPluginRule } from '../src/plugin-rules'
@@ -47,19 +47,21 @@ function settingsRules(name: string, type: ComponentType): string[] {
 
 describe('the component overrides', () => {
   let configs: Linter.Config[]
-  const eslintRules = new Map<ComponentType, Partial<Linter.RulesRecord>>()
+  const eslintRules = new Map<ComponentType | 'astro client script', Partial<Linter.RulesRecord>>()
 
   beforeAll(async () => {
     configs = await loadEslintConfigs({ components: true })
     const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: configs })
-    for (const type of COMPONENT_TYPES) {
-      const { rules = {} } = await eslint.calculateConfigForFile(`src/Component.${type}`) as Linter.Config
+    // eslint-plugin-astro gives ESLint each client script as a TypeScript file under the path of the component.
+    const files = [...COMPONENT_TYPES.map(type => [type, `src/Component.${type}`] as const), ['astro client script', 'src/Component.astro/0.ts'] as const]
+    for (const [type, file] of files) {
+      const { rules = {} } = await eslint.calculateConfigForFile(file) as Linter.Config
       eslintRules.set(type, rules)
     }
   })
 
   /** The rules ESLint sets for a component type, by their `bun lint` ids, without those `name` cannot have. */
-  function eslintSets(name: string, type: ComponentType): Map<string, boolean> {
+  function eslintSets(name: string, type: ComponentType | 'astro client script'): Map<string, boolean> {
     const ruleMap: Partial<Record<string, string>> = RULE_MAP
     const sets = new Map<string, boolean>()
     for (const [id, entry] of Object.entries(eslintRules.get(type)!)) {
@@ -84,6 +86,13 @@ describe('the component overrides', () => {
   test.each([...COMPONENT_TYPES])('every rule left out for %s is on in ESLint', (type) => {
     const sets = eslintSets('lint-plugins.toml', type)
     expect(Object.keys(LEFT_OUT_COMPONENT_RULES[type]).filter(id => sets.get(id) !== true)).toEqual([])
+  })
+
+  test('the differences for the client scripts of Astro are the listed ones', () => {
+    const sets = eslintSets('lint-plugins.toml', 'astro client script')
+    const on = settingsRules('lint-plugins.toml', 'astro')
+    const unchecked = [...sets].flatMap(([id, isOnInEslint]) => isOnInEslint && !on.includes(id) ? [id] : [])
+    expect({ unchecked: unchecked.sort(), extra: on.filter(id => sets.get(id) !== true) }).toEqual(ASTRO_CLIENT_SCRIPT_DIFFERENCES)
   })
 
   test('throws when an override for JS and TS files also matches a component', () => {

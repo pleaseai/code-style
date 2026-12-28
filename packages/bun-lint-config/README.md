@@ -360,7 +360,9 @@ files stops the script before it reaches the component files.
   also `no-array-constructor`, `no-new-wrappers`, and
   `prefer-exponentiation-operator`, and in Vue files `no-wrapper-object-types`:
   their fix rewrites the use of a name such as `Math`, also when the other script
-  of the file imports its own `Math`. `strict.toml` does not apply to these files.
+  of the file imports its own `Math`. `no-extra-boolean-cast` is off for all three
+  types, because its fix removes the call of a `Boolean` that the file itself
+  imports. `strict.toml` does not apply to these files.
 - **Known differences:** `src/component-rules.ts` lists the rules that are left
   out, the ones that report nothing, and the ones that differ from ESLint, each
   with the reason. `test/component-parity.test.ts` compares every rule with ESLint.
@@ -368,6 +370,11 @@ files stops the script before it reaches the component files.
   script on its own, while ESLint reads both as one module. A rule that needs both
   scripts can miss a problem or report one, and an `eslint-disable` comment covers
   only its own script.
+- **Client scripts of Astro:** ESLint checks each client `<script>` of an Astro file
+  as a TypeScript file. `bun lint` selects rules by path, so it gives these scripts
+  the rules of the frontmatter. Most TypeScript rules, `no-var`, `prefer-const`, and
+  `n/no-top-level-await` do not run there. `ASTRO_CLIENT_SCRIPT_DIFFERENCES` in
+  `src/component-rules.ts` lists all of them.
 - **The options:** Bun does not document them for this use, so a test fails when a
   Bun version no longer checks the files this way. `--flavor=oxlint` makes
   `bun lint` read the files. `--allow=correctness` turns off default rules that the

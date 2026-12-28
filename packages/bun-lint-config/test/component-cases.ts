@@ -183,6 +183,7 @@ export const TWO_SCRIPT_CASES = {
   'var-after-code': ['export const size = 1\n\nconsole.warn(size)\n', 'var other = 2\n\nconsole.warn(other)\n'],
   'declared-global': ['export let String = 1\nexport const self = 2\n', 'String = 3\nconsole.warn(self)\n'],
   'imported-global': ['import { alert, Array, Function, Math, Object, Promise, RegExp, require, Symbol } from \'./globals\'\n', 'alert(1)\nObject.prototype.size = 1\nMath()\nconsole.warn(new Array(1, 2), new Function(\'a\'), Math.pow(2, 3), Promise.reject(\'a\'), RegExp(\'a\'), require(\'a\'), Symbol(), new Symbol())\n'],
+  'imported-global-calls': ['import { console, globalThis, NaN, Object, Promise, RegExp } from \'./globals\'\n', 'console.log(1)\nglobalThis.eval(\'1\')\nconsole.warn(1 === NaN)\nObject.defineProperty({}, \'a\', { set(value) { console.warn(value) } })\nconsole.warn(new Promise(async resolve => resolve(1)))\nconsole.warn(new RegExp(\'a  b\', \'u\'), new RegExp(\'[0-9]\', \'u\'), new RegExp(\'\\x1F\', \'u\'))\n'],
   'declared-type': ['export type Function = 1\nexport type Number = 2\n', 'const run: Function = 1\nconst size: Number = 2\n\nconsole.warn(run, size)\n'],
   'assignment': ['import { small } from \'./size\'\n\nexport class Store {}\nexport function run() {}\nexport const size = 1\n', 'small = 2\nStore = 2\nrun = 2\nsize = 2\n'],
 } satisfies TwoScriptCases

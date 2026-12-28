@@ -28,6 +28,9 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
       `+${type}/two-scripts/imported-global/ts.${type}:9`,
     ],
     'prefer-regex-literals': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:11`,
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:11`,
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:11`,
       `+${type}/two-scripts/imported-global/ts.${type}:9`,
     ],
     'symbol-description': [
@@ -60,6 +63,7 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
       `-${type}/import/newline-after-import/ts.${type}:4`,
     ],
     'no-control-regex': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:11`,
       `-${type}/regexp/control-character-escape/0/ts.${type}:4`,
     ],
     'no-cond-assign': [
@@ -97,6 +101,27 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
     ],
     'regexp/sort-flags': [
       `-${type}/regexp/sort-flags/0/ts.${type}:2`,
+    ],
+    'no-console': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:6`,
+    ],
+    'no-eval': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:7`,
+    ],
+    'use-isnan': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:8`,
+    ],
+    'accessor-pairs': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:9`,
+    ],
+    'no-async-promise-executor': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:10`,
+    ],
+    'no-regex-spaces': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:11`,
+    ],
+    'regexp/prefer-d': [
+      `+${type}/two-scripts/imported-global-calls/ts.${type}:11`,
     ],
   }
 }

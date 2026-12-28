@@ -318,8 +318,8 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
   })
 
   test('its fix keeps the use of a global name that the other script imports', () => {
-    const imports = 'import { Array, Math, Number } from \'./globals\'\n'
-    const code = 'console.warn(new Array(1, 2), Math.pow(2, 3), new Number(1))\n'
+    const imports = 'import { Array, Boolean, Math, Number } from \'./globals\'\n'
+    const code = 'console.warn(new Array(1, 2), Math.pow(2, 3), new Number(1), Boolean(1) ? 1 : 2)\n'
     const files = {
       'a.vue': TWO_SCRIPT_WRAPPERS.vue(imports, `const size: Number = 1\n\nconsole.warn(size)\n${code}`),
       'a.svelte': TWO_SCRIPT_WRAPPERS.svelte(imports, code),
