@@ -352,6 +352,16 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
   읽게 하고, `--allow=correctness`는 ESLint 설정에 없는 기본 규칙을 끕니다. 두 플러그인
   옵션은 `import/*`와 `n/*` 규칙을 추가합니다.
 
+두 번째 명령은 파일의 모든 `<script>`를 코드로 파싱하며, `<svelte:head>`의 JSON-LD 스크립트도 마찬가지입니다. 그런 스크립트가 있는 올바른 Svelte 파일은 파싱 오류가 나고 명령이 실패합니다. Bun에는 이를 바꾸는 옵션이 없고, disable 주석과 빈 override도 소용이 없습니다. 대신 `{@html}`로 태그를 쓰세요. `<\/script>`의 백슬래시는 꼭 필요합니다.
+
+```svelte
+<svelte:head>
+  {@html `<script type="application/ld+json">{"@context": "x"}<\/script>`}
+</svelte:head>
+```
+
+Vue 파일의 커스텀 블록 안에 있는 `<script>`도 같은 방식으로 실패합니다. JSON-LD 스크립트가 있는 Astro 파일은 통과합니다.
+
 이 파일에서만 규칙을 바꾸려면 관리 블록이나 직접 복사한 테이블 뒤에 override를
 추가하세요.
 

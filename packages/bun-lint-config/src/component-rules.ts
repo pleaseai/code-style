@@ -28,9 +28,11 @@ export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, stri
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
     'import/no-mutable-exports': 'reports `export let`, which declares a prop in Svelte 4',
     'no-labels': 'reports the `$:` statements of Svelte',
+    'no-undef-init': 'its fix turns `export let size = undefined`, an optional prop in Svelte 4, into a required one',
   },
   astro: {
     'no-undef': 'reports the global `Astro`; the ESLint config already turns it off for Vue and Svelte',
+    'prefer-const': 'does not see the writes in the template, so its fix makes a variable that the template assigns a `const`',
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
   },
 }
@@ -62,7 +64,7 @@ export const KNOWN_COMPONENT_DIFFERENCES = {
   '@typescript-eslint/no-redeclare': { types: ['vue', 'svelte'], difference: 'also reports a class and an interface of the same name; in Svelte, ESLint reports nothing at the top level' },
   'antfu/top-level-function': { types: ['svelte'], difference: 'also reports the functions at the top level, which ESLint does not see there in a Svelte file' },
   'command/command': { types: COMPONENT_TYPES, difference: 'reports the line above the comment, and does not run a command above the first statement when more follow' },
-  'import/first': { types: ['svelte'], difference: 'reports late imports, which ESLint does not see in a Svelte file' },
+  'import/first': { types: ['vue', 'svelte'], difference: 'reports late imports, which ESLint does not see in a Svelte file; in a Vue file, misses an import in the second script that follows code in the first' },
   'import/newline-after-import': { types: COMPONENT_TYPES, difference: 'reports the first line of an import that has several, not the last one' },
   'no-control-regex': { types: COMPONENT_TYPES, difference: 'misses a tab character that is typed in the pattern' },
   'no-irregular-whitespace': { types: COMPONENT_TYPES, difference: 'misses irregular whitespace in a regular expression' },

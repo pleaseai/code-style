@@ -61,10 +61,10 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 
 | Covered by                                                 | Vue     | Svelte  | Astro   |
 | ---------------------------------------------------------- | ------- | ------- | ------- |
-| `bun lint`, built-in rules                                 | 113     | 106     | 109     |
+| `bun lint`, built-in rules                                 | 113     | 105     | 108     |
 | `bun lint`, opt-in plugin rules                            | 78      | 78      | 77      |
 | On, but reports nothing in these scripts                   | 7       | 6       | 5       |
-| Left out, because it reports or breaks correct code        | 1       | 3       | 2       |
+| Left out, because it reports or breaks correct code        | 1       | 4       | 3       |
 | Nothing, because the rule contradicts `bun fmt`            | 4       | 4       | 4       |
 | Layout rules (`style/*`)                                   | 64      | 62      | 60      |
 | Nothing: rules of the `vue`, `svelte`, and `astro` plugins | 150     | 45      | 8       |

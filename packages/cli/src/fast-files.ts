@@ -1,6 +1,6 @@
-import type { Dirent } from 'node:fs'
+import type { Dirent, Stats } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { readdirSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { selfAndAncestors } from './fs-utils.js'
 
@@ -32,6 +32,8 @@ const UNCHECKED_DIRS = new Set([
   '.agents',
 ])
 const UNCHECKED_PATH = /(?:^|\/)(?:\.vitepress\/cache|\.[^/]*\/skills)\//
+// The file patterns in the `ignorePatterns` of the mode that can match a component file, or a directory above one.
+const UNCHECKED_NAME = /^LICENSE|\.min\.|^vite\.config\..*\.timestamp-/
 
 export function readDir(dir: string): Dirent[] {
   try {
@@ -65,15 +67,20 @@ export function gitIgnoreCheck(cwd: string): (path: string) => boolean {
   }
 }
 
+/** Whether the `ignorePatterns` of the mode leave a directory inside the project to be checked. */
+function isReached(cwd: string, dir: string): boolean {
+  const path = `${relative(cwd, dir).split(sep).join('/')}/`
+  return !UNCHECKED_DIRS.has(basename(dir)) && !UNCHECKED_PATH.test(path)
+}
+
 /** The project directory and the ones inside it that `bun lint` and `bun fmt` reach, apart from what git ignores. */
 export function* reachedDirs(cwd: string, dir = cwd): Generator<{ dir: string, entries: Dirent[] }> {
   const entries = readDir(dir)
   yield { dir, entries }
   for (const entry of entries) {
     const inside = join(dir, entry.name)
-    const path = `${relative(cwd, inside).split(sep).join('/')}/`
     // A symlink to a directory is not one here, so the walk cannot run in a circle.
-    if (entry.isDirectory() && !UNCHECKED_DIRS.has(entry.name) && !UNCHECKED_PATH.test(path)) {
+    if (entry.isDirectory() && isReached(cwd, inside)) {
       yield* reachedDirs(cwd, inside)
     }
   }
@@ -81,15 +88,77 @@ export function* reachedDirs(cwd: string, dir = cwd): Generator<{ dir: string, e
 
 const COMPONENT_FILE = /\.(?:vue|svelte|astro)$/
 
-/** Whether the project has a Vue, Svelte, or Astro file that `bun lint` would check. */
+function statOrNull(path: string): Stats | null {
+  try {
+    return statSync(path)
+  }
+  catch {
+    // A dangling or cyclic link.
+    return null
+  }
+}
+
+interface Reached {
+  dir: string
+  entries: Dirent[]
+}
+
+interface Found {
+  files: string[]
+  links: string[]
+}
+
+/** The component files of a directory, and the linked directories in it that are not ignored by name. */
+function componentsAndLinks(project: string, { dir, entries }: Reached): Found {
+  const files: string[] = []
+  const links: string[] = []
+  for (const entry of entries) {
+    const path = join(dir, entry.name)
+    const target = entry.isSymbolicLink() ? statOrNull(path) : entry
+    if (target?.isFile() && COMPONENT_FILE.test(entry.name)) {
+      if (!relative(project, path).split(sep).some(name => UNCHECKED_NAME.test(name))) {
+        files.push(path)
+      }
+    }
+    else if (entry.isSymbolicLink() && target?.isDirectory() && isReached(project, path)) {
+      links.push(path)
+    }
+  }
+  return { files, links }
+}
+
+/** Adds the links whose target is not walked yet to `roots`. */
+function addRoots(links: string[], targets: Set<string>, roots: string[]): void {
+  for (const link of links) {
+    const target = realpathSync(link)
+    if (!targets.has(target)) {
+      targets.add(target)
+      roots.push(link)
+    }
+  }
+}
+
+/**
+ * Whether the project has a Vue, Svelte, or Astro file that `bun lint` would check, also behind a symlink. Outside a
+ * git repository, and for the files in a linked directory, it can count a file that a .gitignore makes Bun ignore,
+ * which only adds a command that checks nothing.
+ */
 export function hasComponentFiles(cwd: string): boolean {
   const project = resolve(cwd)
-  const isIgnored = gitIgnoreCheck(project)
-  for (const { dir, entries } of reachedDirs(project)) {
-    const files = entries.filter(entry => entry.isFile() && COMPONENT_FILE.test(entry.name))
-    // The directory first: one answer covers all of its files.
-    if (files.length > 0 && !isIgnored(dir) && files.some(file => !isIgnored(join(dir, file.name)))) {
-      return true
+  const isGitIgnored = gitIgnoreCheck(project)
+  // The project, then the linked directories in it. Each target is walked once, so a cyclic link ends.
+  const roots = [project]
+  const targets = new Set([realpathSync(project)])
+  for (const root of roots) {
+    // git cannot answer for a path beyond a link, and about the target it would answer what Bun does not apply.
+    const isIgnored = root === project ? isGitIgnored : () => false
+    for (const reached of reachedDirs(project, root)) {
+      const { files, links } = componentsAndLinks(project, reached)
+      // The directory first: one answer covers all of its files.
+      if (files.length > 0 && !isIgnored(reached.dir) && files.some(file => !isIgnored(file))) {
+        return true
+      }
+      addRoots(links.filter(path => !isIgnored(path)), targets, roots)
     }
   }
   return false

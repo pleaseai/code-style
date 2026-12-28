@@ -491,6 +491,7 @@ files = [ "**/*.svelte" ]
 no-labels = "off"
 no-self-assign = "off"
 no-undef = "off"
+no-undef-init = "off"
 "slop/no-em-dash" = "error"
 "unused-imports/no-unused-imports" = "off"
 
@@ -500,4 +501,5 @@ files = [ "**/*.astro" ]
 [lint.overrides.rules]
 "n/no-top-level-await" = "off"
 no-undef = "off"
+prefer-const = "off"
 "unused-imports/no-unused-imports" = "off"

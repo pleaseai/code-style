@@ -1,6 +1,6 @@
 import type { PackageJson } from '../src/fs-utils.js'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as prompts from '@clack/prompts'
 import { describe, expect, spyOn, test } from 'bun:test'
@@ -138,6 +138,46 @@ test('does not count component files that the lint commands skip', () => {
 
   mkdirSync(join(dir, 'src/pages'), { recursive: true })
   write('src/pages/index.astro', '')
+  expect(hasComponentFiles(dir)).toBe(true)
+})
+
+test('counts component files behind symlinks as bun lint does, and ends on cyclic links', () => {
+  spawnSync('git', ['init', '-q'], { cwd: dir })
+  write('.gitignore', 'node_modules\ndist\nignored-link\n')
+  mkdirSync(join(dir, 'dist'))
+  write('dist/page.txt', VUE)
+  symlinkSync('.', join(dir, 'self'))
+  symlinkSync('missing.vue', join(dir, 'Dangling.vue'))
+  symlinkSync('Loop.vue', join(dir, 'Loop.vue'))
+  symlinkSync('dist', join(dir, 'ignored-link'))
+  expect(hasComponentFiles(dir)).toBe(false)
+
+  symlinkSync('dist/page.txt', join(dir, 'Page.vue'))
+  expect(hasComponentFiles(dir)).toBe(true)
+  rmSync(join(dir, 'Page.vue'))
+
+  write('dist/App.vue', VUE)
+  expect(hasComponentFiles(dir)).toBe(false)
+  symlinkSync('dist', join(dir, 'pages'))
+  expect(hasComponentFiles(dir)).toBe(true)
+  rmSync(join(dir, 'pages'))
+
+  const outside = join(root, 'shared')
+  mkdirSync(outside)
+  writeFileSync(join(outside, 'App.vue'), VUE)
+  symlinkSync(outside, join(dir, 'shared'))
+  expect(hasComponentFiles(dir)).toBe(true)
+})
+
+test('does not count component files that the ignore patterns of the mode name', () => {
+  for (const name of ['App.min.vue', 'LICENSE.vue', 'vite.config.ts.timestamp-1.svelte']) {
+    write(name, VUE)
+  }
+  mkdirSync(join(dir, 'LICENSES'))
+  write('LICENSES/App.vue', VUE)
+  expect(hasComponentFiles(dir)).toBe(false)
+
+  write('CHANGELOG.svelte', VUE)
   expect(hasComponentFiles(dir)).toBe(true)
 })
 

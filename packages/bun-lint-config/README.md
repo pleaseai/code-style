@@ -365,6 +365,16 @@ files stops the script before it reaches the component files.
   ESLint config does not have. The two plugin options add the `import/*` and `n/*`
   rules.
 
+The second command parses every `<script>` of a file as code, also a JSON-LD script in `<svelte:head>`. A valid Svelte file with such a script gives a parse error, and the command fails. Bun has no option for this, and disable comments and an empty override do not help. Write the tag with `{@html}` instead. Keep the backslash in `<\/script>`:
+
+```svelte
+<svelte:head>
+  {@html `<script type="application/ld+json">{"@context": "x"}<\/script>`}
+</svelte:head>
+```
+
+A `<script>` inside a custom block of a Vue file fails the same way. Astro files with a JSON-LD script pass.
+
 To change a rule for these files only, add an override after the managed block, or
 after the tables you copied:
 

@@ -88,9 +88,19 @@ bun run format
 
 이런 검사가 필요하면 ESLint를 계속 쓰세요.
 
+두 번째 명령은 파일의 모든 `<script>`를 코드로 파싱하며, `<svelte:head>`의 JSON-LD 스크립트도 마찬가지입니다. 그런 스크립트가 있는 올바른 Svelte 파일은 파싱 오류가 나고 명령이 실패합니다. Bun에는 이를 바꾸는 옵션이 없고, disable 주석과 빈 override도 소용이 없습니다. 대신 `{@html}`로 태그를 쓰세요. `<\/script>`의 백슬래시는 꼭 필요합니다.
+
+```svelte
+<svelte:head>
+  {@html `<script type="application/ld+json">{"@context": "x"}<\/script>`}
+</svelte:head>
+```
+
+Vue 파일의 커스텀 블록 안에 있는 `<script>`도 같은 방식으로 실패합니다. JSON-LD 스크립트가 있는 Astro 파일은 통과합니다.
+
 각 명령은 앞의 명령이 통과해야 실행됩니다. 따라서 JavaScript나 TypeScript 파일에 문제가 있으면 `lint`와 `lint:fix`는 이 파일들을 검사하기 전에 멈춥니다.
 
-이런 파일을 처음 추가하거나 마지막 파일을 지운 뒤에는 `init`을 다시 실행해 명령을 바꾸세요. 명령이 프로젝트와 맞지 않으면 `doctor`가 알려 줍니다. git이나 이 모드가 무시하는 디렉터리의 파일은 세지 않습니다.
+이런 파일을 처음 추가하거나 마지막 파일을 지운 뒤에는 `init`을 다시 실행해 명령을 바꾸세요. 명령이 프로젝트와 맞지 않으면 `doctor`가 알려 줍니다. git이나 이 모드가 무시하는 파일은 세지 않습니다.
 
 이 파일에서만 규칙을 바꾸려면 관리 블록 뒤에 override를 추가하세요.
 

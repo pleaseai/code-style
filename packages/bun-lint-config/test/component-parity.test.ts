@@ -11,6 +11,7 @@ import { isOn, toPluginRule } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
 import { loadBuiltinRules } from '../src/sources'
 import { COMPONENT_CASES, RULES_WITHOUT_COMPONENT_CASE, UNPARSED_COMPONENT_CASES } from './component-cases'
+import { EXPECTED_DIFFERENCES } from './component-differences'
 import { DIFFERENT_CASES, PLUGIN_CASES } from './plugin-cases/index'
 import { bunIn, useBunProjects } from './test-utils/bun-project'
 
@@ -79,8 +80,13 @@ function isJs(code: string): boolean {
 }
 
 function caseFiles(type: ComponentType): [file: string, code: string][] {
-  const jsx: [file: string, code: string][] = type === 'vue' ? [['vue/react/jsx-curly-brace-presence/tsx.vue', '<script lang="tsx">\nexport const card = <Card title={\'x\'} />\n</script>\n']] : []
-  return [...jsx, ...[...CASES].flatMap(([name, source]) => {
+  const vueOnly: [file: string, code: string][] = type === 'vue'
+    ? [
+        ['vue/react/jsx-curly-brace-presence/tsx.vue', '<script lang="tsx">\nexport const card = <Card title={\'x\'} />\n</script>\n'],
+        ['vue/import/first/two-scripts.vue', '<script lang="ts">\nexport const size = 1\n</script>\n\n<script setup lang="ts">\nimport { small } from \'./size\'\n\nconsole.warn(small)\n</script>\n'],
+      ]
+    : []
+  return [...vueOnly, ...[...CASES].flatMap(([name, source]) => {
     // A byte order mark is at the start of the file.
     const bom = source.startsWith('\uFEFF') ? '\uFEFF' : ''
     const code = source.slice(bom.length)
@@ -210,6 +216,14 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
     expect(stale).toEqual([])
   })
 
+  // A listed rule is left out of the comparison above, so a new difference in one of its other cases shows here.
+  test.each([...COMPONENT_TYPES])('the known differences for %s are only the pinned ones', (type) => {
+    const actual = Object.fromEntries(Object.keys(KNOWN_COMPONENT_DIFFERENCES)
+      .filter(id => isListed(KNOWN_COMPONENT_DIFFERENCES, id, type))
+      .map(id => [id, differences(id, type).sort()]))
+    expect(actual).toEqual(EXPECTED_DIFFERENCES[type])
+  })
+
   test.each([...COMPONENT_TYPES])('only the listed cases for %s cannot be parsed', (type) => {
     const unparsed = (results: Map<ComponentType, Results>): string[] => [...new Set(results.get(type)!.unparsed.map(caseOf))].sort()
     expect({ eslint: unparsed(eslint), bun: unparsed(bunLint) }).toEqual(UNPARSED_COMPONENT_CASES)
@@ -247,6 +261,30 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
       'a.astro': '---\ndebugger\n---\n\n<script>\ndebugger\n</script>\n',
     }, '--format=json')
     expect(parseBunLint(stdout).filter(({ rule }) => rule === 'no-debugger').map(({ file, lines }) => `${file}:${lines.join()}`).sort()).toEqual(['a.astro:2', 'a.astro:6', 'a.svelte:2', 'a.svelte:6', 'a.vue:2', 'a.vue:6'])
+  })
+
+  test('its fix keeps a variable that only the template assigns, and an optional prop of Svelte 4', () => {
+    const files = {
+      'a.astro': '---\nlet index = 0\nconst items = [1, 2]\n---\n\n{items.map(() => <p>{++index}</p>)}\n',
+      'a.svelte': '<script>\n  export let size = undefined\n</script>\n\n<p>{size}</p>\n',
+    }
+    const { dir, exitCode, output } = lint(files, '--fix')
+    expect(exitCode, output).toBe(0)
+    expect(Object.fromEntries(Object.keys(files).map(file => [file, readFileSync(join(dir, file), 'utf-8')]))).toEqual(files)
+  })
+
+  // Fails when a Bun version no longer parses these scripts as code: then remove the limit from the docs.
+  test('parses a JSON-LD script in <svelte:head> or in a custom block of a Vue file as code, unlike one in {@html}', () => {
+    const json = '<script type="application/ld+json">{"@context": "x"}</script>'
+    for (const [file, code] of [['a.svelte', `<svelte:head>\n  ${json}\n</svelte:head>\n`], ['a.vue', `<docs>\n  ${json}\n</docs>\n`]] as const) {
+      const failed = lint({ [file]: code }, '--format=json')
+      expect(failed.exitCode, failed.output).toBe(1)
+      expect(parseBunLint(failed.stdout)).toEqual([{ file, rule: undefined, lines: [2] }])
+    }
+
+    const workaround = '<svelte:head>\n  {@html `<script type="application/ld+json">{"@context": "x"}<\\/script>`}\n</svelte:head>\n'
+    const { exitCode, output } = lint({ 'a.svelte': workaround })
+    expect(exitCode, output).toBe(0)
   })
 
   test('its fix changes the script only and keeps an import that only the template uses', () => {
