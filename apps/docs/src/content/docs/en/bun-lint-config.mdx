@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-`@pleaseai/bun-lint-config` provides the rules of `@pleaseai/eslint-config` that [`bun lint`](https://bun.com/docs/lint) runs natively, as the `[lint]` tables of a `bunfig.toml`. This page is about `lint.toml`, which replaces ESLint only. The package also ships `lint-fmt.toml` and `fmt.toml` for projects that format with `bun fmt`: the [fast lint mode](/en/fast-lint-mode) sets those up.
+`@pleaseai/bun-lint-config` provides the rules of `@pleaseai/eslint-config` that [`bun lint`](https://bun.com/docs/lint) runs natively, as the `[lint]` tables of a `bunfig.toml`. This page is about `lint.toml`, which replaces ESLint only. The package also ships `lint-fmt.toml`, `lint-plugins.toml`, and `fmt.toml` for projects that format with `bun fmt`: the [fast lint mode](/en/fast-lint-mode) sets those up. `strict.toml` adds the [strict rules](/en/fast-lint-mode#turn-on-the-strict-rules) after any of them.
 
 `bun lint` needs Bun 1.5.0 or later. bunfig.toml has no `extends`, so the tables are copied into your project's `bunfig.toml`.
 
@@ -20,7 +20,7 @@ The generator keeps:
 
 What is left out:
 
-- plugins Bun does not run natively, apart from the rules mapped below: stylistic (`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`, `unused-imports`, `eslint-comments`, `command`, and `e18e`
+- plugins Bun does not run natively, apart from the rules mapped below: stylistic (`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`, `unused-imports`, `eslint-comments`, `command`, and `e18e`. In the fast lint mode, you can [turn most of these rules on](/en/fast-lint-mode#turn-on-the-plugin-rules)
 - JSON, YAML, TOML, and Markdown, which `bun lint` does not lint
 - formatting, which the [fast lint mode](/en/fast-lint-mode) leaves to `bun fmt`
 

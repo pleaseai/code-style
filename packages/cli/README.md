@@ -71,6 +71,9 @@ to `package.json`.
   in a directory inside it that git and the mode do not ignore, when
   `bunfig.toml` has its own lint settings, or when the project has no
   `package.json` or uses Yarn Plug'n'Play.
+- `init --fast --plugins` also turns on 122 rules that `bun lint` runs from ESLint
+  plugins, and installs their packages. The lint is then slower. A later `init`
+  keeps them on until you answer no in the interactive one.
 - Your own `[fmt]` table and `[[lint.overrides]]` tables after the block are kept.
 - A later `init` or `update` keeps the mode, and `doctor` checks each part of it.
 
@@ -476,6 +479,7 @@ project:
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--yes`, `-y`       | Accept defaults (every tool except the opt-in bun-lint-config; a fast lint mode project keeps its mode), overwrite existing files without prompting |
 | `--fast`            | `init` only: set up the [fast lint mode](#fast-lint-mode) without asking                                                                            |
+| `--plugins`         | `init` only: in the [fast lint mode](#fast-lint-mode), also run rules of ESLint plugins                                                             |
 | `--lang <list>`     | Languages for the AGENTS.md rules block, comma-separated (`init`/`doctor`: detected; `update`: the languages already in the block; see below)       |
 | `--locale <ko\|en>` | Force the CLI locale (defaults to `$LANG`)                                                                                                          |
 | `--help`, `-h`      | Print help                                                                                                                                          |

@@ -8,7 +8,7 @@ import process from 'node:process'
 import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
-import { hasBunLintBlock, hasFormatSettings, usesFastMode } from './bunfig.js'
+import { hasBunLintBlock, hasFormatSettings, usesFastMode, usesPluginRules } from './bunfig.js'
 import {
   assertFastModeBun,
   assertFastModeFiles,
@@ -21,6 +21,7 @@ import {
   readScripts,
   REPLACED_TOOL_IDS,
 } from './fast-mode.js'
+import { askPluginRules, installPluginPackages, leftoverPluginPackages, leftoverPluginRuleEntries, missingPluginPackages } from './fast-plugins.js'
 import {
   detectPackageManager,
   execCommand,
@@ -40,6 +41,8 @@ export interface CommandOptions {
   languages?: Language[]
   /** `init --fast`: set up the fast lint mode without asking. */
   fast?: boolean
+  /** `init --plugins`: turn on the plugin rules of the fast mode. */
+  plugins?: boolean
 }
 
 function hasPackageJson(cwd: string): boolean {
@@ -164,6 +167,59 @@ async function chooseFastMode(opts: CommandOptions): Promise<boolean> {
   return answer
 }
 
+/** `--plugins` turns the rules on, and only the question of an interactive `init` turns them off. */
+async function choosePluginRules(opts: CommandOptions): Promise<boolean> {
+  if (opts.plugins === true) {
+    return true
+  }
+  return opts.fast === true || opts.autoAccept ? usesPluginRules(opts.cwd) : askPluginRules(opts.cwd)
+}
+
+interface Setup {
+  fast: boolean
+  plugins: boolean
+}
+
+/** Which setup this run applies, and whether it takes the plugin rules away. Changes nothing. */
+async function chooseSetup(opts: CommandOptions, withPackages: boolean): Promise<Setup & { dropsPlugins: boolean }> {
+  // Without --fast, --plugins works only in a project that already uses the fast mode, and it keeps that setup.
+  const keepsFast = opts.plugins === true && opts.fast !== true
+  if (keepsFast && !(withPackages && usesFastMode(opts.cwd))) {
+    throw new Error(t('pluginsNeedFast'))
+  }
+  const fast = opts.fast === true || keepsFast || (withPackages && await chooseFastMode(opts))
+  if (fast) {
+    assertFastModePossible(opts.cwd, withPackages)
+  }
+  const plugins = fast && await choosePluginRules(opts)
+  return { fast, plugins, dropsPlugins: fast && !plugins && usesPluginRules(opts.cwd) }
+}
+
+/** Installs what the setup needs, and throws when the installed packages cannot carry the fast mode. */
+function installSetup(pm: PackageManager, tools: Tool[], cwd: string, { fast, plugins }: Setup): void {
+  installToolPackages(pm, tools, cwd)
+  if (!fast) {
+    return
+  }
+  assertFastModeFiles(cwd)
+  assertFastModeBun(cwd)
+  if (plugins) {
+    installPluginPackages(cwd, pm, specs => installPackages(pm, specs, cwd))
+  }
+}
+
+/** What turning the plugin rules off leaves for the user to remove. */
+function reportDroppedPlugins(cwd: string): void {
+  const leftover = leftoverPluginPackages(cwd)
+  if (leftover.length > 0) {
+    log.info(t('pluginsLeftover')(leftover.join(', ')))
+  }
+  const entries = leftoverPluginRuleEntries(cwd)
+  if (entries.length > 0) {
+    log.warn(t('pluginsRuleEntries')(entries.join(', ')))
+  }
+}
+
 async function selectTools(opts: CommandOptions, available: Tool[], pkg: PackageJson | undefined): Promise<Tool[]> {
   const selectedIds = opts.autoAccept
     ? defaultToolIds(available)
@@ -191,10 +247,7 @@ export async function runInit(opts: CommandOptions): Promise<void> {
     log.info(t('detectedPm')(pm))
   }
 
-  const fast = opts.fast === true || (withPackages && await chooseFastMode(opts))
-  if (fast) {
-    assertFastModePossible(opts.cwd, withPackages)
-  }
+  const { fast, plugins, dropsPlugins } = await chooseSetup(opts, withPackages)
 
   const available = withPackages ? TOOLS : TOOLS.filter(tool => tool.packages.length === 0)
   const selectedTools = fast ? FAST_MODE_TOOLS : await selectTools(opts, available, pkg)
@@ -217,11 +270,7 @@ export async function runInit(opts: CommandOptions): Promise<void> {
 
   // 1. Install packages (de-duped) for selected tools.
   if (pm !== undefined) {
-    installToolPackages(pm, selectedTools, opts.cwd)
-  }
-  if (fast) {
-    assertFastModeFiles(opts.cwd)
-    assertFastModeBun(opts.cwd)
+    installSetup(pm, selectedTools, opts.cwd, { fast, plugins })
   }
 
   // 2. Apply each tool's side-effects.
@@ -231,6 +280,7 @@ export async function runInit(opts: CommandOptions): Promise<void> {
     selectedToolIds: selectedTools.map(tool => tool.id),
     languages,
     fast,
+    plugins,
   }
   const results: ToolApplyResult[] = []
   for (const tool of selectedTools) {
@@ -238,6 +288,9 @@ export async function runInit(opts: CommandOptions): Promise<void> {
   }
 
   reportResults(mergeResults(results))
+  if (dropsPlugins) {
+    reportDroppedPlugins(opts.cwd)
+  }
   outro(t('done'))
 }
 
@@ -306,12 +359,28 @@ function scriptStatus(current: JsonValue | undefined, command: string): string {
   return current === undefined ? t('doctorMissing') : t('doctorScriptDiffers')(command)
 }
 
+function logPluginRules(cwd: string): void {
+  if (!usesPluginRules(cwd)) {
+    log.info(`  ${t('doctorPluginsOff')}`)
+    return
+  }
+  log.info(`  ${t('doctorPluginsOn')}`)
+  const missing = missingPluginPackages(cwd)
+  if (missing === null) {
+    log.warn(`  ${t('doctorPluginsUnknown')}`)
+  }
+  for (const name of missing ?? []) {
+    log.info(`  ${name}: ${t('doctorMissing')}`)
+  }
+}
+
 function logFastMode(cwd: string): void {
   log.info(`${t('doctorFastHeading')}:`)
   const bun = bunStatus(cwd)
   const bunLine = bun.ok ? `Bun ${bun.version}: ${t('doctorOk')}` : bun.problem
   log.info(`  ${bunLine}`)
   log.info(`  bunfig.toml [fmt]: ${hasFormatSettings(cwd) ? t('doctorOk') : t('doctorMissing')}`)
+  logPluginRules(cwd)
 
   const scripts = readScripts(cwd)
   for (const [name, command] of Object.entries(FAST_MODE_SCRIPTS)) {

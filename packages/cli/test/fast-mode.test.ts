@@ -166,6 +166,20 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
     expect(read('bunfig.toml')).toEndWith(own)
   })
 
+  test('keeps the strict settings added after the block, which lint then applies', () => {
+    setUp()
+    const strict = readFileSync(new URL('../../bun-lint-config/strict.toml', import.meta.url), 'utf-8')
+    write('isUnset.ts', 'export const isUnset = (value: unknown) => value == null\n')
+    expect(bun('run', 'lint').status).toBe(0)
+
+    write('bunfig.toml', `${read('bunfig.toml')}\n${strict}`)
+    const before = snapshot()
+    expect(run(['init', '--fast', '--yes']).status).toBe(0)
+    expect(snapshot()).toEqual(before)
+    expect(bun('run', 'lint').stdout).toContain('eqeqeq')
+    expect(bun('run', 'format:check').status).toBe(0)
+  })
+
   test('keeps the shared [fmt] table next to [[fmt.overrides]] tables after the block', () => {
     setUp()
     const own = '\n[[fmt.overrides]]\nfiles = ["*.test.ts"]\n\n[fmt.overrides.options]\nsemi = true\n'

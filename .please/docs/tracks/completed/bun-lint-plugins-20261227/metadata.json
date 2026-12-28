@@ -1,0 +1,15 @@
+{
+  "track_id": "bun-lint-plugins-20261227",
+  "type": "feature",
+  "status": "completed",
+  "created_at": "2026-12-27T05:25:35Z",
+  "updated_at": "2026-12-27T18:29:15Z",
+  "issue": "#136",
+  "pr": "#137",
+  "project": "",
+  "project_item_id": "",
+  "issue_linked": false,
+  "code_pr": "#137",
+  "code_branch": "tracks/bun-lint-plugins-20261227",
+  "stack_tool": "gh-stack"
+}

@@ -1,0 +1,435 @@
+# Generated from @pleaseai/eslint-config by `bun run generate` in
+# packages/bun-lint-config. Do not edit it by hand.
+#
+# These are the [lint] tables of a project's bunfig.toml for projects that
+# format with `bun fmt` and fmt.toml and also run ESLint plugins:
+# lint-fmt.toml with the plugins and their rules. Copy them in yourself in place
+# of lint-fmt.toml, and install these packages:
+#   eslint-plugin-regexp
+#   eslint-plugin-jsdoc
+#   eslint-plugin-slop
+#   eslint-plugin-sonarjs
+#   eslint-plugin-antfu
+#   eslint-plugin-perfectionist
+#   eslint-plugin-unused-imports
+#   eslint-plugin-command
+#   @e18e/eslint-plugin
+#   @eslint-community/eslint-plugin-eslint-comments
+#   eslint-plugin-n
+#   eslint
+#   typescript
+#   @typescript-eslint/typescript-estree
+#   @typescript-eslint/utils
+
+[lint]
+ignorePatterns = [ "**/node_modules", "**/dist", "**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml", "**/bun.lockb", "**/output", "**/coverage", "**/temp", "**/.temp", "**/tmp", "**/.tmp", "**/.history", "**/.vitepress/cache", "**/.nuxt", "**/.next", "**/.svelte-kit", "**/.vercel", "**/.changeset", "**/.idea", "**/.cache", "**/.output", "**/.vite-inspect", "**/.yarn", "**/CHANGELOG*.md", "**/LICENSE*", "**/*.min.*", "**/__snapshots__", "**/vite.config.*.timestamp-*", "**/auto-import.d.ts", "**/auto-imports.d.ts", "**/components.d.ts", "**/.context", "**/.claude", "**/.agents", "**/.*/skills" ]
+plugins = [ "eslint-plugin-regexp", { name = "jsdoc-js", specifier = "eslint-plugin-jsdoc" }, "eslint-plugin-slop", "eslint-plugin-sonarjs", "eslint-plugin-antfu", "eslint-plugin-perfectionist", "eslint-plugin-unused-imports", "eslint-plugin-command", "@e18e/eslint-plugin", "@eslint-community/eslint-plugin-eslint-comments", { name = "n-js", specifier = "eslint-plugin-n" } ]
+
+[lint.rules]
+"@eslint-community/eslint-comments/no-aggregating-enable" = "error"
+"@eslint-community/eslint-comments/no-duplicate-disable" = "error"
+"@eslint-community/eslint-comments/no-unlimited-disable" = "error"
+"@eslint-community/eslint-comments/no-unused-enable" = "error"
+"@typescript-eslint/no-unused-vars" = [ "error", { args = "after-used", argsIgnorePattern = "^_", ignoreRestSiblings = true, vars = "all", varsIgnorePattern = "^_" } ]
+accessor-pairs = [ "error", { enforceForClassMembers = true, setWithoutGet = true } ]
+"antfu/import-dedupe" = "error"
+"antfu/no-import-dist" = "error"
+"antfu/no-import-node-modules-by-path" = "error"
+"antfu/top-level-function" = "error"
+array-callback-return = "error"
+block-scoped-var = "error"
+"command/command" = "error"
+constructor-super = "error"
+curly = [ "error", "all" ]
+default-case-last = "error"
+dot-notation = [ "error", { allowKeywords = true } ]
+"e18e/prefer-array-fill" = "error"
+"e18e/prefer-includes" = "error"
+"e18e/prefer-nullish-coalescing" = "error"
+"e18e/prefer-string-fromcharcode" = "error"
+"e18e/prefer-timer-args" = "error"
+"e18e/prefer-url-canparse" = "error"
+eqeqeq = [ "error", "smart" ]
+"import/consistent-type-specifier-style" = [ "error", "prefer-top-level" ]
+"import/first" = "error"
+"import/newline-after-import" = [ "error", { count = 1 } ]
+"import/no-duplicates" = "error"
+"import/no-mutable-exports" = "error"
+"import/no-named-default" = "error"
+"n/no-top-level-await" = "error"
+new-cap = [ "error", { capIsNew = false, newIsCap = true, properties = true } ]
+no-alert = "error"
+no-array-constructor = "error"
+no-async-promise-executor = "error"
+no-caller = "error"
+no-case-declarations = "error"
+no-class-assign = "error"
+no-compare-neg-zero = "error"
+no-cond-assign = [ "error", "always" ]
+no-console = [ "error", { allow = [ "warn", "error" ] } ]
+no-const-assign = "error"
+no-control-regex = "error"
+no-debugger = "error"
+no-delete-var = "error"
+no-dupe-args = "error"
+no-dupe-class-members = "error"
+no-dupe-keys = "error"
+no-duplicate-case = "error"
+no-empty = [ "error", { allowEmptyCatch = true } ]
+no-empty-character-class = "off"
+no-empty-pattern = "error"
+no-eval = "error"
+no-ex-assign = "error"
+no-extend-native = "error"
+no-extra-bind = "error"
+no-extra-boolean-cast = "error"
+no-fallthrough = "error"
+no-func-assign = "error"
+no-global-assign = "error"
+no-implied-eval = "error"
+no-import-assign = "error"
+no-invalid-regexp = "off"
+no-irregular-whitespace = "error"
+no-iterator = "error"
+no-labels = [ "error", { allowLoop = false, allowSwitch = false } ]
+no-lone-blocks = "error"
+no-loss-of-precision = "error"
+no-misleading-character-class = "error"
+no-multi-str = "error"
+no-new = "error"
+no-new-func = "error"
+no-new-native-nonconstructor = "error"
+no-new-wrappers = "error"
+no-obj-calls = "error"
+no-octal = "error"
+no-octal-escape = "error"
+no-proto = "error"
+no-prototype-builtins = "error"
+no-redeclare = [ "error", { builtinGlobals = false } ]
+no-regex-spaces = "error"
+no-restricted-globals = [ "error", { message = "Use `globalThis` instead.", name = "global" }, { message = "Use `globalThis` instead.", name = "self" } ]
+no-restricted-properties = [ "error", { message = "Use `Object.getPrototypeOf` or `Object.setPrototypeOf` instead.", property = "__proto__" }, { message = "Use `Object.defineProperty` instead.", property = "__defineGetter__" }, { message = "Use `Object.defineProperty` instead.", property = "__defineSetter__" }, { message = "Use `Object.getOwnPropertyDescriptor` instead.", property = "__lookupGetter__" }, { message = "Use `Object.getOwnPropertyDescriptor` instead.", property = "__lookupSetter__" } ]
+no-restricted-syntax = [ "error", "TSEnumDeclaration[const=true]", "TSExportAssignment" ]
+no-self-assign = [ "error", { props = true } ]
+no-self-compare = "error"
+no-sequences = "error"
+no-shadow-restricted-names = "error"
+no-sparse-arrays = "error"
+no-template-curly-in-string = "error"
+no-this-before-super = "error"
+no-throw-literal = "error"
+no-undef = "error"
+no-undef-init = "error"
+no-unexpected-multiline = "error"
+no-unmodified-loop-condition = "error"
+no-unneeded-ternary = [ "error", { defaultAssignment = false } ]
+no-unreachable = "error"
+no-unreachable-loop = "error"
+no-unsafe-finally = "error"
+no-unsafe-negation = "error"
+no-unused-expressions = [ "error", { allowShortCircuit = true, allowTaggedTemplates = true, allowTernary = true } ]
+no-use-before-define = [ "error", { classes = false, functions = false, variables = true } ]
+no-useless-backreference = "off"
+no-useless-call = "error"
+no-useless-catch = "error"
+no-useless-computed-key = "error"
+no-useless-constructor = "error"
+no-useless-rename = "error"
+no-useless-return = "error"
+no-var = "error"
+no-with = "error"
+object-shorthand = [ "error", "always", { avoidQuotes = true, ignoreConstructors = false } ]
+one-var = [ "error", { initialized = "never" } ]
+"perfectionist/sort-exports" = [ "error", { order = "asc", type = "natural" } ]
+"perfectionist/sort-named-exports" = [ "error", { order = "asc", type = "natural" } ]
+prefer-arrow-callback = [ "error", { allowNamedFunctions = false, allowUnboundThis = true } ]
+prefer-const = [ "error", { destructuring = "all", ignoreReadBeforeAssign = true } ]
+prefer-exponentiation-operator = "error"
+prefer-object-has-own = "error"
+prefer-promise-reject-errors = "error"
+prefer-regex-literals = [ "error", { disallowRedundantWrapping = true } ]
+prefer-rest-params = "error"
+prefer-spread = "error"
+prefer-template = "error"
+"react/jsx-curly-brace-presence" = [ "error", { propElementValues = "always" } ]
+"regexp/confusing-quantifier" = "warn"
+"regexp/control-character-escape" = "error"
+"regexp/match-any" = "error"
+"regexp/negation" = "error"
+"regexp/no-contradiction-with-assertion" = "error"
+"regexp/no-dupe-characters-character-class" = "error"
+"regexp/no-dupe-disjunctions" = "error"
+"regexp/no-empty-alternative" = "warn"
+"regexp/no-empty-capturing-group" = "error"
+"regexp/no-empty-character-class" = "error"
+"regexp/no-empty-group" = "error"
+"regexp/no-empty-lookarounds-assertion" = "error"
+"regexp/no-empty-string-literal" = "error"
+"regexp/no-escape-backspace" = "error"
+"regexp/no-extra-lookaround-assertions" = "error"
+"regexp/no-invalid-regexp" = "error"
+"regexp/no-invisible-character" = "error"
+"regexp/no-lazy-ends" = "warn"
+"regexp/no-legacy-features" = "error"
+"regexp/no-misleading-capturing-group" = "error"
+"regexp/no-misleading-unicode-character" = "error"
+"regexp/no-missing-g-flag" = "error"
+"regexp/no-non-standard-flag" = "error"
+"regexp/no-obscure-range" = "error"
+"regexp/no-optional-assertion" = "error"
+"regexp/no-potentially-useless-backreference" = "warn"
+"regexp/no-super-linear-backtracking" = "error"
+"regexp/no-trivially-nested-assertion" = "error"
+"regexp/no-trivially-nested-quantifier" = "error"
+"regexp/no-unused-capturing-group" = "error"
+"regexp/no-useless-assertions" = "error"
+"regexp/no-useless-backreference" = "error"
+"regexp/no-useless-character-class" = "error"
+"regexp/no-useless-dollar-replacements" = "error"
+"regexp/no-useless-escape" = "error"
+"regexp/no-useless-flag" = "warn"
+"regexp/no-useless-lazy" = "error"
+"regexp/no-useless-non-capturing-group" = "error"
+"regexp/no-useless-quantifier" = "error"
+"regexp/no-useless-range" = "error"
+"regexp/no-useless-set-operand" = "error"
+"regexp/no-useless-string-literal" = "error"
+"regexp/no-useless-two-nums-quantifier" = "error"
+"regexp/no-zero-quantifier" = "error"
+"regexp/optimal-lookaround-quantifier" = "warn"
+"regexp/optimal-quantifier-concatenation" = "error"
+"regexp/prefer-character-class" = "error"
+"regexp/prefer-d" = "error"
+"regexp/prefer-plus-quantifier" = "error"
+"regexp/prefer-predefined-assertion" = "error"
+"regexp/prefer-question-quantifier" = "error"
+"regexp/prefer-range" = "error"
+"regexp/prefer-set-operation" = "error"
+"regexp/prefer-star-quantifier" = "error"
+"regexp/prefer-unicode-codepoint-escapes" = "error"
+"regexp/prefer-w" = "error"
+"regexp/simplify-set-operations" = "error"
+"regexp/sort-flags" = "error"
+"regexp/strict" = "error"
+"regexp/use-ignore-case" = "error"
+symbol-description = "error"
+unicode-bom = [ "error", "never" ]
+"unicorn/prefer-array-some" = "error"
+"unicorn/prefer-date-now" = "error"
+"unicorn/prefer-regexp-test" = "error"
+"unused-imports/no-unused-imports" = "error"
+use-isnan = [ "error", { enforceForIndexOf = true, enforceForSwitchCase = true } ]
+valid-typeof = [ "error", { requireStringLiterals = true } ]
+vars-on-top = "error"
+yoda = [ "error", "never" ]
+
+[[lint.overrides]]
+files = [ "**/*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"n-js/no-deprecated-api" = "error"
+"n-js/prefer-global/buffer" = [ "error", "never" ]
+"n-js/prefer-global/process" = [ "error", "never" ]
+"node/handle-callback-err" = [ "error", "^(err|error)$" ]
+"node/no-exports-assign" = "error"
+"node/no-new-require" = "error"
+"node/no-path-concat" = "error"
+
+[[lint.overrides]]
+files = [ "**/*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"jsdoc-js/check-access" = "warn"
+"jsdoc-js/check-alignment" = "warn"
+"jsdoc-js/check-param-names" = "warn"
+"jsdoc-js/check-property-names" = "warn"
+"jsdoc-js/check-types" = "warn"
+"jsdoc-js/empty-tags" = "warn"
+"jsdoc-js/implements-on-classes" = "warn"
+"jsdoc-js/multiline-blocks" = "warn"
+"jsdoc-js/no-defaults" = "warn"
+"jsdoc-js/no-multi-asterisks" = "warn"
+"jsdoc-js/require-param-name" = "warn"
+"jsdoc-js/require-property" = "warn"
+"jsdoc-js/require-property-description" = "warn"
+"jsdoc-js/require-property-name" = "warn"
+"jsdoc-js/require-returns-check" = "warn"
+"jsdoc-js/require-returns-description" = "warn"
+"jsdoc-js/require-yields-check" = "warn"
+
+[[lint.overrides]]
+files = [ "**/*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"unicorn/consistent-empty-array-spread" = "error"
+"unicorn/error-message" = "error"
+"unicorn/escape-case" = "error"
+"unicorn/new-for-builtins" = "error"
+"unicorn/no-instanceof-builtins" = "error"
+"unicorn/no-new-array" = "error"
+"unicorn/no-new-buffer" = "error"
+"unicorn/prefer-dom-node-text-content" = "error"
+"unicorn/prefer-includes" = "error"
+"unicorn/prefer-node-protocol" = "error"
+"unicorn/prefer-number-properties" = "error"
+"unicorn/prefer-string-starts-ends-with" = "error"
+"unicorn/prefer-type-error" = "error"
+"unicorn/throw-new-error" = "error"
+
+[[lint.overrides]]
+files = [ "**/*.{,[cm]}ts", "**/*.{,[cm]}tsx" ]
+
+[lint.overrides.rules]
+"@typescript-eslint/ban-ts-comment" = [ "error", { ts-expect-error = "allow-with-description" } ]
+"@typescript-eslint/consistent-type-definitions" = [ "error", "interface" ]
+"@typescript-eslint/consistent-type-imports" = [ "error", { disallowTypeAnnotations = false, fixStyle = "separate-type-imports", prefer = "type-imports" } ]
+"@typescript-eslint/method-signature-style" = [ "error", "property" ]
+"@typescript-eslint/no-array-constructor" = "error"
+"@typescript-eslint/no-dupe-class-members" = "error"
+"@typescript-eslint/no-duplicate-enum-values" = "error"
+"@typescript-eslint/no-empty-object-type" = [ "error", { allowInterfaces = "always" } ]
+"@typescript-eslint/no-explicit-any" = "off"
+"@typescript-eslint/no-extra-non-null-assertion" = "error"
+"@typescript-eslint/no-import-type-side-effects" = "error"
+"@typescript-eslint/no-misused-new" = "error"
+"@typescript-eslint/no-namespace" = "error"
+"@typescript-eslint/no-non-null-asserted-nullish-coalescing" = "error"
+"@typescript-eslint/no-non-null-asserted-optional-chain" = "error"
+"@typescript-eslint/no-redeclare" = [ "error", { builtinGlobals = false } ]
+"@typescript-eslint/no-require-imports" = "error"
+"@typescript-eslint/no-this-alias" = "error"
+"@typescript-eslint/no-unnecessary-type-constraint" = "error"
+"@typescript-eslint/no-unsafe-declaration-merging" = "error"
+"@typescript-eslint/no-unsafe-function-type" = "error"
+"@typescript-eslint/no-unused-expressions" = [ "error", { allowShortCircuit = true, allowTaggedTemplates = true, allowTernary = true } ]
+"@typescript-eslint/no-use-before-define" = [ "error", { classes = false, functions = false, variables = true } ]
+"@typescript-eslint/no-wrapper-object-types" = "error"
+"@typescript-eslint/prefer-as-const" = "error"
+"@typescript-eslint/prefer-literal-enum-member" = "error"
+"@typescript-eslint/prefer-namespace-keyword" = "error"
+"@typescript-eslint/triple-slash-reference" = "off"
+constructor-super = "off"
+getter-return = "off"
+no-array-constructor = "off"
+no-class-assign = "off"
+no-const-assign = "off"
+no-dupe-args = "off"
+no-dupe-class-members = "off"
+no-dupe-keys = "off"
+no-func-assign = "off"
+no-import-assign = "off"
+no-new-native-nonconstructor = "off"
+no-obj-calls = "off"
+no-redeclare = "off"
+no-setter-return = "off"
+no-this-before-super = "off"
+no-undef = "off"
+no-unreachable = "off"
+no-unsafe-negation = "off"
+no-unused-expressions = "off"
+no-use-before-define = "off"
+no-useless-constructor = "off"
+no-var = "error"
+no-with = "off"
+prefer-const = "error"
+prefer-rest-params = "error"
+prefer-spread = "error"
+
+[[lint.overrides]]
+files = [ "**/*.{,[cm]}[jt]s{,x}" ]
+excludeFiles = [ "**/*.md/**/*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"slop/no-em-dash" = "error"
+
+[[lint.overrides]]
+files = [ "**/*.svelte.ts" ]
+excludeFiles = [ "**/*.md/**/*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"slop/no-em-dash" = "error"
+
+[[lint.overrides]]
+files = [ "**/*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+no-useless-assignment = "off"
+"slop/max-comment-length" = "error"
+"slop/no-chained-type-assertions" = "error"
+"slop/no-jargon" = "error"
+"slop/no-trivial-functions" = "error"
+"slop/no-trivial-type-aliases" = "error"
+"slop/prefer-jsdoc" = "error"
+"sonarjs/cognitive-complexity" = [ "error", 15 ]
+"sonarjs/no-all-duplicated-branches" = "error"
+"sonarjs/no-collapsible-if" = "error"
+"sonarjs/no-dead-store" = "error"
+"sonarjs/no-duplicated-branches" = "error"
+"sonarjs/no-element-overwrite" = "error"
+"sonarjs/no-empty-collection" = "error"
+"sonarjs/no-gratuitous-expressions" = "error"
+"sonarjs/no-identical-expressions" = "error"
+"sonarjs/no-identical-functions" = "error"
+"sonarjs/no-invariant-returns" = "error"
+"sonarjs/no-inverted-boolean-check" = "error"
+"sonarjs/no-redundant-boolean" = "error"
+"sonarjs/no-redundant-jump" = "error"
+"sonarjs/no-unused-collection" = "error"
+"sonarjs/no-use-of-empty-return-value" = "error"
+"sonarjs/prefer-single-boolean-return" = "error"
+
+[[lint.overrides]]
+files = [ "**/__tests__/**/*.{,[cm]}[jt]s{,x}", "**/*.spec.{,[cm]}[jt]s{,x}", "**/*.test.{,[cm]}[jt]s{,x}", "**/*.bench.{,[cm]}[jt]s{,x}", "**/*.benchmark.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-unused-expressions" = [ "error", { allowShortCircuit = true, allowTaggedTemplates = true, allowTernary = true } ]
+"n-js/prefer-global/process" = "off"
+"n/no-top-level-await" = "off"
+no-unused-expressions = "off"
+"vitest/consistent-test-it" = [ "error", { fn = "it", withinDescribe = "it" } ]
+"vitest/no-focused-tests" = "error"
+"vitest/no-identical-title" = "error"
+"vitest/no-import-node-test" = "error"
+"vitest/prefer-hooks-in-order" = "error"
+
+[[lint.overrides]]
+files = [ "**/scripts/**/*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"n/no-top-level-await" = "off"
+no-console = "off"
+
+[[lint.overrides]]
+files = [ "**/cli/**/*.{,[cm]}[jt]s{,x}", "**/cli.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"n/no-top-level-await" = "off"
+no-console = "off"
+
+[[lint.overrides]]
+files = [ "**/bin/**/*", "**/bin.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"antfu/no-import-dist" = "off"
+"antfu/no-import-node-modules-by-path" = "off"
+
+[[lint.overrides]]
+files = [ "**/*.d.{,[cm]}ts" ]
+
+[lint.overrides.rules]
+"@eslint-community/eslint-comments/no-unlimited-disable" = "off"
+"@typescript-eslint/no-unused-vars" = "off"
+no-restricted-syntax = "off"
+
+[[lint.overrides]]
+files = [ "**/*.js", "**/*.cjs" ]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-require-imports" = "off"
+
+[[lint.overrides]]
+files = [ "**/*.config.{,[cm]}[jt]s{,x}", "**/*.config.*.{,[cm]}[jt]s{,x}" ]
+
+[lint.overrides.rules]
+"n/no-top-level-await" = "off"
+no-console = "off"

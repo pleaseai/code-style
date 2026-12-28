@@ -19,7 +19,9 @@ export default pleaseai({
     // a JSX expression sends eslint-plugin-astro's indent fixes into a loop.
     'apps/docs/src/layouts/DocsLayout.astro',
     'packages/bun-lint-config/lint-fmt.toml',
+    'packages/bun-lint-config/lint-plugins.toml',
     'packages/bun-lint-config/lint.toml',
+    'packages/bun-lint-config/strict.toml',
     'packages/eslint-config/src/quality/vendor/**',
     'packages/eslint-config/test/quality/upstream/**',
     // Import themselves on purpose: the fixtures for the strict `import/no-self-import` test.

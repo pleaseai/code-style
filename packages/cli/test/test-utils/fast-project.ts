@@ -1,6 +1,6 @@
 import type { PackageJson } from '../../src/fs-utils.js'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import process from 'node:process'
@@ -43,7 +43,7 @@ export function read(name: string): string {
 }
 
 export function installPackages(): void {
-  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'editorconfig/.editorconfig', 'ast-grep-config/rules']
+  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'bun-lint-config/lint-plugins.toml', 'bun-lint-config/package.json', 'editorconfig/.editorconfig', 'ast-grep-config/rules']
   for (const file of files) {
     cpSync(join(PACKAGES, file), join(dir, 'node_modules/@pleaseai', file), { recursive: true })
   }
@@ -106,4 +106,34 @@ export function declarePackages(): void {
   const pkg = JSON.parse(read('package.json')) as PackageJson
   const names = FAST_MODE_TOOLS.flatMap(tool => tool.packages)
   write('package.json', JSON.stringify({ ...pkg, devDependencies: Object.fromEntries(names.map(name => [name, '*'])) }))
+}
+
+export const PLUGIN_PACKAGES = Object.entries(
+  (JSON.parse(readFileSync(join(PACKAGES, 'bun-lint-config/package.json'), 'utf-8')) as { pluginPackages: Record<string, string> }).pluginPackages,
+)
+
+/** Links the plugin packages of this repository into the project, as `node_modules` of an install would hold them. */
+export function installPluginPackages(): void {
+  for (const [name] of PLUGIN_PACKAGES) {
+    const link = join(dir, 'node_modules', name)
+    mkdirSync(dirname(link), { recursive: true })
+    symlinkSync(join(PACKAGES, '../node_modules', name), link)
+  }
+}
+
+/** A `pnpm` that also lists what it was given with a range in `devDependencies`, as the real one does. */
+export function recordDependencies(): void {
+  const script = join(root, 'add.js')
+  writeFileSync(script, `const fs = require('fs')
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf-8'))
+for (const spec of process.argv.slice(2)) {
+  const at = spec.indexOf('@', 1)
+  if (at > 0) pkg.devDependencies = { ...pkg.devDependencies, [spec.slice(0, at)]: spec.slice(at + 1) }
+  if (spec.startsWith('typescript@') && !fs.existsSync('node_modules/typescript')) {
+    fs.symlinkSync(${JSON.stringify(join(PACKAGES, '../node_modules/typescript'))}, 'node_modules/typescript')
+  }
+}
+fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\\n')
+`)
+  writeFileSync(join(bin, 'pnpm'), `#!/bin/sh\necho "$@" >> "${join(root, 'install.txt')}"\nexec "${process.execPath}" "${script}" "$@"\n`, { mode: 0o755 })
 }

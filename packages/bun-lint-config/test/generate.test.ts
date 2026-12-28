@@ -78,6 +78,18 @@ describe('globs', () => {
     expect(lint.overrides).toEqual([{ files: ['**/*.{,[cm]}ts'], excludeFiles: ['**/*.d.ts'], rules: { eqeqeq: 'error' } }])
   })
 
+  test('writes a list of globs as the files that match all of them, and none as no override', () => {
+    const lint = generate(
+      { files: [['**/*.?([cm])ts', '**/*.svelte?(.{js,ts})']], rules: { eqeqeq: 'error' } },
+      { files: [['**/*.ts', '**/*.json'], ['**/*.json', '**/*.md']], rules: { 'no-console': 'error' } },
+    )
+    expect(lint.overrides).toEqual([{ files: ['**/*.svelte.ts'], rules: { eqeqeq: 'error' } }])
+  })
+
+  test('throws on a list of globs it cannot intersect', () => {
+    expect(() => generate({ files: [['src/**/*.ts', '**/*.ts']], rules: { eqeqeq: 'error' } })).toThrow('src/**/*.ts')
+  })
+
   test('expands braces in ignorePatterns, which use .gitignore syntax', () => {
     const lint = generate({ ignores: ['**/auto-import?(s).d.ts', '**/dist', '**/{dist,out}'] })
     expect(lint.ignorePatterns).toEqual(['**/auto-import.d.ts', '**/auto-imports.d.ts', '**/dist', '**/out'])

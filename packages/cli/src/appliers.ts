@@ -12,6 +12,7 @@ import {
   readBunfig,
   readBunLintFile,
   usesFastMode,
+  usesPluginRules,
 } from './bunfig.js'
 import {
   buildMarkerBlock,
@@ -164,6 +165,9 @@ const AGENTS_FAST_MODE = `- Linters: \`bun lint\` and \`ast-grep scan\`; formatt
   Prettier here, so where the TypeScript guide names an ESLint config or command, use these instead
 `
 
+const AGENTS_PLUGIN_RULES = `- \`bun lint\` also runs rules of ESLint plugins; in a disable comment, use the rule name it prints
+`
+
 const AGENTS_TYPESCRIPT = `- No semicolons, single quotes, 2-space indent, trailing commas, LF line endings
 - ESM only: never emit \`require\`/\`module.exports\`
 - TypeScript: \`strict: true\`, prefer \`type\` over \`interface\`, no implicit \`any\`
@@ -203,7 +207,8 @@ function agentsBody(ctx: ToolContext, languages: Language[], fast: boolean): str
   const pointer = guides.length > 1
     ? `${guides.slice(0, -1).join(', ')} and ${guides.at(-1)}`
     : guides[0]
-  const linter = fast ? AGENTS_FAST_MODE : AGENTS_ESLINT
+  const plugins = fast && (ctx.plugins ?? usesPluginRules(ctx.cwd)) ? AGENTS_PLUGIN_RULES : ''
+  const linter = fast ? `${AGENTS_FAST_MODE}${plugins}` : AGENTS_ESLINT
   const typescript = languages.includes('typescript') ? `${linter}${AGENTS_TYPESCRIPT}` : ''
   return `${AGENTS_INTRO}${typescript}${AGENTS_GENERAL}${wantsCodeOrganization(ctx) ? AGENTS_CODE_ORGANIZATION : ''}- Conventional Commits for all commit messages
 

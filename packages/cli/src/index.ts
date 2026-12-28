@@ -11,6 +11,7 @@ import { parseLangFlag } from './languages.js'
 const GLOBAL_OPTIONS = {
   yes: { type: 'boolean', short: 'y' },
   fast: { type: 'boolean' },
+  plugins: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
   locale: { type: 'string' },
@@ -83,7 +84,7 @@ const cwd = process.cwd()
 try {
   switch (command) {
     case 'init':
-      await runInit({ cwd, autoAccept, languages, fast: values.fast === true })
+      await runInit({ cwd, autoAccept, languages, fast: values.fast === true, plugins: values.plugins === true })
       break
     case 'update':
       await runUpdate({ cwd, autoAccept, languages })
