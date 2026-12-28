@@ -1,5 +1,50 @@
 import type { ComponentType } from '../src/component-rules'
 
+/** The differences of the two-script cases that a Vue and a Svelte file have in common. */
+function acrossScripts(type: 'vue' | 'svelte') {
+  return {
+    '@eslint-community/eslint-comments/no-duplicate-disable': [
+      `-${type}/two-scripts/duplicate-disable/ts.${type}:7`,
+    ],
+    '@eslint-community/eslint-comments/no-unused-enable': [
+      `+${type}/two-scripts/enable/ts.${type}:7`,
+    ],
+    'no-unmodified-loop-condition': [
+      `-${type}/two-scripts/loop-condition/ts.${type}:10`,
+    ],
+    'regexp/no-invalid-regexp': [
+      `-${type}/two-scripts/pattern-source/ts.${type}:6`,
+    ],
+    'no-alert': [
+      `+${type}/two-scripts/imported-global/ts.${type}:6`,
+    ],
+    'no-extend-native': [
+      `+${type}/two-scripts/imported-global/ts.${type}:7`,
+    ],
+    'no-new-func': [
+      `+${type}/two-scripts/imported-global/ts.${type}:9,9`,
+    ],
+    'prefer-exponentiation-operator': [
+      `+${type}/two-scripts/imported-global/ts.${type}:9`,
+    ],
+    '@typescript-eslint/prefer-promise-reject-errors': [
+      `+${type}/two-scripts/imported-global/ts.${type}:9`,
+    ],
+    'prefer-regex-literals': [
+      `+${type}/two-scripts/imported-global/ts.${type}:9`,
+    ],
+    'symbol-description': [
+      `+${type}/two-scripts/imported-global/ts.${type}:9`,
+    ],
+    'no-global-assign': [
+      `+${type}/two-scripts/declared-global/ts.${type}:7`,
+    ],
+    'no-restricted-globals': [
+      `+${type}/two-scripts/declared-global/ts.${type}:8`,
+    ],
+  }
+}
+
 /**
  * The problems that only one of the two linters reports for the rules in `KNOWN_COMPONENT_DIFFERENCES`, on the cases
  * of `component-parity.test.ts`, as `-` (only ESLint) and `+` (only `bun lint`), then the file and its lines.
@@ -76,45 +121,7 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     'vars-on-top': [
       '-vue/two-scripts/var-after-code/ts.vue:8',
     ],
-    '@eslint-community/eslint-comments/no-duplicate-disable': [
-      '-vue/two-scripts/duplicate-disable/ts.vue:7',
-    ],
-    '@eslint-community/eslint-comments/no-unused-enable': [
-      '+vue/two-scripts/enable/ts.vue:7',
-    ],
-    'no-unmodified-loop-condition': [
-      '-vue/two-scripts/loop-condition/ts.vue:10',
-    ],
-    'regexp/no-invalid-regexp': [
-      '-vue/two-scripts/pattern-source/ts.vue:6',
-    ],
-    'no-alert': [
-      '+vue/two-scripts/imported-global/ts.vue:6',
-    ],
-    'no-extend-native': [
-      '+vue/two-scripts/imported-global/ts.vue:7',
-    ],
-    'no-new-func': [
-      '+vue/two-scripts/imported-global/ts.vue:9,9',
-    ],
-    'prefer-exponentiation-operator': [
-      '+vue/two-scripts/imported-global/ts.vue:9',
-    ],
-    '@typescript-eslint/prefer-promise-reject-errors': [
-      '+vue/two-scripts/imported-global/ts.vue:9',
-    ],
-    'prefer-regex-literals': [
-      '+vue/two-scripts/imported-global/ts.vue:9',
-    ],
-    'symbol-description': [
-      '+vue/two-scripts/imported-global/ts.vue:9',
-    ],
-    'no-global-assign': [
-      '+vue/two-scripts/declared-global/ts.vue:7',
-    ],
-    'no-restricted-globals': [
-      '+vue/two-scripts/declared-global/ts.vue:8',
-    ],
+    ...acrossScripts('vue'),
     'import/no-duplicates': [
       '-vue/two-scripts/duplicate-import/ts.vue:2',
       '-vue/two-scripts/duplicate-import/ts.vue:6',
@@ -220,45 +227,7 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
       '-svelte/no-var/ts.svelte:2',
       '-svelte/two-scripts/var-after-code/ts.svelte:8',
     ],
-    '@eslint-community/eslint-comments/no-duplicate-disable': [
-      '-svelte/two-scripts/duplicate-disable/ts.svelte:7',
-    ],
-    '@eslint-community/eslint-comments/no-unused-enable': [
-      '+svelte/two-scripts/enable/ts.svelte:7',
-    ],
-    'no-unmodified-loop-condition': [
-      '-svelte/two-scripts/loop-condition/ts.svelte:10',
-    ],
-    'regexp/no-invalid-regexp': [
-      '-svelte/two-scripts/pattern-source/ts.svelte:6',
-    ],
-    'no-alert': [
-      '+svelte/two-scripts/imported-global/ts.svelte:6',
-    ],
-    'no-extend-native': [
-      '+svelte/two-scripts/imported-global/ts.svelte:7',
-    ],
-    'no-new-func': [
-      '+svelte/two-scripts/imported-global/ts.svelte:9,9',
-    ],
-    'prefer-exponentiation-operator': [
-      '+svelte/two-scripts/imported-global/ts.svelte:9',
-    ],
-    '@typescript-eslint/prefer-promise-reject-errors': [
-      '+svelte/two-scripts/imported-global/ts.svelte:9',
-    ],
-    'prefer-regex-literals': [
-      '+svelte/two-scripts/imported-global/ts.svelte:9',
-    ],
-    'symbol-description': [
-      '+svelte/two-scripts/imported-global/ts.svelte:9',
-    ],
-    'no-global-assign': [
-      '+svelte/two-scripts/declared-global/ts.svelte:7',
-    ],
-    'no-restricted-globals': [
-      '+svelte/two-scripts/declared-global/ts.svelte:8',
-    ],
+    ...acrossScripts('svelte'),
     '@typescript-eslint/no-array-constructor': [
       '+svelte/two-scripts/imported-global/ts.svelte:9',
     ],
