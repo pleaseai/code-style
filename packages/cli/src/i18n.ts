@@ -52,6 +52,8 @@ interface Messages {
   doctorFastHeading: string
   doctorScriptDiffers: (command: string) => string
   doctorConflict: (conflict: string) => string
+  doctorComponentsUnchecked: string
+  doctorComponentsGone: string
   doctorPluginsOn: string
   doctorPluginsOff: string
   doctorPluginsUnknown: string
@@ -148,6 +150,8 @@ const messages: Record<Locale, Messages> = {
     doctorFastHeading: 'Fast lint mode',
     doctorScriptDiffers: command => `differs from \`${command}\``,
     doctorConflict: conflict => `Conflict: ${conflict}`,
+    doctorComponentsUnchecked: 'This project has Vue, Svelte, or Astro files, but its lint script does not check them. Run `please-style init` to update the scripts.',
+    doctorComponentsGone: 'The lint script checks Vue, Svelte, and Astro files, but this project has none. Run `please-style init` to update the scripts.',
     doctorPluginsOn: 'Plugin rules: on',
     doctorPluginsOff: 'Plugin rules: off',
     doctorPluginsUnknown: 'The installed @pleaseai/bun-lint-config does not list the packages of the plugin rules. Upgrade it to the latest version.',
@@ -261,6 +265,8 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     doctorFastHeading: '빠른 린트 모드',
     doctorScriptDiffers: command => `\`${command}\`와 다름`,
     doctorConflict: conflict => `충돌: ${conflict}`,
+    doctorComponentsUnchecked: '이 프로젝트에는 Vue, Svelte, Astro 파일이 있지만 lint 스크립트가 검사하지 않습니다. `please-style init`을 실행해 스크립트를 업데이트하세요.',
+    doctorComponentsGone: 'lint 스크립트가 Vue, Svelte, Astro 파일을 검사하지만 이 프로젝트에는 해당 파일이 없습니다. `please-style init`을 실행해 스크립트를 업데이트하세요.',
     doctorPluginsOn: '플러그인 규칙: 켜짐',
     doctorPluginsOff: '플러그인 규칙: 꺼짐',
     doctorPluginsUnknown: '설치된 @pleaseai/bun-lint-config에 플러그인 규칙의 패키지 목록이 없습니다. 최신 버전으로 올리세요.',

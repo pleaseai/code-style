@@ -69,7 +69,7 @@ Rejected in the debate before the spec: a separate Oxlint config, which would ho
 - [x] T003 Write the matching lint commands in `init` (depends on T001, file: packages/cli/src/fast-mode.ts) [FR-1, FR-2, FR-7, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-004, AC-005, AC-011, AC-012, AC-013]
       Validation: with a component file, `lint` reports `debugger` in its script, also without any JS or TS file, and `lint:fix` adds missing braces and changes nothing else in the file; without one, or with one only in an ignored place, the scripts are the same as before; a later run follows an added or removed component file, asks before it replaces a changed script, and changes nothing the second time; an installed `@pleaseai/bun-lint-config` without the component settings stops the run before the scripts change.
       Method: `bun run test` in `packages/cli` on Bun 1.5.0, plus the built CLI with packed workspace packages in an empty project
-- [ ] T004 Report component checks in `doctor` and `AGENTS.md` (depends on T003, file: packages/cli/src/commands.ts) [FR-8, FR-9, NFR-2, AC-014, AC-015, AC-016]
+- [x] T004 Report component checks in `doctor` and `AGENTS.md` (depends on T003, file: packages/cli/src/commands.ts) [FR-8, FR-9, NFR-2, AC-014, AC-015, AC-016]
       Validation: `doctor` reports matching commands as OK, and names `init` when component files are not checked or when the commands still check them and none is left; the `AGENTS.md` block says that scripts but not templates are checked only when the `lint` script checks them, and stays the same after `update`.
       Method: `bun run test` in `packages/cli`
 - [ ] T005 Document component scripts (depends on T002, T004, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-10, FR-11]
@@ -146,6 +146,8 @@ graph LR
       Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> all files pass, 22 tests in `component-parity.test.ts`; both linters on the component files of VueUse (195), shadcn-svelte `bca34ee` (2,191), Starlight `a919937` (95), and AstroWind `14e1a69` (91) -> the script problems differ only by the listed rules and by one Astro script whose `type` is an expression, which `bun lint` skips; the problems that only `bun lint` reports come from `antfu/top-level-function` and `import/newline-after-import`, both listed
 - [x] (2026-12-28 KST) T003 Write the matching lint commands in `init`
       Evidence: `bun test` in `packages/cli` on Bun 1.5.0 -> `fast-mode-components.test.ts` 8 pass, `fast-mode.test.ts` 53 pass, plugin and message tests 40 pass, 0 fail; the packed CLI in two empty Vue projects, one with `--plugins` and neither with a JS or TS file -> `lint` reports `debugger` and `curly` and ignores `dist/Built.vue`, `lint:fix` adds the braces, a second `init` changes nothing
+- [x] (2026-12-28 KST) T004 Report component checks in `doctor` and `AGENTS.md`
+      Evidence: all test files of `packages/cli` on Bun 1.5.0 -> 426 pass, 0 fail (9 in `fast-mode-components.test.ts`); eslint and tsc report nothing
 
 ## Decision Log
 
@@ -165,3 +167,5 @@ graph LR
   Evidence: six components with template-only assignments, `bind:this`, and `$:` -> no problem; the same code in a `.ts` file is reported
 - Observation: with the `import` rules on, `import/no-mutable-exports` reports `export let`, the prop syntax of Svelte 4. It is left out for Svelte.
   Evidence: `packages/bun-lint-config/test/components.test.ts` failed on `Reactive.svelte`
+- Observation: `bun fmt` formats Vue and Svelte files, templates included, with the settings of the fast mode. It skips Astro files.
+  Evidence: `bun fmt --no-script` in the packed Vue project changed `App.vue` and `A.svelte`, not `A.astro`

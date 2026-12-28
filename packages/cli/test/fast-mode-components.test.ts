@@ -8,7 +8,7 @@ import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.j
 import { hasComponentFiles } from '../src/fast-files.js'
 import { FAST_MODE_TOOLS } from '../src/fast-mode.js'
 import { COMPONENT_SCRIPTS, FAST_MODE_SCRIPTS } from '../src/fast-scripts.js'
-import { bin, bun, dir, hasBunFmt, installPackages, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
+import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, problems, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
 
 const VUE = '<script setup lang="ts">\nconst props = defineProps<{ name: string }>()\n</script>\n\n<template>\n  <p>{{ props.name }}</p>\n</template>\n'
 
@@ -73,6 +73,36 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
     expect(bun('run', 'lint').status).toBe(0)
     init()
     expect(snapshot()).toEqual(without)
+  })
+
+  test('doctor and AGENTS.md report whether the lint script checks the component files', () => {
+    const CHECKED = 'also checks the scripts of Vue, Svelte, and Astro files, but not their templates'
+    const UNCHECKED = 'its lint script does not check them. Run `please-style init`'
+    const GONE = 'but this project has none. Run `please-style init`'
+    const doctor = (): string => run(['doctor']).stdout
+    setUp()
+    declarePackages()
+    expect(problems()).toEqual([])
+    expect(doctor()).not.toMatch(/Vue/)
+    expect(read('AGENTS.md')).not.toContain('Vue')
+
+    write('App.vue', VUE)
+    expect(doctor()).toContain(UNCHECKED)
+    // `update` does not change the scripts, so the block keeps describing them.
+    expect(run(['update']).status).toBe(0)
+    expect(read('AGENTS.md')).not.toContain('Vue')
+
+    init()
+    expect(problems()).toEqual([])
+    expect(doctor()).toContain('package.json#scripts.lint: OK')
+    expect(doctor()).not.toMatch(/Vue/)
+    const agents = read('AGENTS.md')
+    expect(agents).toContain(CHECKED)
+
+    rmSync(join(dir, 'App.vue'))
+    expect(doctor()).toContain(GONE)
+    expect(run(['update']).status).toBe(0)
+    expect(read('AGENTS.md')).toBe(agents)
   })
 
   test('asks before it replaces a script', async () => {

@@ -1,6 +1,6 @@
-import type { JsonValue } from './fs-utils.js'
+import type { JsonValue, PackageJson } from './fs-utils.js'
 import { hasComponentFiles } from './fast-files.js'
-import { readPackageJson } from './fs-utils.js'
+import { readPackageJson, readPackageJsonOrNull } from './fs-utils.js'
 
 export const FAST_MODE_SCRIPTS = {
   'lint': 'bun lint --no-script && ast-grep scan',
@@ -11,7 +11,8 @@ export const FAST_MODE_SCRIPTS = {
 
 // `bun lint` reads component files only with the rule set of Oxlint, whose own default rules `--allow` turns off, so
 // that the rules of bunfig.toml remain. Without `--no-error-on-unmatched-pattern`, a run that finds no file fails.
-const COMPONENT_LINT = 'bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin'
+const COMPONENT_LINT_OPTION = '--flavor=oxlint'
+const COMPONENT_LINT = `bun lint --no-script ${COMPONENT_LINT_OPTION} --allow=correctness --import-plugin --node-plugin`
 const COMPONENT_FILES = '--no-error-on-unmatched-pattern "**/*.{vue,svelte,astro}"'
 
 export const COMPONENT_SCRIPTS = {
@@ -25,7 +26,16 @@ export function fastModeScripts(cwd: string): Record<keyof typeof FAST_MODE_SCRI
   return hasComponentFiles(cwd) ? COMPONENT_SCRIPTS : FAST_MODE_SCRIPTS
 }
 
-export function readScripts(cwd: string): { [key: string]: JsonValue } {
-  const { scripts } = readPackageJson(cwd)
+function scriptsOf({ scripts }: PackageJson): { [key: string]: JsonValue } {
   return typeof scripts === 'object' && scripts !== null && !Array.isArray(scripts) ? { ...scripts } : {}
+}
+
+export function readScripts(cwd: string): { [key: string]: JsonValue } {
+  return scriptsOf(readPackageJson(cwd))
+}
+
+/** Whether the project's `lint` script checks component files, whichever files the project has. */
+export function checksComponentScripts(cwd: string): boolean {
+  const { lint } = scriptsOf(readPackageJsonOrNull(cwd) ?? {})
+  return typeof lint === 'string' && lint.includes(COMPONENT_LINT_OPTION)
 }

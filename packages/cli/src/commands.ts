@@ -9,6 +9,7 @@ import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spin
 import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
 import { hasBunLintBlock, hasFormatSettings, usesFastMode, usesPluginRules } from './bunfig.js'
+import { hasComponentFiles } from './fast-files.js'
 import {
   assertFastModeBun,
   assertFastModeFiles,
@@ -20,7 +21,7 @@ import {
   REPLACED_TOOL_IDS,
 } from './fast-mode.js'
 import { askPluginRules, installPluginPackages, leftoverPluginPackages, leftoverPluginRuleEntries, missingPluginPackages } from './fast-plugins.js'
-import { FAST_MODE_SCRIPTS, readScripts } from './fast-scripts.js'
+import { checksComponentScripts, fastModeScripts, readScripts } from './fast-scripts.js'
 import {
   detectPackageManager,
   execCommand,
@@ -373,6 +374,13 @@ function logPluginRules(cwd: string): void {
   }
 }
 
+function logComponentChecks(cwd: string): void {
+  const needed = hasComponentFiles(cwd)
+  if (needed !== checksComponentScripts(cwd)) {
+    log.warn(`  ${t(needed ? 'doctorComponentsUnchecked' : 'doctorComponentsGone')}`)
+  }
+}
+
 function logFastMode(cwd: string): void {
   log.info(`${t('doctorFastHeading')}:`)
   const bun = bunStatus(cwd)
@@ -382,9 +390,10 @@ function logFastMode(cwd: string): void {
   logPluginRules(cwd)
 
   const scripts = readScripts(cwd)
-  for (const [name, command] of Object.entries(FAST_MODE_SCRIPTS)) {
+  for (const [name, command] of Object.entries(fastModeScripts(cwd))) {
     log.info(`  package.json#scripts.${name}: ${scriptStatus(scripts[name], command)}`)
   }
+  logComponentChecks(cwd)
   for (const conflict of fastModeConflicts(cwd)) {
     log.warn(`  ${t('doctorConflict')(conflict)}`)
   }
