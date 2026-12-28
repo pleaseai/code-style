@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.1.0...bun-lint-config-v2.2.0) (2026-12-28)
+
+
+### Features
+
+* add an opt-in plugin mode to the fast lint setup ([#137](https://github.com/pleaseai/code-style/issues/137)) ([db02b49](https://github.com/pleaseai/code-style/commit/db02b493a73b651c3646e5b7a7feda6f1a3f8577))
+
 ## [2.1.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.0.1...bun-lint-config-v2.1.0) (2026-12-27)
 
 
