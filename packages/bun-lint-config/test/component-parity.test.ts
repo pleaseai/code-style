@@ -115,6 +115,14 @@ function collect(entries: { file: string, rule: string | undefined, lines: numbe
   return results
 }
 
+/** The problems in the `--format=json` output of `bun lint`, whose default format depends on the environment. */
+function parseBunLint(stdout: string): { file: string, rule: string | undefined, lines: number[] }[] {
+  const { diagnostics } = JSON.parse(stdout) as { diagnostics: { filename: string, code?: string, labels: { span: { line: number } }[] }[] }
+  return diagnostics.map(({ filename, code, labels }) => (
+    { file: filename.replaceAll(sep, '/'), rule: code === undefined || code === '' ? undefined : codeToBunId(code), lines: labels.map(({ span }) => span.line) }
+  ))
+}
+
 const caseOf = (file: string): string => dirname(file).slice(file.indexOf('/') + 1)
 
 describe('the known differences', () => {
@@ -157,10 +165,7 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
         // Unused disable comments have no rule.
         return ruleId === null && !fatal ? [] : [{ file: relative(root, filePath).replaceAll(sep, '/'), rule: ruleId === null ? undefined : toBunId(ruleId), lines: [line] }]
       }))))
-      const { diagnostics } = JSON.parse(actual) as { diagnostics: { filename: string, code?: string, labels: { span: { line: number } }[] }[] }
-      bunLint.set(type, collect(diagnostics.map(({ filename, code, labels }) => (
-        { file: filename.replaceAll(sep, '/'), rule: code === undefined || code === '' ? undefined : codeToBunId(code), lines: labels.map(({ span }) => span.line) }
-      ))))
+      bunLint.set(type, collect(parseBunLint(actual)))
     }))
   }, 90_000)
 
@@ -225,9 +230,9 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
   // Fails when a Bun version no longer checks one of the types, or no longer takes one of the options.
   test.each([...COMPONENT_TYPES])('checks %s files with the built-in, import, and plugin rules, and no others', (type) => {
     const code = 'import { small } from \'./size\'\nexport const digit = /[0-9]/.test(small)\nexport const never = small > 5 && small < 3\ndebugger\n'
-    const { exitCode, output } = lint({ [`a.${type}`]: WRAPPERS[type](code, 'ts') })
+    const { exitCode, stdout, output } = lint({ [`a.${type}`]: WRAPPERS[type](code, 'ts') }, '--format=json')
     expect(exitCode, output).toBe(1)
-    expect([...output.matchAll(/ error (\S+\)):/g)].map(match => codeToBunId(match[1]!)).sort()).toEqual(['import/newline-after-import', 'no-debugger', 'regexp/prefer-d'])
+    expect(parseBunLint(stdout).map(({ rule }) => rule).sort()).toEqual(['import/newline-after-import', 'no-debugger', 'regexp/prefer-d'])
   })
 
   test('takes a file without a script', () => {
@@ -236,12 +241,12 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
   })
 
   test('checks both scripts of a file', () => {
-    const { output } = lint({
+    const { stdout } = lint({
       'a.vue': '<script>\ndebugger\n</script>\n\n<script setup>\ndebugger\n</script>\n',
       'a.svelte': '<script module>\ndebugger\n</script>\n\n<script>\ndebugger\n</script>\n',
       'a.astro': '---\ndebugger\n---\n\n<script>\ndebugger\n</script>\n',
-    })
-    expect([...output.matchAll(/^(a\.\w+:\d+):\d+: error eslint\(no-debugger\)/gm)].map(match => match[1]!).sort()).toEqual(['a.astro:2', 'a.astro:6', 'a.svelte:2', 'a.svelte:6', 'a.vue:2', 'a.vue:6'])
+    }, '--format=json')
+    expect(parseBunLint(stdout).filter(({ rule }) => rule === 'no-debugger').map(({ file, lines }) => `${file}:${lines.join()}`).sort()).toEqual(['a.astro:2', 'a.astro:6', 'a.svelte:2', 'a.svelte:6', 'a.vue:2', 'a.vue:6'])
   })
 
   test('its fix changes the script only and keeps an import that only the template uses', () => {

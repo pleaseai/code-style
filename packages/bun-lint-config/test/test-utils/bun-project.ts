@@ -25,5 +25,5 @@ export function useBunProjects(): () => string {
 /** Runs the Bun of this test run in `dir`. */
 export function bunIn(dir: string, ...args: string[]) {
   const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, ...args], { cwd: dir, env: { ...process.env, NO_COLOR: '1' } })
-  return { exitCode, output: `${stdout}${stderr}` }
+  return { exitCode, stdout: `${stdout}`, output: `${stdout}${stderr}` }
 }
