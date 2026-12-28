@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/pleaseai/code-style/compare/code-style-v0.1.6...code-style-v0.1.7) (2026-12-28)
+
+
+### Features
+
+* add an opt-in plugin mode to the fast lint setup ([#137](https://github.com/pleaseai/code-style/issues/137)) ([db02b49](https://github.com/pleaseai/code-style/commit/db02b493a73b651c3646e5b7a7feda6f1a3f8577))
+
 ## [0.1.6](https://github.com/pleaseai/code-style/compare/code-style-v0.1.5...code-style-v0.1.6) (2026-12-27)
 
 
