@@ -349,9 +349,12 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
   검사하지 않습니다. 파일의 다른 스크립트가 `Math` 같은 이름을 직접 import해도 이
   규칙의 자동 수정은 전역인 줄 알고 코드를 바꾸기 때문입니다. `no-extra-boolean-cast`는
   세 유형 모두에서 끕니다. 자동 수정이 파일에서 직접 import한 `Boolean`의 호출까지 없애기
-  때문입니다. `use-isnan`은 세 유형 모두에서, `no-unsafe-negation`은 Svelte와 Astro
-  파일에서, `no-new-wrappers`는 Astro 파일에서도 끕니다. 이 명령에서는 자동 수정이 `value === NaN`을 `isNaN(value)`로
-  바꾸는 것처럼 코드의 동작을 바꾸기 때문입니다. `strict.toml`은 이 파일에 적용되지 않습니다.
+  때문입니다. `use-isnan`과 `valid-typeof`는 세 유형 모두에서, `no-unsafe-negation`은
+  Svelte와 Astro 파일에서, `no-new-wrappers`는 Astro 파일에서도 끕니다. 이 명령에서는
+  자동 수정이 `value === NaN`을 `isNaN(value)`로 바꾸는 것처럼 코드의 동작을 바꾸기
+  때문입니다. Vue 파일에서는 `no-import-type-side-effects`도 끕니다. 자동 수정이
+  `import {} from './register'`를 타입 import로 바꿔 모듈이 더는 실행되지 않기
+  때문입니다. `strict.toml`은 이 파일에 적용되지 않습니다.
 - **알려진 차이:** `src/component-rules.ts`에 뺀 규칙, 아무것도 보고하지 않는 규칙,
   ESLint와 다르게 동작하는 규칙이 이유와 함께 있습니다.
   `test/component-parity.test.ts`가 모든 규칙을 ESLint와 비교합니다. Vue와 Svelte

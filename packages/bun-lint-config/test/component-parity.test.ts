@@ -303,9 +303,15 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('the lint command
   })
 
   // `bun lint` has fixes for these problems only with `--flavor=oxlint`, and each changes what the code does.
-  test('its fix keeps a comparison with NaN, a negated left operand, and a wrapper object', () => {
-    const code = 'export function check(key, value) {\n  return [!key in value, value === Number.NaN, new String(key)]\n}\n'
+  test('its fix keeps a comparison with NaN, a negated left operand, a wrapper object, and a wrong typeof comparison', () => {
+    const code = 'export function check(key, value) {\n  return [!key in value, value === Number.NaN, new String(key), typeof value === undefined]\n}\n'
     const files = Object.fromEntries(COMPONENT_TYPES.map(type => [`a.${type}`, WRAPPERS[type](code, 'js')]))
+    const { dir } = lint(files, '--fix')
+    expect(readFiles(dir, Object.keys(files))).toEqual(files)
+  })
+
+  test('its fix keeps an import that only runs a module', () => {
+    const files = Object.fromEntries(COMPONENT_TYPES.map(type => [`a.${type}`, WRAPPERS[type]('import {} from \'./register\'\n', 'ts')]))
     const { dir } = lint(files, '--fix')
     expect(readFiles(dir, Object.keys(files))).toEqual(files)
   })

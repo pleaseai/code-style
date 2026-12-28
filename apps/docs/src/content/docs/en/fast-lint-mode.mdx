@@ -86,7 +86,8 @@ The second `bun lint` command checks the `<script>` blocks and the Astro frontma
 - `var` declarations (`no-var`), because its fix does not see the writes in the template and can make the variable a `const`
 - in Vue and Svelte files, `no-array-constructor`, `no-new-wrappers`, and `prefer-exponentiation-operator`, and in Vue files also `no-wrapper-object-types`, because their fix does not see a name such as `Math` that the other script of the file declares or imports
 - `no-extra-boolean-cast`, because its fix removes the call of a `Boolean` that the file itself imports
-- `use-isnan`, in Svelte and Astro files also `no-unsafe-negation`, and in Astro files `no-new-wrappers`, because with this command their fix changes what the code does, such as `value === NaN` to `isNaN(value)`
+- `use-isnan` and `valid-typeof`, in Svelte and Astro files also `no-unsafe-negation`, and in Astro files `no-new-wrappers`, because with this command their fix changes what the code does, such as `value === NaN` to `isNaN(value)`
+- in Vue files, `no-import-type-side-effects`, because its fix turns `import {} from './register'` into a type import, which no longer runs the module
 - in the client `<script>` blocks of Astro files, the rules that ESLint has only for TypeScript files, `prefer-const`, and `n/no-top-level-await`, because `bun lint` gives these scripts the rules of the frontmatter
 - scripts whose `type` is an expression, such as `<script type={type}>` in Astro
 - the ast-grep rules, which do not read these files

@@ -447,7 +447,6 @@ files = [ "**/*.vue" ]
 "@typescript-eslint/no-empty-object-type" = [ "error", { allowInterfaces = "always" } ]
 "@typescript-eslint/no-explicit-any" = "off"
 "@typescript-eslint/no-extra-non-null-assertion" = "error"
-"@typescript-eslint/no-import-type-side-effects" = "error"
 "@typescript-eslint/no-misused-new" = "error"
 "@typescript-eslint/no-namespace" = "error"
 "@typescript-eslint/no-non-null-asserted-nullish-coalescing" = "error"
@@ -487,6 +486,7 @@ prefer-exponentiation-operator = "off"
 "slop/no-em-dash" = "error"
 "unused-imports/no-unused-imports" = "off"
 use-isnan = "off"
+valid-typeof = "off"
 
 [[lint.overrides]]
 files = [ "**/*.svelte" ]
@@ -507,6 +507,7 @@ prefer-exponentiation-operator = "off"
 "slop/no-em-dash" = "error"
 "unused-imports/no-unused-imports" = "off"
 use-isnan = "off"
+valid-typeof = "off"
 
 [[lint.overrides]]
 files = [ "**/*.astro" ]
@@ -521,3 +522,4 @@ no-var = "off"
 prefer-const = "off"
 "unused-imports/no-unused-imports" = "off"
 use-isnan = "off"
+valid-typeof = "off"

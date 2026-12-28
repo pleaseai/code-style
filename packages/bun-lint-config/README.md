@@ -362,9 +362,12 @@ files stops the script before it reaches the component files.
   their fix rewrites the use of a name such as `Math`, also when the other script
   of the file imports its own `Math`. `no-extra-boolean-cast` is off for all three
   types, because its fix removes the call of a `Boolean` that the file itself
-  imports. `use-isnan` is off for all three types too, in Svelte and
-  Astro files `no-unsafe-negation`, and in Astro files `no-new-wrappers`: with this command, their fix changes
-  what the code does, such as `value === NaN` to `isNaN(value)`. `strict.toml` does not apply to these files.
+  imports. `use-isnan` and `valid-typeof` are off for all three types too, in
+  Svelte and Astro files `no-unsafe-negation`, and in Astro files
+  `no-new-wrappers`: with this command, their fix changes what the code does, such
+  as `value === NaN` to `isNaN(value)`. In Vue files, `no-import-type-side-effects`
+  is off, because its fix turns `import {} from './register'` into a type import,
+  which no longer runs the module. `strict.toml` does not apply to these files.
 - **Known differences:** `src/component-rules.ts` lists the rules that are left
   out, the ones that report nothing, and the ones that differ from ESLint, each
   with the reason. `test/component-parity.test.ts` compares every rule with ESLint.

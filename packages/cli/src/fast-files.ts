@@ -1,3 +1,4 @@
+import type { SpawnSyncReturns } from 'node:child_process'
 import type { Dirent, Stats } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { readdirSync, realpathSync, statSync } from 'node:fs'
@@ -55,9 +56,13 @@ const MAX_IGNORE_ARGS = 100
 
 const NOTHING_IGNORED: IgnoreCheck = { isIgnored: () => false, areAllIgnored: () => false }
 
+function git(dir: string, args: string[]): SpawnSyncReturns<string> {
+  return spawnSync('git', ['-C', dir, ...args], { encoding: 'utf-8' })
+}
+
 // Bun does not apply the global ignore file of the user, which an empty `core.excludesFile` switches off.
-function checkIgnoreArgs(dir: string, paths: string[]): string[] {
-  return ['-C', dir, '-c', 'core.excludesFile=', 'check-ignore', '--no-index', ...paths.map(path => `./${basename(path)}`)]
+function checkIgnore(dir: string, paths: string[]): SpawnSyncReturns<string> {
+  return git(dir, ['-c', 'core.excludesFile=', 'check-ignore', '--no-index', ...paths.map(path => `./${basename(path)}`)])
 }
 
 /**
@@ -69,12 +74,12 @@ function checkIgnoreArgs(dir: string, paths: string[]): string[] {
 export function gitIgnoreCheck(cwd: string): IgnoreCheck {
   const known = new Map<string, boolean>()
   const ask = (path: string): boolean => {
-    const answer = known.get(path) ?? spawnSync('git', checkIgnoreArgs(dirname(path), [path])).status === 0
+    const answer = known.get(path) ?? checkIgnore(dirname(path), [path]).status === 0
     known.set(path, answer)
     return answer
   }
   // At the root of a repository or worktree, `ask(cwd)` asks the repository around it, so it cannot tell on its own.
-  if (ask(cwd) && spawnSync('git', ['-C', cwd, 'rev-parse', '--show-prefix'], { encoding: 'utf-8' }).stdout.trim() !== '') {
+  if (ask(cwd) && git(cwd, ['rev-parse', '--show-prefix']).stdout.trim() !== '') {
     return NOTHING_IGNORED
   }
   const isIgnored = (path: string): boolean => {
@@ -90,7 +95,7 @@ export function gitIgnoreCheck(cwd: string): IgnoreCheck {
       for (let i = 0; i < paths.length; i += MAX_IGNORE_ARGS) {
         const some = paths.slice(i, i + MAX_IGNORE_ARGS)
         // git prints one line for each ignored path, with a line break in a name escaped.
-        const { stdout } = spawnSync('git', checkIgnoreArgs(dir, some), { encoding: 'utf-8' })
+        const { stdout } = checkIgnore(dir, some)
         if (stdout?.split('\n').filter(Boolean).length !== some.length) {
           return false
         }

@@ -21,6 +21,7 @@ const OTHER_SCRIPT_GLOBAL = 'its fix rewrites the use of a global name, such as 
 const UNSAFE_FIX = 'with `--flavor=oxlint`, its fix changes what the code does: '
 const NAN_FIX = `${UNSAFE_FIX}\`value === NaN\` becomes \`isNaN(value)\``
 const NEGATION_FIX = `${UNSAFE_FIX}\`!key in value\` becomes \`!(key in value)\``
+const TYPEOF_FIX = `${UNSAFE_FIX}\`typeof value === undefined\` becomes \`typeof value === "undefined"\``
 const OWN_BOOLEAN = 'its fix also removes the call of a `Boolean` that the file itself declares or imports'
 
 /**
@@ -30,6 +31,7 @@ const OWN_BOOLEAN = 'its fix also removes the call of a `Boolean` that the file 
 export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, string>> = {
   vue: {
     '@typescript-eslint/no-array-constructor': OTHER_SCRIPT_GLOBAL,
+    '@typescript-eslint/no-import-type-side-effects': 'also reports `import {} from`, and its fix makes that a type import, which no longer runs the module',
     '@typescript-eslint/no-wrapper-object-types': OTHER_SCRIPT_GLOBAL,
     'no-extra-boolean-cast': OWN_BOOLEAN,
     'no-new-wrappers': OTHER_SCRIPT_GLOBAL,
@@ -37,6 +39,7 @@ export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, stri
     'prefer-exponentiation-operator': OTHER_SCRIPT_GLOBAL,
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
     'use-isnan': NAN_FIX,
+    'valid-typeof': TYPEOF_FIX,
   },
   svelte: {
     '@typescript-eslint/no-array-constructor': OTHER_SCRIPT_GLOBAL,
@@ -50,6 +53,7 @@ export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, stri
     'no-unsafe-negation': NEGATION_FIX,
     'no-var': NO_VAR,
     'use-isnan': NAN_FIX,
+    'valid-typeof': TYPEOF_FIX,
   },
   astro: {
     'no-extra-boolean-cast': OWN_BOOLEAN,
@@ -60,6 +64,7 @@ export const LEFT_OUT_COMPONENT_RULES: Record<ComponentType, Record<string, stri
     'prefer-const': 'does not see the writes in the template, so its fix makes a variable that the template assigns a `const`',
     'unused-imports/no-unused-imports': NO_UNUSED_IMPORTS,
     'use-isnan': NAN_FIX,
+    'valid-typeof': TYPEOF_FIX,
   },
 }
 
@@ -239,6 +244,7 @@ export const ASTRO_CLIENT_SCRIPT_DIFFERENCES = {
     'unicorn/throw-new-error',
     'unused-imports/no-unused-imports',
     'use-isnan',
+    'valid-typeof',
   ],
   extra: [
     '@typescript-eslint/no-useless-constructor',

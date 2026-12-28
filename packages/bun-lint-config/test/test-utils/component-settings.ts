@@ -1,5 +1,6 @@
 import type { Linter } from 'eslint'
 import type { ComponentType } from '../../src/component-rules'
+import { compareIds } from '../../src/generate'
 import { isOn } from '../../src/plugin-rules'
 import { loadBuiltinRules } from '../../src/sources'
 
@@ -26,5 +27,5 @@ export function rulesOn(toml: string, type: ComponentType): string[] {
   return Object.keys(written)
     .filter(id => isOn(written[id]) && !(paired(id) !== id && Object.hasOwn(written, paired(id))))
     .map(paired)
-    .sort()
+    .sort(compareIds)
 }
