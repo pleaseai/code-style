@@ -42,6 +42,9 @@ What is left out:
   `unused-imports`, `eslint-comments`, `command`, and `e18e`. In a project that
   uses `bun fmt`, [`lint-plugins.toml`](#plugin-rules) adds most of these rules;
 - JSON, YAML, TOML, and Markdown, which `bun lint` does not lint;
+- Vue, Svelte, and Astro files, whose scripts `lint-fmt.toml` and
+  `lint-plugins.toml` cover. See
+  [Vue, Svelte, and Astro files](#vue-svelte-and-astro-files);
 - formatting, which `bun fmt` does. See [Formatting with `bun fmt`](#formatting-with-bun-fmt).
 
 An `off` setting is written only where it turns off a rule that is on by
@@ -331,6 +334,46 @@ export default pleaseai({
     'yaml/block-sequence': 'off',
   },
 })
+```
+
+## Vue, Svelte, and Astro files
+
+`bun lint` skips these files by default. `lint-fmt.toml` and `lint-plugins.toml`
+have one override for each of the three types, and this command checks the
+`<script>` blocks and the Astro frontmatter with them:
+
+```bash
+bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern "**/*.{vue,svelte,astro}"
+```
+
+In a project that has such files, `please-style init --fast` adds the command to
+the `lint` and `lint:fix` scripts, after `bun lint` for the JavaScript and
+TypeScript files. The commands are joined with `&&`, so a problem in one of those
+files stops the script before it reaches the component files.
+
+- **What it checks:** the rules that `@pleaseai/eslint-config` turns on for the
+  scripts of each type, as far as the file has them.
+- **What it does not check:** templates, markup, styles, the rules of the `vue`,
+  `svelte`, and `astro` ESLint plugins, unused variables and imports, and scripts
+  whose `type` is an expression. `strict.toml` does not apply to these files.
+- **Known differences:** `src/component-rules.ts` lists the rules that are left
+  out, the ones that report nothing, and the ones that differ from ESLint, each
+  with the reason. `test/component-parity.test.ts` compares every rule with ESLint.
+- **The options:** Bun does not document them for this use, so a test fails when a
+  Bun version no longer checks the files this way. `--flavor=oxlint` makes
+  `bun lint` read the files. `--allow=correctness` turns off default rules that the
+  ESLint config does not have. The two plugin options add the `import/*` and `n/*`
+  rules.
+
+To change a rule for these files only, add an override after the managed block, or
+after the tables you copied:
+
+```toml
+[[lint.overrides]]
+files = [ "**/*.{vue,svelte,astro}" ]
+
+[lint.overrides.rules]
+curly = "off"
 ```
 
 ## Plugin rules

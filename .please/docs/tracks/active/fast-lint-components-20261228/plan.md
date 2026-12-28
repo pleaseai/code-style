@@ -72,7 +72,7 @@ Rejected in the debate before the spec: a separate Oxlint config, which would ho
 - [x] T004 Report component checks in `doctor` and `AGENTS.md` (depends on T003, file: packages/cli/src/commands.ts) [FR-8, FR-9, NFR-2, AC-014, AC-015, AC-016]
       Validation: `doctor` reports matching commands as OK, and names `init` when component files are not checked or when the commands still check them and none is left; the `AGENTS.md` block says that scripts but not templates are checked only when the `lint` script checks them, and stays the same after `update`.
       Method: `bun run test` in `packages/cli`
-- [ ] T005 Document component scripts (depends on T002, T004, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-10, FR-11]
+- [x] T005 Document component scripts (depends on T002, T004, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-10, FR-11]
       Validation: both languages of the docs page and the package README say what is checked, what is not, how to change a rule for component files, and that a problem in a JS or TS file stops the command first; the research document has the method, the coverage, and the gaps, and no longer says that `no-undef` cannot be turned off.
       Method: `bun run typecheck`, `bun run lint:docs`, and `bun run build` in `apps/docs`; a browser check of both pages with `Skill("please:test-browser")`
 
@@ -148,6 +148,8 @@ graph LR
       Evidence: `bun test` in `packages/cli` on Bun 1.5.0 -> `fast-mode-components.test.ts` 8 pass, `fast-mode.test.ts` 53 pass, plugin and message tests 40 pass, 0 fail; the packed CLI in two empty Vue projects, one with `--plugins` and neither with a JS or TS file -> `lint` reports `debugger` and `curly` and ignores `dist/Built.vue`, `lint:fix` adds the braces, a second `init` changes nothing
 - [x] (2026-12-28 KST) T004 Report component checks in `doctor` and `AGENTS.md`
       Evidence: all test files of `packages/cli` on Bun 1.5.0 -> 426 pass, 0 fail (9 in `fast-mode-components.test.ts`); eslint and tsc report nothing
+- [x] (2026-12-28 KST) T005 Document component scripts
+      Evidence: in `apps/docs`, `bun run typecheck` -> 0 errors, `bun run lint:docs` -> 26 files without problems, `bun run build` -> 27 pages; browser check of `/en/fast-lint-mode` and `/ko/fast-lint-mode` -> the new section, tables, and anchors are there, no console errors
 
 ## Decision Log
 
@@ -169,3 +171,5 @@ graph LR
   Evidence: `packages/bun-lint-config/test/components.test.ts` failed on `Reactive.svelte`
 - Observation: `bun fmt` formats Vue and Svelte files, templates included, with the settings of the fast mode. It skips Astro files.
   Evidence: `bun fmt --no-script` in the packed Vue project changed `App.vue` and `A.svelte`, not `A.astro`
+- Observation: the default output format of `bun lint` depends on the environment. The tests that read it passed in an agent session and found no problems under turbo, so they now use `--format=json`.
+  Evidence: `component-parity.test.ts` with only `HOME` and `PATH` set -> 4 tests failed before, 22 pass after

@@ -7,7 +7,7 @@ sidebar:
 
 The fast lint mode replaces ESLint and Prettier with three native tools: [`bun lint`](https://bun.com/docs/lint) and [ast-grep](https://ast-grep.github.io/) check the code, and [`bun fmt`](https://bun.com/docs/fmt) formats it. In [our measurements](#speed), a run takes well under a second where ESLint takes 10 to 25, but the mode checks fewer rules and changes the code style. [ESLint](/en/eslint-config) stays the default setup.
 
-Use it when lint time matters more than full coverage and the project is JavaScript or TypeScript. If you need more of its rules, [turn on the plugin rules](#turn-on-the-plugin-rules). Keep ESLint when you need a check from [What the mode drops](#what-the-mode-drops), or when the project has Vue, Svelte, or Astro files to lint.
+Use it when lint time matters more than full coverage and the project is JavaScript or TypeScript. In [Vue, Svelte, and Astro files](#vue-svelte-and-astro-files), it checks the scripts but not the templates. If you need more of its rules, [turn on the plugin rules](#turn-on-the-plugin-rules). Keep ESLint when you need a check from [What the mode drops](#what-the-mode-drops).
 
 ## Setup
 
@@ -33,13 +33,13 @@ Without `--fast`, the interactive `init` asks which setup you want. To set the m
 
 `init --fast` installs the packages and writes:
 
-| File            | Content                                                                                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bunfig.toml`   | a managed block with the `[lint]` rules, and the `[fmt]` settings unless the project, or for a workspace package the root `bunfig.toml`, already has a `[fmt]` table |
-| `sgconfig.yml`  | the [ast-grep rules](/en/ast-grep-config)                                                                                                                            |
-| `package.json`  | the four scripts below. `init` asks before it replaces a script that differs                                                                                         |
-| `.editorconfig` | the [shared editor settings](/en/editorconfig)                                                                                                                       |
-| `AGENTS.md`     | the [rules block](/en/cli#the-agentsmd-rules-block), which names these tools instead of ESLint                                                                       |
+| File            | Content                                                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bunfig.toml`   | a managed block with the `[lint]` rules, and the `[fmt]` settings unless the project, or for a workspace package the root `bunfig.toml`, already has a `[fmt]` table    |
+| `sgconfig.yml`  | the [ast-grep rules](/en/ast-grep-config)                                                                                                                               |
+| `package.json`  | the four scripts below, with longer lint commands for [Vue, Svelte, and Astro files](#vue-svelte-and-astro-files). `init` asks before it replaces a script that differs |
+| `.editorconfig` | the [shared editor settings](/en/editorconfig)                                                                                                                          |
+| `AGENTS.md`     | the [rules block](/en/cli#the-agentsmd-rules-block), which names these tools instead of ESLint                                                                          |
 
 Then format and fix the project once:
 
@@ -65,6 +65,46 @@ With Bun as the package manager, `ast-grep` prints a warning on every run until 
 ```
 
 `--no-script` runs Bun's own command instead of a script with the same name. The ast-grep rules are warnings, so `lint` fails only on `bun lint` errors. To make them fail too, use `ast-grep scan --error`.
+
+## Vue, Svelte, and Astro files
+
+In a project with `.vue`, `.svelte`, or `.astro` files, `init` writes lint commands that also check the scripts in these files. The format commands stay the same:
+
+```json title="package.json"
+{
+  "scripts": {
+    "lint": "bun lint --no-script --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern \"**/*.{vue,svelte,astro}\" && ast-grep scan",
+    "lint:fix": "bun lint --no-script --fix --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --fix --no-error-on-unmatched-pattern \"**/*.{vue,svelte,astro}\""
+  }
+}
+```
+
+The second `bun lint` command checks the `<script>` blocks and the Astro frontmatter. It uses the rules that `@pleaseai/eslint-config` has for these files, from the same block in `bunfig.toml`. It does not check:
+
+- templates, markup, and styles, and the rules of the `vue`, `svelte`, and `astro` ESLint plugins
+- unused variables and imports, because the template may use them
+- scripts whose `type` is an expression, such as `<script type={type}>` in Astro
+- the ast-grep rules, which do not read these files
+
+If you need one of these checks, keep ESLint.
+
+Each command runs only when the one before it passes. A problem in a JavaScript or TypeScript file therefore stops `lint` and `lint:fix` before they reach these files.
+
+After you add the first such file or remove the last one, run `init` again to change the commands. `doctor` tells you when they do not match the project. Files in directories that git or the mode ignores do not count.
+
+To change a rule for these files only, add an override after the managed block:
+
+```toml title="bunfig.toml"
+# <<< @pleaseai/bun-lint-config
+
+[[lint.overrides]]
+files = [ "**/*.{vue,svelte,astro}" ]
+
+[lint.overrides.rules]
+curly = "off"
+```
+
+Do not change the options of the second command. Bun does not document them for this use, and without them the command skips these files or runs other rules.
 
 ## Pin Bun for the team and CI
 
@@ -215,20 +255,20 @@ Of the 359 rules that `@pleaseai/eslint-config` turns on for JavaScript and Type
 
 The ast-grep rules come on top. ESLint does not have them. The opt-in `quality` rules replace the 12 rules of the ESLint config's `quality` option and find 109 of the 151 cases in their upstream tests.
 
-| Files            | Lint                    | Format |
-| ---------------- | ----------------------- | ------ |
-| JS, TS, JSX, TSX | `bun lint` and ast-grep | yes    |
-| JSON, YAML, TOML | no                      | yes    |
-| Markdown, MDX    | no                      | yes    |
-| Vue, Svelte      | no                      | yes    |
-| Astro            | no                      | no     |
+| Files            | Lint                     | Format |
+| ---------------- | ------------------------ | ------ |
+| JS, TS, JSX, TSX | `bun lint` and ast-grep  | yes    |
+| JSON, YAML, TOML | no                       | yes    |
+| Markdown, MDX    | no                       | yes    |
+| Vue, Svelte      | scripts, with `bun lint` | yes    |
+| Astro            | scripts, with `bun lint` | no     |
 
 ## What the mode drops
 
 Always:
 
 - every check on JSON, YAML, TOML, and Markdown, such as duplicate keys and broken links
-- every check on Vue, Svelte, and Astro files
+- every check on the templates and styles of Vue, Svelte, and Astro files, and [a few on their scripts](#vue-svelte-and-astro-files)
 - `sonarjs/no-commented-code`, which finds nothing under `bun lint`. The other six rules in the last row of the table are covered in practice: `bun fmt` takes over four of them, built-in rules report the same as another one, and one reports nothing itself
 
 Without the [plugin rules](#turn-on-the-plugin-rules), also:

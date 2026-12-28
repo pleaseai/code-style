@@ -74,6 +74,9 @@ to `package.json`.
 - `init --fast --plugins` also turns on 122 rules that `bun lint` runs from ESLint
   plugins, and installs their packages. The lint is then slower. A later `init`
   keeps them on until you answer no in the interactive one.
+- In a project with Vue, Svelte, or Astro files, the lint scripts also check the
+  scripts in these files, but not the templates. Run `init` again after you add the
+  first such file or remove the last one.
 - Your own `[fmt]` table and `[[lint.overrides]]` tables after the block are kept.
 - A later `init` or `update` keeps the mode, and `doctor` checks each part of it.
 

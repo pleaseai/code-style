@@ -42,6 +42,8 @@
   `unused-imports`, `eslint-comments`, `command`, `e18e`. `bun fmt`를 쓰는
   프로젝트에서는 [`lint-plugins.toml`](#플러그인-규칙)이 이 규칙을 대부분 추가합니다
 - `bun lint`가 검사하지 않는 JSON, YAML, TOML, Markdown
+- Vue, Svelte, Astro 파일. 이 파일의 스크립트는 `lint-fmt.toml`과 `lint-plugins.toml`이
+  맡습니다. [Vue, Svelte, Astro 파일](#vue-svelte-astro-파일)을 참고하세요
 - 포매팅. `bun fmt`가 맡습니다. [`bun fmt`로 포맷하기](#bun-fmt로-포맷하기)를
   참고하세요.
 
@@ -320,6 +322,45 @@ export default pleaseai({
     'yaml/block-sequence': 'off',
   },
 })
+```
+
+## Vue, Svelte, Astro 파일
+
+`bun lint`는 기본적으로 이 파일을 건너뜁니다. `lint-fmt.toml`과 `lint-plugins.toml`에는
+세 가지 파일 유형마다 override가 하나씩 있고, 다음 명령이 그 설정으로 `<script>` 블록과
+Astro 프런트매터를 검사합니다.
+
+```bash
+bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern "**/*.{vue,svelte,astro}"
+```
+
+프로젝트에 이런 파일이 있으면 `please-style init --fast`는 `lint`와 `lint:fix`
+스크립트에서 JavaScript와 TypeScript 파일을 검사하는 `bun lint` 뒤에 이 명령을
+추가합니다. 명령은 `&&`로 이어지므로, JavaScript나 TypeScript 파일에 문제가 있으면
+컴포넌트 파일을 검사하기 전에 멈춥니다.
+
+- **검사하는 것:** `@pleaseai/eslint-config`가 파일 유형별 스크립트에 켜는 규칙 가운데
+  해당 설정 파일에 있는 규칙입니다.
+- **검사하지 않는 것:** 템플릿, 마크업, 스타일, `vue`·`svelte`·`astro` ESLint 플러그인의
+  규칙, 쓰지 않는 변수와 import, `type`이 표현식인 스크립트입니다. `strict.toml`은 이
+  파일에 적용되지 않습니다.
+- **알려진 차이:** `src/component-rules.ts`에 뺀 규칙, 아무것도 보고하지 않는 규칙,
+  ESLint와 다르게 동작하는 규칙이 이유와 함께 있습니다.
+  `test/component-parity.test.ts`가 모든 규칙을 ESLint와 비교합니다.
+- **옵션:** Bun 문서에는 이 용도로 나와 있지 않습니다. 그래서 새 Bun 버전이 이 방법으로
+  파일을 검사하지 않으면 테스트가 실패합니다. `--flavor=oxlint`는 `bun lint`가 이 파일을
+  읽게 하고, `--allow=correctness`는 ESLint 설정에 없는 기본 규칙을 끕니다. 두 플러그인
+  옵션은 `import/*`와 `n/*` 규칙을 추가합니다.
+
+이 파일에서만 규칙을 바꾸려면 관리 블록이나 직접 복사한 테이블 뒤에 override를
+추가하세요.
+
+```toml
+[[lint.overrides]]
+files = [ "**/*.{vue,svelte,astro}" ]
+
+[lint.overrides.rules]
+curly = "off"
 ```
 
 ## 플러그인 규칙
