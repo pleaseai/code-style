@@ -91,6 +91,7 @@ The second `bun lint` command checks the `<script>` blocks and the Astro frontma
 - in the client `<script>` blocks of Astro files, the rules that ESLint has only for TypeScript files, `prefer-const`, and `n/no-top-level-await`, because `bun lint` gives these scripts the rules of the frontmatter
 - scripts whose `type` is an expression, such as `<script type={type}>` in Astro
 - the ast-grep rules, which do not read these files
+- the [strict rules](#turn-on-the-strict-rules), also when you copy `strict.toml` into `bunfig.toml`
 
 If you need one of these checks, keep ESLint.
 

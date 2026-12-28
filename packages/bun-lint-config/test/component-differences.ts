@@ -43,17 +43,23 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
       `+${type}/two-scripts/declared-global/ts.${type}:8`,
     ],
     '@eslint-community/eslint-comments/no-aggregating-enable': [
+      `+${type}/@eslint-community/eslint-comments/no-aggregating-enable/0/js.${type}:4`,
       `+${type}/@eslint-community/eslint-comments/no-aggregating-enable/0/ts.${type}:4`,
+      `-${type}/@eslint-community/eslint-comments/no-aggregating-enable/0/js.${type}:5`,
       `-${type}/@eslint-community/eslint-comments/no-aggregating-enable/0/ts.${type}:5`,
     ],
     '@eslint-community/eslint-comments/no-unlimited-disable': [
+      `+${type}/@eslint-community/eslint-comments/no-unlimited-disable/0/js.${type}:1`,
       `+${type}/@eslint-community/eslint-comments/no-unlimited-disable/0/ts.${type}:1`,
+      `-${type}/@eslint-community/eslint-comments/no-unlimited-disable/0/js.${type}:3`,
       `-${type}/@eslint-community/eslint-comments/no-unlimited-disable/0/ts.${type}:3`,
+      `-${type}/@eslint-community/eslint-comments/no-unlimited-disable/1/js.${type}:2`,
       `-${type}/@eslint-community/eslint-comments/no-unlimited-disable/1/ts.${type}:2`,
     ],
     'command/command': [
       `+${type}/command/command/0/ts.${type}:2`,
       `-${type}/command/command/0/ts.${type}:3`,
+      `-${type}/command/command/1/js.${type}:3`,
       `-${type}/command/command/1/ts.${type}:3`,
     ],
     'import/newline-after-import': [
@@ -64,6 +70,7 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
     ],
     'no-control-regex': [
       `+${type}/two-scripts/imported-global-calls/ts.${type}:11`,
+      `-${type}/regexp/control-character-escape/0/js.${type}:4`,
       `-${type}/regexp/control-character-escape/0/ts.${type}:4`,
     ],
     'no-cond-assign': [
@@ -71,6 +78,8 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
       `+${type}/no-cond-assign/ts.${type}:3`,
     ],
     'no-irregular-whitespace': [
+      `-${type}/regexp/no-invisible-character/0/js.${type}:2`,
+      `-${type}/regexp/no-invisible-character/0/js.${type}:3`,
       `-${type}/regexp/no-invisible-character/0/ts.${type}:2`,
       `-${type}/regexp/no-invisible-character/0/ts.${type}:3`,
     ],
@@ -89,6 +98,7 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
       `-${type}/prefer-template/ts.${type}:4`,
     ],
     'regexp/no-legacy-features': [
+      `+${type}/regexp/no-legacy-features/1/js.${type}:3`,
       `+${type}/regexp/no-legacy-features/1/ts.${type}:3`,
     ],
     'regexp/no-missing-g-flag': [
@@ -96,6 +106,7 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
       `-${type}/two-scripts/pattern-flag/ts.${type}:6`,
     ],
     'regexp/sort-flags': [
+      `-${type}/regexp/sort-flags/0/js.${type}:2`,
       `-${type}/regexp/sort-flags/0/ts.${type}:2`,
     ],
     'no-console': [

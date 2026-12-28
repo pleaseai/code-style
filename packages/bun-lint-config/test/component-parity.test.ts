@@ -90,8 +90,8 @@ function caseFiles(type: ComponentType): [file: string, code: string][] {
     // A byte order mark is at the start of the file.
     const bom = source.startsWith('\uFEFF') ? '\uFEFF' : ''
     const code = source.slice(bom.length)
-    // Astro has no language attribute for its frontmatter. The plugin rules run on the same syntax tree in both languages.
-    const langs = type !== 'astro' && Object.hasOwn(COMPONENT_CASES, name) && isJs(code) ? ['js', 'ts'] as const : ['ts'] as const
+    // Astro has no language attribute for its frontmatter.
+    const langs = type !== 'astro' && isJs(code) ? ['js', 'ts'] as const : ['ts'] as const
     return langs.map((lang): [string, string] => [`${type}/${name}/${lang}.${type}`, `${bom}${WRAPPERS[type](code, lang)}`])
   })]
 }

@@ -15,7 +15,7 @@ This track makes the lint commands of the fast mode check those scripts in proje
 ### Functional Requirements
 
 - [x] FR-1: make the `lint` command that `init --fast` sets up check component scripts, and the `lint:fix` command fix them, in projects that have component files, without adding a config file.
-- [x] FR-2: count a component file only when the lint commands would check it, so files in ignored directories do not count.
+- [x] FR-2: count a component file only when the lint commands would check it, so files in ignored directories do not count. Accepted exceptions, such as linked directories and `.eslintignore`, are in TD-020 of the tech debt tracker.
 - [x] FR-3: apply to the scripts of each component type the rules that `@pleaseai/eslint-config` turns on for that type, with the same options, wherever `bun lint` gives the same result as ESLint or differs only in ways recorded under FR-6, both with and without the plugin rules.
 - [x] FR-4: turn off, for component scripts only, the rules that report correct code or whose fix breaks it because the template or the framework's syntax is not visible to them.
 - [x] FR-5: compare each rule that is on for component scripts under `bun lint` with the same rule under ESLint, on at least one case per rule and component type that ESLint reports, and compare the full results on one real project each for Vue, Svelte, and Astro.

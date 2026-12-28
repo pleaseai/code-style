@@ -91,6 +91,7 @@ bun run format
 - Astro 파일의 클라이언트 `<script>` 블록에서 ESLint가 TypeScript 파일에만 켜는 규칙과 `prefer-const`, `n/no-top-level-await`. `bun lint`는 이 스크립트에도 프런트매터의 규칙을 적용하기 때문입니다
 - Astro의 `<script type={type}>`처럼 `type`이 표현식인 스크립트
 - ast-grep 규칙. ast-grep은 이 파일을 읽지 않습니다
+- [strict 규칙](#strict-규칙-켜기). `strict.toml`을 `bunfig.toml`에 복사해도 이 파일에는 적용되지 않습니다
 
 이런 검사가 필요하면 ESLint를 계속 쓰세요.
 

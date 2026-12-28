@@ -46,11 +46,11 @@ Considered and not built:
 
 For each component type, the generator asks ESLint for the final rules of a sample file and writes the difference from the base rules as one override, after the existing ones. Teaching the generator's file patterns the new extensions was rejected: it would change the overrides that JS and TS files use, and the result would depend on how several of them combine. With one override per type, the JS and TS part of the files stays the same byte for byte. `lint.toml` does not change, because only the fast mode runs the second command.
 
-A list in the source names each rule that is left out for a component type, with the reason, as `FORMATTER_RULES` does for layout rules. It starts with `no-undef` and `unused-imports/no-unused-imports` for all types and `no-labels` for Svelte. A rule that ESLint turns on for a type and that is neither on nor listed fails the tests.
+A list in the source names each rule that is left out for a component type, with the reason, as `FORMATTER_RULES` does for layout rules. It starts with `unused-imports/no-unused-imports` for all types, `no-labels` for Svelte, and `no-undef` for Astro, because ESLint already turns the last one off for the other two. A rule that ESLint turns on for a type and that is neither on nor listed fails the tests.
 
 The commands for a project with component files are:
 
-- `lint`: `bun lint --no-script --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --no-error-on-unmatched-pattern "**/*.{vue,svelte,astro}" && ast-grep scan`
+- `lint`: `bun lint --no-script --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern "**/*.{vue,svelte,astro}" && ast-grep scan`
 - `lint:fix`: the two `bun lint` commands with `--fix`, joined with `&&`
 
 The double quotes are needed because `cmd.exe` does not remove single ones. `init` and `doctor` get the expected commands from one function that looks at the project's current files, so they cannot disagree. It uses the same ignored directories and git check as the search for nested configs. The `AGENTS.md` text depends on the project's `lint` script and not on its files, so `update` never claims a check that does not run.
