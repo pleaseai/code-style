@@ -60,7 +60,7 @@ Put the environments and the framework's globals in a separate file, here `compo
 }
 ```
 
-Then run it as a second command. The pattern can name types that the project does not have, but `bun lint` exits with 1 when no file matches at all:
+Then run it as a second command. The pattern can name file types that the project does not have, but `bun lint` exits with 1 when no file matches at all:
 
 ```bash
 bun lint --no-script
