@@ -345,7 +345,7 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
   규칙, 쓰지 않는 변수와 import, `var` 선언(`no-var`의 자동 수정이 템플릿에서 대입하는
   변수를 `const`로 바꿀 수 있습니다), `type`이 표현식인 스크립트입니다. Vue와 Svelte
   파일에서는 `no-array-constructor`, `no-new-wrappers`,
-  `prefer-exponentiation-operator`도, Vue 파일에서는 `no-wrapper-object-types`도
+  `prefer-exponentiation-operator`, `prefer-object-has-own`도, Vue 파일에서는 `no-wrapper-object-types`도
   검사하지 않습니다. 파일의 다른 스크립트가 `Math` 같은 이름을 직접 import해도 이
   규칙의 자동 수정은 전역인 줄 알고 코드를 바꾸기 때문입니다. `no-extra-boolean-cast`는
   세 유형 모두에서 끕니다. 자동 수정이 파일에서 직접 import한 `Boolean`의 호출까지 없애기

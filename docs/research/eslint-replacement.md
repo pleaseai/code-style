@@ -61,10 +61,10 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 
 | Covered by                                                 | Vue     | Svelte  | Astro   |
 | ---------------------------------------------------------- | ------- | ------- | ------- |
-| `bun lint`, built-in rules                                 | 104     | 97      | 102     |
+| `bun lint`, built-in rules                                 | 103     | 96      | 102     |
 | `bun lint`, opt-in plugin rules                            | 78      | 78      | 77      |
 | On, but reports nothing in these scripts                   | 7       | 6       | 5       |
-| Left out, because it reports or breaks correct code        | 10      | 12      | 9       |
+| Left out, because it reports or breaks correct code        | 11      | 13      | 9       |
 | Nothing, because the rule contradicts `bun fmt`            | 4       | 4       | 4       |
 | Layout rules (`style/*`)                                   | 64      | 62      | 60      |
 | Nothing: rules of the `vue`, `svelte`, and `astro` plugins | 150     | 45      | 8       |
@@ -72,7 +72,7 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 
 `bun fmt` replaces the layout rules in Vue and Svelte files. It skips Astro files, so nothing replaces them there.
 
-**Comparison with ESLint.** `test/component-parity.test.ts` runs every rule that is on for a type under both linters, on at least one case that ESLint reports. [`src/component-rules.ts`](../../packages/bun-lint-config/src/component-rules.ts) lists what differs, with the reason: 7 rules that report nothing in at least one type, and 48 that report most problems as ESLint does. That is 46 rules in Vue files, 50 in Svelte files, and 20 in Astro files. Many differences in Vue and Svelte files have one cause: `bun lint` checks each script on its own, while ESLint reads both as one module. A rule that needs both scripts can miss a problem or report one, and an `eslint-disable` comment covers only its own script. Then both linters ran with the plugin rules on the component files of four projects. This comparison counts only the rules that are on for the type, so it does not show the gap for the client scripts of Astro below:
+**Comparison with ESLint.** `test/component-parity.test.ts` runs every rule that is on for a type under both linters, on at least one case that ESLint reports. [`src/component-rules.ts`](../../packages/bun-lint-config/src/component-rules.ts) lists what differs, with the reason: 7 rules that report nothing in at least one type, and 48 that report most problems as ESLint does. That is 45 rules in Vue files, 49 in Svelte files, and 20 in Astro files. Many differences in Vue and Svelte files have one cause: `bun lint` checks each script on its own, while ESLint reads both as one module. A rule that needs both scripts can miss a problem or report one, and an `eslint-disable` comment covers only its own script. Then both linters ran with the plugin rules on the component files of four projects. This comparison counts only the rules that are on for the type, so it does not show the gap for the client scripts of Astro below:
 
 | Project                 | Component files | Other than the listed differences                      |
 | ----------------------- | --------------- | ------------------------------------------------------ |
@@ -88,7 +88,7 @@ ESLint took 7 to 40 s for these files and `bun lint` 1.2 to 2.5 s. These are the
 - Templates, markup, and styles are not linted, and `bun lint` has none of the framework rules. A project that needs those keeps ESLint for its components.
 - Unused variables and imports stay unnoticed. `bun lint` skips `no-unused-vars` in these files, and the fix of `unused-imports/no-unused-imports` deletes imports that only the template uses, so that rule is left out.
 - `var` is not reported in these files. The fix of `no-var` does not see the writes in the template and makes a variable that only the template assigns a `const`, so that rule is left out.
-- Four rules are left out in Vue files, and the first three of them in Svelte files too: `no-array-constructor`, `no-new-wrappers`, `prefer-exponentiation-operator`, and `no-wrapper-object-types`. Their fix rewrites the use of a global name such as `Math`, also when the other script of the file imports its own `Math`.
+- Five rules are left out in Vue files, and the first four of them in Svelte files too: `no-array-constructor`, `no-new-wrappers`, `prefer-exponentiation-operator`, `prefer-object-has-own`, and `no-wrapper-object-types`. Their fix rewrites the use of a global name such as `Math`, also when the other script of the file imports its own `Math`.
 - `no-extra-boolean-cast` is left out for all three types, because its fix removes the call of a `Boolean` that the file itself imports.
 - `use-isnan` and `valid-typeof` are left out for all three types, `no-unsafe-negation` in Svelte and Astro files, and `no-new-wrappers` in Astro files too. With `--flavor=oxlint`, `bun lint --fix` rewrites `value === NaN` to `isNaN(value)`, `typeof value === undefined` to `typeof value === "undefined"`, `!key in value` to `!(key in value)`, and `new String(value)` to `String(value)`, which changes what the code does. ESLint has no fix for these rules, and `bun lint --fix` makes none in JS and TS files. A TypeScript type check reports `value === NaN` and `!key in value`, but not `value === Number.NaN` or `typeof value === undefined`. `component-parity.test.ts` checks that these lines stay as they are.
 - `@typescript-eslint/no-import-type-side-effects` is left out in Vue files. There, `bun lint` also reports `import {} from './register'`, and its fix makes that a type import, which no longer runs the module. `import/consistent-type-specifier-style` still reports `import { type Size }`.

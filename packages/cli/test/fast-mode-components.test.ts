@@ -5,7 +5,7 @@ import * as prompts from '@clack/prompts'
 import { describe, expect, spyOn, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.js'
 import { hasComponentFiles } from '../src/fast-files.js'
-import { FAST_MODE_TOOLS } from '../src/fast-mode.js'
+import { FAST_MODE_TOOLS, fastModeConflicts } from '../src/fast-mode.js'
 import { COMPONENT_SCRIPTS, FAST_MODE_SCRIPTS, readScripts } from '../src/fast-scripts.js'
 import { readPackageJson } from '../src/fs-utils.js'
 import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, problems, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
@@ -167,12 +167,16 @@ test('finds the one component file that git does not ignore among many', () => {
   expect(hasComponentFiles(dir)).toBe(true)
 })
 
-test('counts a component file that .gitignore names in another case', () => {
+// `bun lint` matches the case of an ignored name, and `bun fmt` does not.
+test('counts a component file that .gitignore names in another case, but no format config there', () => {
   spawnSync('git', ['init', '-q'], { cwd: dir })
   spawnSync('git', ['config', 'core.ignorecase', 'true'], { cwd: dir })
-  write('.gitignore', 'app.vue\n')
-  write('App.vue', VUE)
+  write('.gitignore', 'lower\n')
+  mkdirSync(join(dir, 'Lower'))
+  write('Lower/App.vue', VUE)
+  write('Lower/.prettierrc', '')
   expect(hasComponentFiles(dir)).toBe(true)
+  expect(fastModeConflicts(dir).filter(conflict => conflict.includes('.prettierrc'))).toEqual([])
 })
 
 test('counts component files that only the global ignore file of git names', () => {

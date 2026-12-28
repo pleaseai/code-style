@@ -60,10 +60,9 @@ function git(dir: string, args: string[]): SpawnSyncReturns<string> {
   return spawnSync('git', ['-C', dir, ...args], { encoding: 'utf-8' })
 }
 
-// Bun does not apply the global ignore file of the user, which an empty `core.excludesFile` switches off, and it matches
-// the case of a name, also where git does not (`core.ignorecase` is on by default on macOS and Windows).
-function checkIgnore(dir: string, paths: string[]): SpawnSyncReturns<string> {
-  return git(dir, ['-c', 'core.excludesFile=', '-c', 'core.ignorecase=false', 'check-ignore', '--no-index', ...paths.map(path => `./${basename(path)}`)])
+// Bun does not apply the global ignore file of the user, which an empty `core.excludesFile` switches off.
+function checkIgnore(dir: string, paths: string[], settings: string[]): SpawnSyncReturns<string> {
+  return git(dir, ['-c', 'core.excludesFile=', ...settings, 'check-ignore', '--no-index', ...paths.map(path => `./${basename(path)}`)])
 }
 
 /**
@@ -71,11 +70,13 @@ function checkIgnore(dir: string, paths: string[]): SpawnSyncReturns<string> {
  * of its parent, so an ignored submodule or embedded repository counts, and outside git nothing is ignored. In a project
  * that is an ignored directory of its own repository, nothing counts as ignored either. That can report more than Bun
  * 1.5.0 loads there: `bun fmt` loads no nested config, and `bun lint` none below a directory that a pattern matches itself.
+ *
+ * `settings` are options for git, before the name of its command.
  */
-export function gitIgnoreCheck(cwd: string): IgnoreCheck {
+export function gitIgnoreCheck(cwd: string, settings: string[] = []): IgnoreCheck {
   const known = new Map<string, boolean>()
   const ask = (path: string): boolean => {
-    const answer = known.get(path) ?? checkIgnore(dirname(path), [path]).status === 0
+    const answer = known.get(path) ?? checkIgnore(dirname(path), [path], settings).status === 0
     known.set(path, answer)
     return answer
   }
@@ -96,7 +97,7 @@ export function gitIgnoreCheck(cwd: string): IgnoreCheck {
       for (let i = 0; i < paths.length; i += MAX_IGNORE_ARGS) {
         const some = paths.slice(i, i + MAX_IGNORE_ARGS)
         // git prints one line for each ignored path, with a line break in a name escaped.
-        const { stdout } = checkIgnore(dir, some)
+        const { stdout } = checkIgnore(dir, some, settings)
         if (stdout?.split('\n').filter(Boolean).length !== some.length) {
           return false
         }
@@ -124,6 +125,10 @@ export function* reachedDirs(cwd: string, dir = cwd): Generator<{ dir: string, e
     }
   }
 }
+
+// `bun lint` matches the case of an ignored name. git does not by default on macOS and Windows, and
+// neither does `bun fmt` there.
+const MATCH_CASE = ['-c', 'core.ignorecase=false']
 
 const COMPONENT_FILE = /\.(?:vue|svelte|astro)$/
 
@@ -193,7 +198,7 @@ function addRoots(links: string[], roots: Map<string, string>): void {
  */
 export function hasComponentFiles(cwd: string): boolean {
   const project = resolve(cwd)
-  const gitIgnore = gitIgnoreCheck(project)
+  const gitIgnore = gitIgnoreCheck(project, MATCH_CASE)
   // The project, then the linked directories in it. Each target is walked once, so a cyclic link ends.
   const roots = new Map([[realpathSync(project), project]])
   for (const root of roots.values()) {

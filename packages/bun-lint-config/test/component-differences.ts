@@ -84,10 +84,6 @@ function inVueAndSvelte(type: 'vue' | 'svelte') {
       `-${type}/no-useless-catch/js.${type}:3`,
       `-${type}/no-useless-catch/ts.${type}:3`,
     ],
-    'prefer-object-has-own': [
-      `-${type}/no-prototype-builtins/js.${type}:3`,
-      `-${type}/no-prototype-builtins/ts.${type}:3`,
-    ],
     'prefer-template': [
       `-${type}/prefer-template/js.${type}:4`,
       `-${type}/prefer-template/ts.${type}:4`,

@@ -357,8 +357,8 @@ files stops the script before it reaches the component files.
   `svelte`, and `astro` ESLint plugins, unused variables and imports, `var`
   declarations (the fix of `no-var` can make a variable that the template assigns
   a `const`), and scripts whose `type` is an expression. In Vue and Svelte files
-  also `no-array-constructor`, `no-new-wrappers`, and
-  `prefer-exponentiation-operator`, and in Vue files `no-wrapper-object-types`:
+  also `no-array-constructor`, `no-new-wrappers`,
+  `prefer-exponentiation-operator`, and `prefer-object-has-own`, and in Vue files `no-wrapper-object-types`:
   their fix rewrites the use of a name such as `Math`, also when the other script
   of the file imports its own `Math`. `no-extra-boolean-cast` is off for all three
   types, because its fix removes the call of a `Boolean` that the file itself

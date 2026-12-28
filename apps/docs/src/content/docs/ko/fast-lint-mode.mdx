@@ -84,7 +84,7 @@ bun run format
 - 템플릿, 마크업, 스타일, 그리고 `vue`, `svelte`, `astro` ESLint 플러그인의 규칙
 - 쓰지 않는 변수와 import. 템플릿에서 쓸 수 있기 때문입니다
 - `var` 선언(`no-var`). 자동 수정이 템플릿의 대입을 보지 못해 변수를 `const`로 바꿀 수 있기 때문입니다
-- Vue와 Svelte 파일의 `no-array-constructor`, `no-new-wrappers`, `prefer-exponentiation-operator`, 그리고 Vue 파일의 `no-wrapper-object-types`. 파일의 다른 스크립트가 `Math` 같은 이름을 선언하거나 import해도 자동 수정이 이를 보지 못하기 때문입니다
+- Vue와 Svelte 파일의 `no-array-constructor`, `no-new-wrappers`, `prefer-exponentiation-operator`, `prefer-object-has-own`, 그리고 Vue 파일의 `no-wrapper-object-types`. 파일의 다른 스크립트가 `Math` 같은 이름을 선언하거나 import해도 자동 수정이 이를 보지 못하기 때문입니다
 - `no-extra-boolean-cast`. 자동 수정이 파일에서 직접 import한 `Boolean`의 호출까지 없애기 때문입니다
 - `use-isnan`과 `valid-typeof`, Svelte와 Astro 파일의 `no-unsafe-negation`, 그리고 Astro 파일의 `no-new-wrappers`. 이 명령에서는 자동 수정이 `value === NaN`을 `isNaN(value)`로 바꾸는 것처럼 코드의 동작을 바꾸기 때문입니다
 - Vue 파일의 `no-import-type-side-effects`. 자동 수정이 `import {} from './register'`를 타입 import로 바꿔 모듈이 더는 실행되지 않기 때문입니다
