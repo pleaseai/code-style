@@ -72,7 +72,7 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
 
 `bun fmt` replaces the layout rules in Vue and Svelte files. It skips Astro files, so nothing replaces them there.
 
-**Comparison with ESLint.** `test/component-parity.test.ts` runs every rule that is on for a type under both linters, on at least one case that ESLint reports. [`src/component-rules.ts`](../../packages/bun-lint-config/src/component-rules.ts) lists what differs, with the reason: 7 rules that report nothing in at least one type, and 19 that report most problems as ESLint does. Then both linters ran with the plugin rules on the component files of four projects:
+**Comparison with ESLint.** `test/component-parity.test.ts` runs every rule that is on for a type under both linters, on at least one case that ESLint reports. [`src/component-rules.ts`](../../packages/bun-lint-config/src/component-rules.ts) lists what differs, with the reason: 7 rules that report nothing in at least one type, and 45 that report most problems as ESLint does. That is 42 rules in Vue files, 45 in Svelte files, and 19 in Astro files. Many differences in Vue and Svelte files have one cause: `bun lint` checks each script on its own, while ESLint reads both as one module. A rule that needs both scripts can miss a problem or report one, and an `eslint-disable` comment covers only its own script. Then both linters ran with the plugin rules on the component files of four projects:
 
 | Project                 | Component files | Other than the listed differences                      |
 | ----------------------- | --------------- | ------------------------------------------------------ |

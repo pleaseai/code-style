@@ -361,6 +361,10 @@ files stops the script before it reaches the component files.
 - **Known differences:** `src/component-rules.ts` lists the rules that are left
   out, the ones that report nothing, and the ones that differ from ESLint, each
   with the reason. `test/component-parity.test.ts` compares every rule with ESLint.
+  Many differences in Vue and Svelte files have one cause: `bun lint` checks each
+  script on its own, while ESLint reads both as one module. A rule that needs both
+  scripts can miss a problem or report one, and an `eslint-disable` comment covers
+  only its own script.
 - **The options:** Bun does not document them for this use, so a test fails when a
   Bun version no longer checks the files this way. `--flavor=oxlint` makes
   `bun lint` read the files. `--allow=correctness` turns off default rules that the
@@ -368,10 +372,11 @@ files stops the script before it reaches the component files.
   rules.
 
 The second command parses every `<script>` of a file as code, also a JSON-LD
-script in `<svelte:head>`. A valid Svelte file with such a script gives a parse
-error, and the command fails. Bun has no option for this, and disable comments
-and an empty override do not help. Write the tag with `{@html}` instead. Keep
-the backslash in `<\/script>`:
+script in `<svelte:head>` and a `<script>` inside a string in a template
+attribute or interpolation, where `lint:fix` can rewrite it. A valid Svelte file
+with a JSON-LD script gives a parse error, and the command fails. Bun has no
+option for this, and disable comments and an empty override do not help. Write
+the tag with `{@html}` instead. Keep the backslash in `<\/script>`:
 
 ```svelte
 <svelte:head>

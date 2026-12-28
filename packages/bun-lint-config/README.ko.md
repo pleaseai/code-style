@@ -347,16 +347,22 @@ bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-
   이 파일에 적용되지 않습니다.
 - **알려진 차이:** `src/component-rules.ts`에 뺀 규칙, 아무것도 보고하지 않는 규칙,
   ESLint와 다르게 동작하는 규칙이 이유와 함께 있습니다.
-  `test/component-parity.test.ts`가 모든 규칙을 ESLint와 비교합니다.
+  `test/component-parity.test.ts`가 모든 규칙을 ESLint와 비교합니다. Vue와 Svelte
+  파일의 차이는 원인이 같은 것이 많습니다. `bun lint`는 스크립트를 각각 따로 검사하지만
+  ESLint는 두 스크립트를 하나의 모듈로 읽습니다. 그래서 두 스크립트를 함께 봐야 하는
+  규칙은 문제를 놓치거나 더 보고할 수 있고, `eslint-disable` 주석은 자신이 있는
+  스크립트에만 적용됩니다.
 - **옵션:** Bun 문서에는 이 용도로 나와 있지 않습니다. 그래서 새 Bun 버전이 이 방법으로
   파일을 검사하지 않으면 테스트가 실패합니다. `--flavor=oxlint`는 `bun lint`가 이 파일을
   읽게 하고, `--allow=correctness`는 ESLint 설정에 없는 기본 규칙을 끕니다. 두 플러그인
   옵션은 `import/*`와 `n/*` 규칙을 추가합니다.
 
-두 번째 명령은 파일의 모든 `<script>`를 코드로 파싱하며, `<svelte:head>`의 JSON-LD
-스크립트도 마찬가지입니다. 그런 스크립트가 있는 올바른 Svelte 파일은 파싱 오류가 나고
-명령이 실패합니다. Bun에는 이를 바꾸는 옵션이 없고, disable 주석과 빈 override도 소용이
-없습니다. 대신 `{@html}`로 태그를 쓰세요. `<\/script>`의 백슬래시는 꼭 필요합니다.
+두 번째 명령은 파일의 모든 `<script>`를 코드로 파싱합니다. `<svelte:head>`의 JSON-LD
+스크립트도 마찬가지이고, 템플릿 속성이나 보간식의 문자열 안에 있는 `<script>`도
+마찬가지이며 `lint:fix`가 이 내용을 고쳐 쓸 수 있습니다. JSON-LD 스크립트가 있는 올바른
+Svelte 파일은 파싱 오류가 나고 명령이 실패합니다. Bun에는 이를 바꾸는 옵션이 없고,
+disable 주석과 빈 override도 소용이 없습니다. 대신 `{@html}`로 태그를 쓰세요.
+`<\/script>`의 백슬래시는 꼭 필요합니다.
 
 ```svelte
 <svelte:head>

@@ -10,7 +10,7 @@ import { COMPONENT_LINT_ARGS, COMPONENT_TYPES, KNOWN_COMPONENT_DIFFERENCES, UNRE
 import { isOn, toPluginRule } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
 import { loadBuiltinRules } from '../src/sources'
-import { COMPONENT_CASES, RULES_WITHOUT_COMPONENT_CASE, UNPARSED_COMPONENT_CASES } from './component-cases'
+import { COMPONENT_CASES, RULES_WITHOUT_COMPONENT_CASE, SVELTE_TWO_SCRIPT_CASES, TWO_SCRIPT_CASES, UNPARSED_COMPONENT_CASES } from './component-cases'
 import { EXPECTED_DIFFERENCES } from './component-differences'
 import { DIFFERENT_CASES, PLUGIN_CASES } from './plugin-cases/index'
 import { bunIn, useBunProjects } from './test-utils/bun-project'
@@ -79,6 +79,23 @@ function isJs(code: string): boolean {
   }
 }
 
+const TWO_SCRIPT_WRAPPERS = {
+  vue: (first: string, second: string) => `<script lang="ts">\n${first}</script>\n\n<script setup lang="ts">\n${second}</script>\n\n<template>\n  <p />\n</template>\n`,
+  svelte: (first: string, second: string) => `<script module lang="ts">\n${first}</script>\n\n<script lang="ts">\n${second}</script>\n\n<p>a</p>\n`,
+}
+
+/** The cases in both scripts of a file. An Astro frontmatter and its scripts are separate modules for both linters. */
+function twoScriptFiles(type: ComponentType): [file: string, code: string][] {
+  if (type === 'astro') {
+    return []
+  }
+  const cases = Object.entries(TWO_SCRIPT_CASES)
+  if (type === 'svelte') {
+    cases.push(...Object.entries(SVELTE_TWO_SCRIPT_CASES))
+  }
+  return cases.map(([name, [first, second]]) => [`${type}/two-scripts/${name}/ts.${type}`, TWO_SCRIPT_WRAPPERS[type](first, second)])
+}
+
 function caseFiles(type: ComponentType): [file: string, code: string][] {
   const vueOnly: [file: string, code: string][] = type === 'vue'
     ? [
@@ -86,7 +103,7 @@ function caseFiles(type: ComponentType): [file: string, code: string][] {
         ['vue/import/first/two-scripts.vue', '<script lang="ts">\nexport const size = 1\n</script>\n\n<script setup lang="ts">\nimport { small } from \'./size\'\n\nconsole.warn(small)\n</script>\n'],
       ]
     : []
-  return [...vueOnly, ...[...CASES].flatMap(([name, source]) => {
+  return [...vueOnly, ...twoScriptFiles(type), ...[...CASES].flatMap(([name, source]) => {
     // A byte order mark is at the start of the file.
     const bom = source.startsWith('\uFEFF') ? '\uFEFF' : ''
     const code = source.slice(bom.length)

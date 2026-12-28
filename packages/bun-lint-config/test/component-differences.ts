@@ -17,6 +17,7 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     ],
     '@typescript-eslint/no-redeclare': [
       '+vue/@typescript-eslint/no-unsafe-declaration-merging/ts.vue:2,5',
+      '-vue/two-scripts/redeclare/ts.vue:6',
     ],
     'command/command': [
       '+vue/command/command/0/ts.vue:2',
@@ -46,6 +47,7 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     'no-new-wrappers': [
       '+vue/no-new-native-nonconstructor/js.vue:2',
       '+vue/no-new-native-nonconstructor/ts.vue:2',
+      '+vue/two-scripts/imported-global/ts.vue:9',
     ],
     'no-useless-catch': [
       '+vue/no-useless-catch/js.vue:6,7',
@@ -66,9 +68,68 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     ],
     'regexp/no-missing-g-flag': [
       '+vue/regexp/no-missing-g-flag/1/ts.vue:4',
+      '-vue/two-scripts/pattern-flag/ts.vue:6',
     ],
     'regexp/sort-flags': [
       '-vue/regexp/sort-flags/0/ts.vue:2',
+    ],
+    'vars-on-top': [
+      '-vue/two-scripts/var-after-code/ts.vue:8',
+    ],
+    '@eslint-community/eslint-comments/no-duplicate-disable': [
+      '-vue/two-scripts/duplicate-disable/ts.vue:7',
+    ],
+    '@eslint-community/eslint-comments/no-unused-enable': [
+      '+vue/two-scripts/enable/ts.vue:7',
+    ],
+    'no-unmodified-loop-condition': [
+      '-vue/two-scripts/loop-condition/ts.vue:10',
+    ],
+    'regexp/no-invalid-regexp': [
+      '-vue/two-scripts/pattern-source/ts.vue:6',
+    ],
+    'no-alert': [
+      '+vue/two-scripts/imported-global/ts.vue:6',
+    ],
+    'no-extend-native': [
+      '+vue/two-scripts/imported-global/ts.vue:7',
+    ],
+    'no-new-func': [
+      '+vue/two-scripts/imported-global/ts.vue:9,9',
+    ],
+    'prefer-exponentiation-operator': [
+      '+vue/two-scripts/imported-global/ts.vue:9',
+    ],
+    '@typescript-eslint/prefer-promise-reject-errors': [
+      '+vue/two-scripts/imported-global/ts.vue:9',
+    ],
+    'prefer-regex-literals': [
+      '+vue/two-scripts/imported-global/ts.vue:9',
+    ],
+    'symbol-description': [
+      '+vue/two-scripts/imported-global/ts.vue:9',
+    ],
+    'no-global-assign': [
+      '+vue/two-scripts/declared-global/ts.vue:7',
+    ],
+    'no-restricted-globals': [
+      '+vue/two-scripts/declared-global/ts.vue:8',
+    ],
+    'import/no-duplicates': [
+      '-vue/two-scripts/duplicate-import/ts.vue:2',
+      '-vue/two-scripts/duplicate-import/ts.vue:6',
+    ],
+    '@typescript-eslint/no-unsafe-declaration-merging': [
+      '-vue/two-scripts/merged-declaration/ts.vue:2',
+    ],
+    '@typescript-eslint/no-require-imports': [
+      '+vue/two-scripts/imported-global/ts.vue:9',
+    ],
+    '@typescript-eslint/no-unsafe-function-type': [
+      '+vue/two-scripts/declared-type/ts.vue:7',
+    ],
+    '@typescript-eslint/no-wrapper-object-types': [
+      '+vue/two-scripts/declared-type/ts.vue:8',
     ],
   },
   svelte: {
@@ -118,6 +179,7 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     'no-new-wrappers': [
       '+svelte/no-new-native-nonconstructor/js.svelte:2',
       '+svelte/no-new-native-nonconstructor/ts.svelte:2',
+      '+svelte/two-scripts/imported-global/ts.svelte:9',
     ],
     'no-this-before-super': [
       '+svelte/no-this-before-super/js.svelte:3',
@@ -144,6 +206,7 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
     ],
     'regexp/no-missing-g-flag': [
       '+svelte/regexp/no-missing-g-flag/1/ts.svelte:4',
+      '-svelte/two-scripts/pattern-flag/ts.svelte:6',
     ],
     'regexp/sort-flags': [
       '-svelte/regexp/sort-flags/0/ts.svelte:2',
@@ -155,6 +218,71 @@ export const EXPECTED_DIFFERENCES: Record<ComponentType, Record<string, string[]
       '-svelte/@typescript-eslint/no-redeclare/ts.svelte:3',
       '-svelte/no-var/js.svelte:2',
       '-svelte/no-var/ts.svelte:2',
+      '-svelte/two-scripts/var-after-code/ts.svelte:8',
+    ],
+    '@eslint-community/eslint-comments/no-duplicate-disable': [
+      '-svelte/two-scripts/duplicate-disable/ts.svelte:7',
+    ],
+    '@eslint-community/eslint-comments/no-unused-enable': [
+      '+svelte/two-scripts/enable/ts.svelte:7',
+    ],
+    'no-unmodified-loop-condition': [
+      '-svelte/two-scripts/loop-condition/ts.svelte:10',
+    ],
+    'regexp/no-invalid-regexp': [
+      '-svelte/two-scripts/pattern-source/ts.svelte:6',
+    ],
+    'no-alert': [
+      '+svelte/two-scripts/imported-global/ts.svelte:6',
+    ],
+    'no-extend-native': [
+      '+svelte/two-scripts/imported-global/ts.svelte:7',
+    ],
+    'no-new-func': [
+      '+svelte/two-scripts/imported-global/ts.svelte:9,9',
+    ],
+    'prefer-exponentiation-operator': [
+      '+svelte/two-scripts/imported-global/ts.svelte:9',
+    ],
+    '@typescript-eslint/prefer-promise-reject-errors': [
+      '+svelte/two-scripts/imported-global/ts.svelte:9',
+    ],
+    'prefer-regex-literals': [
+      '+svelte/two-scripts/imported-global/ts.svelte:9',
+    ],
+    'symbol-description': [
+      '+svelte/two-scripts/imported-global/ts.svelte:9',
+    ],
+    'no-global-assign': [
+      '+svelte/two-scripts/declared-global/ts.svelte:7',
+    ],
+    'no-restricted-globals': [
+      '+svelte/two-scripts/declared-global/ts.svelte:8',
+    ],
+    '@typescript-eslint/no-array-constructor': [
+      '+svelte/two-scripts/imported-global/ts.svelte:9',
+    ],
+    'no-new-native-nonconstructor': [
+      '+svelte/two-scripts/imported-global/ts.svelte:9',
+    ],
+    'no-obj-calls': [
+      '+svelte/two-scripts/imported-global/ts.svelte:8',
+    ],
+    'no-import-assign': [
+      '-svelte/two-scripts/assignment/ts.svelte:10',
+    ],
+    'no-class-assign': [
+      '-svelte/two-scripts/assignment/ts.svelte:11',
+    ],
+    'no-func-assign': [
+      '-svelte/two-scripts/assignment/ts.svelte:12',
+    ],
+    'no-const-assign': [
+      '-svelte/two-scripts/assignment/ts.svelte:13',
+    ],
+    '@typescript-eslint/no-use-before-define': [
+      '+svelte/two-scripts/export-of-module-name/ts.svelte:6',
+      '-svelte/two-scripts/use-before-define/ts.svelte:3',
     ],
   },
   astro: {

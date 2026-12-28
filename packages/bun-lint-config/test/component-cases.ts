@@ -161,3 +161,33 @@ export const UNPARSED_COMPONENT_CASES = {
   eslint: ['antfu/top-level-function/1', 'slop/no-chained-type-assertions/1'],
   bun: ['@typescript-eslint/no-dupe-class-members', 'antfu/import-dedupe/0', 'antfu/import-dedupe/1'],
 }
+
+/** The code of the two scripts by the name of the case. */
+type TwoScriptCases = Record<string, [first: string, second: string]>
+
+/**
+ * Code whose parts are in the two scripts of a Vue or a Svelte file: the plain
+ * or module script, then the setup or instance script. ESLint reads both as one
+ * module, and `bun lint` checks each on its own.
+ */
+export const TWO_SCRIPT_CASES = {
+  'duplicate-import': ['import { small } from \'./size\'\n', 'import { large } from \'./size\'\n\nconsole.warn(small, large)\n'],
+  'redeclare': ['export const size = 1\n', 'const size = 2\n\nconsole.warn(size)\n'],
+  'merged-declaration': ['export interface Store {\n  size: number\n}\n', 'class Store {}\n\nconsole.warn(new Store())\n'],
+  'use-before-define': ['export function read() {\n  return size\n}\n', 'const size = 1\n\nconsole.warn(size, read())\n'],
+  'pattern-source': ['export const source = \'a{\'\n', 'console.warn(new RegExp(source, \'u\'))\n'],
+  'pattern-flag': ['export const digit = /\\d/\n', 'console.warn(\'a\'.replaceAll(digit, \'\'))\n'],
+  'duplicate-disable': ['/* eslint-disable no-console */\nconsole.log(1)\n', '// eslint-disable-next-line no-console\nconsole.log(2)\n'],
+  'enable': ['/* eslint-disable no-console */\nconsole.log(1)\n', '/* eslint-enable no-console */\nconsole.warn(2)\n'],
+  'loop-condition': ['export let on = true\n\nexport function stop() {\n  on = false\n}\n', 'while (on) {\n  console.warn(1)\n}\n'],
+  'var-after-code': ['export const size = 1\n\nconsole.warn(size)\n', 'var other = 2\n\nconsole.warn(other)\n'],
+  'declared-global': ['export let String = 1\nexport const self = 2\n', 'String = 3\nconsole.warn(self)\n'],
+  'imported-global': ['import { alert, Array, Function, Math, Object, Promise, RegExp, require, Symbol } from \'./globals\'\n', 'alert(1)\nObject.prototype.size = 1\nMath()\nconsole.warn(new Array(1, 2), new Function(\'a\'), Math.pow(2, 3), Promise.reject(\'a\'), RegExp(\'a\'), require(\'a\'), Symbol(), new Symbol())\n'],
+  'declared-type': ['export type Function = 1\nexport type Number = 2\n', 'const run: Function = 1\nconst size: Number = 2\n\nconsole.warn(run, size)\n'],
+  'assignment': ['import { small } from \'./size\'\n\nexport class Store {}\nexport function run() {}\nexport const size = 1\n', 'small = 2\nStore = 2\nrun = 2\nsize = 2\n'],
+} satisfies TwoScriptCases
+
+/** Two-script cases that only Svelte can read: a setup script of Vue cannot export. */
+export const SVELTE_TWO_SCRIPT_CASES = {
+  'export-of-module-name': ['const size = 1\n', 'export { size }\n'],
+} satisfies TwoScriptCases

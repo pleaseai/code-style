@@ -215,7 +215,7 @@ function agentsBody(ctx: ToolContext, languages: Language[], fast: boolean): str
   const plugins = fast && (ctx.plugins ?? usesPluginRules(ctx.cwd)) ? AGENTS_PLUGIN_RULES : ''
   const components = fast && checksComponentScripts(ctx.cwd) ? AGENTS_COMPONENTS : ''
   const linter = fast ? `${AGENTS_FAST_MODE}${components}${plugins}` : AGENTS_ESLINT
-  const typescript = languages.includes('typescript') ? `${linter}${AGENTS_TYPESCRIPT}` : ''
+  const typescript = languages.includes('typescript') ? `${linter}${AGENTS_TYPESCRIPT}` : components
   return `${AGENTS_INTRO}${typescript}${AGENTS_GENERAL}${wantsCodeOrganization(ctx) ? AGENTS_CODE_ORGANIZATION : ''}- Conventional Commits for all commit messages
 
 For the full rules (what an AI coding assistant needs to know before writing code),

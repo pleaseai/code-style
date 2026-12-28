@@ -79,7 +79,7 @@ In a project with `.vue`, `.svelte`, or `.astro` files, `init` writes lint comma
 }
 ```
 
-The second `bun lint` command checks the `<script>` blocks and the Astro frontmatter. It uses the rules that `@pleaseai/eslint-config` has for these files, from the same block in `bunfig.toml`. It does not check:
+The second `bun lint` command checks the `<script>` blocks and the Astro frontmatter. It uses the rules that `@pleaseai/eslint-config` has for these files, from the same block in `bunfig.toml`. `bun lint` checks each script of a Vue or Svelte file on its own, while ESLint reads both as one module. A rule that needs both scripts can therefore miss a problem or report one, and an `eslint-disable` comment covers only its own script. The command does not check:
 
 - templates, markup, and styles, and the rules of the `vue`, `svelte`, and `astro` ESLint plugins
 - unused variables and imports, because the template may use them
@@ -89,7 +89,7 @@ The second `bun lint` command checks the `<script>` blocks and the Astro frontma
 
 If you need one of these checks, keep ESLint.
 
-The second command parses every `<script>` of a file as code, also a JSON-LD script in `<svelte:head>`. A valid Svelte file with such a script gives a parse error, and the command fails. Bun has no option for this, and disable comments and an empty override do not help. Write the tag with `{@html}` instead. Keep the backslash in `<\/script>`:
+The second command parses every `<script>` of a file as code, also a JSON-LD script in `<svelte:head>` and a `<script>` inside a string in a template attribute or interpolation, where `lint:fix` can rewrite it. A valid Svelte file with a JSON-LD script gives a parse error, and the command fails. Bun has no option for this, and disable comments and an empty override do not help. Write the tag with `{@html}` instead. Keep the backslash in `<\/script>`:
 
 ```svelte
 <svelte:head>
@@ -100,6 +100,13 @@ The second command parses every `<script>` of a file as code, also a JSON-LD scr
 A `<script>` inside a custom block of a Vue file fails the same way. Astro files with a JSON-LD script pass.
 
 Each command runs only when the one before it passes. A problem in a JavaScript or TypeScript file therefore stops `lint` and `lint:fix` before they reach these files.
+
+In a project with these files, `lint:fix` always fixes the whole project: a path after `bun run lint:fix` reaches only the second command. To fix one file, run `bun lint` directly. For a JavaScript or TypeScript file, use `bun lint --no-script --fix`. For a component file, use the component command with that file in place of the pattern:
+
+```bash
+bun lint --no-script --fix src/index.ts
+bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --fix src/App.vue
+```
 
 After you add the first such file or remove the last one, run `init` again to change the commands. `doctor` tells you when they do not match the project. Files that git or the mode ignores do not count.
 

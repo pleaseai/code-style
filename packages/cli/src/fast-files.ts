@@ -53,7 +53,8 @@ export function readDir(dir: string): Dirent[] {
 export function gitIgnoreCheck(cwd: string): (path: string) => boolean {
   const known = new Map<string, boolean>()
   const ask = (path: string): boolean => {
-    const args = ['-C', dirname(path), 'check-ignore', '-q', '--no-index', `./${basename(path)}`]
+    // Bun does not apply the global ignore file of the user, which an empty `core.excludesFile` switches off.
+    const args = ['-C', dirname(path), '-c', 'core.excludesFile=', 'check-ignore', '-q', '--no-index', `./${basename(path)}`]
     const answer = known.get(path) ?? spawnSync('git', args).status === 0
     known.set(path, answer)
     return answer
@@ -108,6 +109,11 @@ interface Found {
   links: string[]
 }
 
+/** Whether a file pattern of the mode matches the path, or a directory above it inside the project. */
+function hasUncheckedName(project: string, path: string): boolean {
+  return relative(project, path).split(sep).some(name => UNCHECKED_NAME.test(name))
+}
+
 /** The component files of a directory, and the linked directories in it that are not ignored by name. */
 function componentsAndLinks(project: string, { dir, entries }: Reached): Found {
   const files: string[] = []
@@ -116,11 +122,11 @@ function componentsAndLinks(project: string, { dir, entries }: Reached): Found {
     const path = join(dir, entry.name)
     const target = entry.isSymbolicLink() ? statOrNull(path) : entry
     if (target?.isFile() && COMPONENT_FILE.test(entry.name)) {
-      if (!relative(project, path).split(sep).some(name => UNCHECKED_NAME.test(name))) {
+      if (!hasUncheckedName(project, path)) {
         files.push(path)
       }
     }
-    else if (entry.isSymbolicLink() && target?.isDirectory() && isReached(project, path)) {
+    else if (entry.isSymbolicLink() && target?.isDirectory() && isReached(project, path) && !hasUncheckedName(project, path)) {
       links.push(path)
     }
   }
@@ -141,7 +147,7 @@ function addRoots(links: string[], targets: Set<string>, roots: string[]): void 
 /**
  * Whether the project has a Vue, Svelte, or Astro file that `bun lint` would check, also behind a symlink. Outside a
  * git repository, and for the files in a linked directory, it can count a file that a .gitignore makes Bun ignore,
- * which only adds a command that checks nothing.
+ * which only adds a command that checks nothing. The same is so for a file that only .eslintignore excludes.
  */
 export function hasComponentFiles(cwd: string): boolean {
   const project = resolve(cwd)

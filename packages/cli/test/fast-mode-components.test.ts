@@ -105,6 +105,15 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
     expect(read('AGENTS.md')).toBe(agents)
   })
 
+  test('AGENTS.md names the component check also without the TypeScript guide', () => {
+    write('App.vue', VUE)
+    installPackages()
+    expect(run(['init', '--fast', '--yes', '--lang', 'go']).status).toBe(0)
+    const agents = read('AGENTS.md')
+    expect(agents).toContain('also checks the scripts of Vue, Svelte, and Astro files')
+    expect(agents).not.toContain('Linters:')
+  })
+
   test('doctor names a lint:fix that was kept without the component files', () => {
     setUp()
     declarePackages()
@@ -147,6 +156,28 @@ test('does not count component files that the lint commands skip', () => {
 
   mkdirSync(join(dir, 'src/pages'), { recursive: true })
   write('src/pages/index.astro', '')
+  expect(hasComponentFiles(dir)).toBe(true)
+})
+
+test('counts component files that only the global ignore file of git names', () => {
+  spawnSync('git', ['init', '-q'], { cwd: dir })
+  const excludes = join(root, 'global-ignore')
+  writeFileSync(excludes, 'App.vue\n')
+  spawnSync('git', ['config', 'core.excludesFile', excludes], { cwd: dir })
+  write('App.vue', VUE)
+  expect(hasComponentFiles(dir)).toBe(true)
+})
+
+test('walks the target of a link whose name the mode ignores through another link', () => {
+  spawnSync('git', ['init', '-q'], { cwd: dir })
+  write('.gitignore', 'node_modules\ndist\n')
+  mkdirSync(join(dir, 'dist'))
+  write('dist/App.vue', VUE)
+  symlinkSync('dist', join(dir, 'LICENSE-alias'))
+  expect(hasComponentFiles(dir)).toBe(false)
+
+  // The file system sets the order of the walk, so the ignored name can come first.
+  symlinkSync('dist', join(dir, 'pages'))
   expect(hasComponentFiles(dir)).toBe(true)
 })
 
