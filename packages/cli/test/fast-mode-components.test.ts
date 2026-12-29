@@ -8,7 +8,7 @@ import { hasComponentFiles } from '../src/fast-files.js'
 import { FAST_MODE_TOOLS, fastModeConflicts } from '../src/fast-mode.js'
 import { fastModeScripts, readScripts } from '../src/fast-scripts.js'
 import { readPackageJson } from '../src/fs-utils.js'
-import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, problems, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
+import { bin, bun, DATA_LINT, declarePackages, dir, hasBunFmt, installPackages, problems, read, root, run, setUp, snapshot, useFastProject, write, YAML_LINT } from './test-utils/fast-project.js'
 
 const VUE = '<script setup lang="ts">\nconst props = defineProps<{ name: string }>()\n</script>\n\n<template>\n  <p>{{ props.name }}</p>\n</template>\n'
 
@@ -24,7 +24,13 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
   test('sets up commands that check the scripts of all three types, also without a JS or TS file', () => {
     write('App.vue', VUE)
     setUp()
-    expect(readScripts(dir)).toEqual(fastModeScripts(dir, true))
+    const components = (fix = ''): string => `bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin${fix} --no-error-on-unmatched-pattern "**/*.{vue,svelte,astro}"`
+    expect(readScripts(dir)).toEqual({
+      'lint': `bun lint --no-script --no-error-on-unmatched-pattern && ${components()} && ${DATA_LINT} && ast-grep scan && ${YAML_LINT}`,
+      'lint:fix': `bun lint --no-script --fix --no-error-on-unmatched-pattern && ${components(' --fix')}`,
+      'format': 'bun fmt --no-script',
+      'format:check': 'bun fmt --no-script --check',
+    })
     expect(bun('run', 'lint').status).toBe(0)
 
     rmSync(join(dir, 'index.ts'))

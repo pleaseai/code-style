@@ -46,11 +46,11 @@ Considered and not built:
 
 The new checks are two commands with their own shipped settings, next to the ones for code. The `lint` script of a project without component files becomes:
 
-`bun lint --no-script && bun -c=<bun-lint-config>/data.toml lint --no-script --flavor eslint --config <bun-lint-config>/data.config.mjs --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}" && ast-grep scan && ast-grep scan -c <ast-grep-config>/yaml.sgconfig.yml --no-ignore hidden`
+`bun lint --no-script --no-error-on-unmatched-pattern && bun -c=<bun-lint-config>/data.toml lint --no-script --flavor eslint --config <bun-lint-config>/data.config.mjs --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}" && ast-grep scan && ast-grep scan -c <ast-grep-config>/yaml.sgconfig.yml --no-ignore hidden`
 
 With component files, the component command stays second. The two paths are relative to the project, with forward slashes, and point at the installed packages, which can be at the workspace root. `init` and `doctor` get the commands from the same function.
 
-The YAML rules have their own directory and config in `@pleaseai/ast-grep-config`. Adding them to the project's `sgconfig.yml` was rejected: `--no-ignore hidden` would then apply to the code rules too, and `init` would have to change a file the project owns. Putting them in `rules/` was rejected because ESLint projects load all of it. These rules are errors, unlike the others in the package, because the lint script has to fail.
+The YAML rules have their own directory and config in `@pleaseai/ast-grep-config`. Adding them to the project's `sgconfig.yml` was rejected: `--no-ignore hidden` would then apply to the code rules too, and `init` would have to change a file the project owns. Putting them in `rules/` was rejected because the package's `sgconfig.yml` and the configs of projects load that whole directory, so the normal ast-grep scan of the code would run them too. These rules are errors, unlike the others in the package, because the lint script has to fail.
 
 A list in the source gives each of the 91 rules a group, and each lost rule a reason. The config, the tests, and the coverage script read it, so a rule that the ESLint config adds cannot go unnoticed.
 

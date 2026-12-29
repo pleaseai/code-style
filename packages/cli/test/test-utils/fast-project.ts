@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, expect } from 'bun:test'
 import { FAST_MODE_TOOLS } from '../../src/fast-mode.js'
 
+/** The commands of the `lint` script for data files, written out so that the tests do not take them from the code. */
+export const DATA_LINT = 'bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}"'
+export const YAML_LINT = 'ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden'
+
 const CLI = fileURLToPath(new URL('../../src/index.ts', import.meta.url))
 const PACKAGES = fileURLToPath(new URL('../../..', import.meta.url))
 export const hasBunFmt = Bun.semver.satisfies(Bun.version, '>=1.5.0')

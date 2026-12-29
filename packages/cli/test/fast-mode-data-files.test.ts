@@ -6,10 +6,8 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { FAST_MODE_TOOLS } from '../src/fast-mode.js'
 import { readScripts } from '../src/fast-scripts.js'
 import { readPackageJson } from '../src/fs-utils.js'
-import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, problems, read, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
+import { bin, bun, DATA_LINT, declarePackages, dir, hasBunFmt, installPackages, problems, read, run, setUp, snapshot, useFastProject, write, YAML_LINT } from './test-utils/fast-project.js'
 
-const DATA_LINT = 'bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}"'
-const YAML_LINT = 'ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden'
 const OLD_LINT = 'bun lint --no-script && ast-grep scan'
 
 /** A file of each kind with one problem, and the rule that reports it. */

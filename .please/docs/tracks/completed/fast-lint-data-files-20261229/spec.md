@@ -46,7 +46,7 @@ Decisions made for this track:
 - [ ] AC-006 (FR-3): When a Markdown file has an `eslint-disable-next-line` comment for one of the rules, the lint script shall not report that rule on the next line.
 - [ ] AC-007 (FR-4): When a YAML mapping has the same key twice, the lint script shall report the repeated key.
 - [ ] AC-008 (FR-4): When two different YAML mappings in one file each have a key of the same name, the lint script shall report neither.
-- [ ] AC-009 (FR-5): If a JSON, Markdown, or YAML file with a problem is ignored by git or lies in a directory such as `dist`, then the lint script shall not report it.
+- [ ] AC-009 (FR-5): If a JSON, Markdown, or YAML file with a problem is ignored by git or lies in a directory such as `dist`, then the lint script shall not report it. For JSON and Markdown files that git ignores, this needs a working `git` command.
 - [ ] AC-010 (FR-5): If a project has no JSON, Markdown, or YAML file besides ignored ones, then the lint script shall not fail for that reason.
 - [ ] AC-011 (FR-6): When `init --fast` runs in a workspace package whose dependencies are installed at the workspace root, the lint script it writes shall find the shipped settings.
 - [ ] AC-012 (FR-6): When `init --fast` runs in a project that also has Vue, Svelte, or Astro files, the lint script shall check those files and the data files.
@@ -74,4 +74,4 @@ Decisions made for this track:
 - Only rules that the ESLint setup turns on are added. Bun has more JSON and Markdown rules, such as `markdown/no-missing-label-refs`; they stay off.
 - `.json5` files lose the `jsonc/*` rules that forbid valid JSON5 syntax, such as hexadecimal numbers. This is an accepted loss.
 - If a later Bun version rejects the shipped config file, the lint script stops with an error and does not pass silently. Bun 1.5.0 does this when it does not recognize the plugin.
-- Measured on 2026-12-29 with Bun 1.5.0 on macOS x64: linting the 150 matching files of a copy of this repository took 0.11–0.13 s.
+- Measured on 2026-12-29 with Bun 1.5.0 on macOS x64: on a copy of this repository, the check of 129 JSON and Markdown files took 82–98 ms, and that of 84 YAML files 132–168 ms.
