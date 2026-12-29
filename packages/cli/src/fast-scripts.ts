@@ -38,12 +38,11 @@ function dataChecks(cwd: string): DataCheck[] {
 export function fastModeScripts(cwd: string, hasComponents: boolean) {
   const [data, yaml] = dataChecks(cwd).map(({ command }) => command)
   const components = hasComponents ? [`${COMPONENT_LINT} ${COMPONENT_FILES}`] : []
+  const componentFixes = hasComponents ? [`${COMPONENT_LINT} --fix ${COMPONENT_FILES}`] : []
   return {
-    // A project without JS and TS files still runs the other checks.
+    // A project without JS and TS files still passes `lint:fix` and runs the other checks of `lint`.
     'lint': ['bun lint --no-script --no-error-on-unmatched-pattern', ...components, data, 'ast-grep scan', yaml].join(' && '),
-    'lint:fix': hasComponents
-      ? `bun lint --no-script --fix --no-error-on-unmatched-pattern && ${COMPONENT_LINT} --fix ${COMPONENT_FILES}`
-      : 'bun lint --no-script --fix',
+    'lint:fix': ['bun lint --no-script --fix --no-error-on-unmatched-pattern', ...componentFixes].join(' && '),
     'format': 'bun fmt --no-script',
     'format:check': 'bun fmt --no-script --check',
   }

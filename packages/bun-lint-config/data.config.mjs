@@ -47,14 +47,15 @@ if (gitEnv.GIT_WORK_TREE === undefined) {
  * Empty outside a repository, and git does not look into submodules or other repositories inside this one.
  */
 function gitIgnored(...args) {
-  // Like Bun for code, leave out the global ignore file of the user.
-  const { status, stdout } = spawnSync('git', ['-c', 'core.excludesFile=', 'ls-files', '-iz', '--exclude-standard', ...args], { env: gitEnv, encoding: 'utf-8', maxBuffer: Infinity })
+  // Like Bun for code, leave out the global ignore file of the user, and match the case of an ignored name, which git
+  // does not by default on macOS and Windows.
+  const { status, stdout } = spawnSync('git', ['-c', 'core.excludesFile=', '-c', 'core.ignorecase=false', 'ls-files', '-iz', '--exclude-standard', ...args], { env: gitEnv, encoding: 'utf-8', maxBuffer: Infinity })
   // In a project that is an ignored directory itself, git lists `./`. Nothing counts as ignored there.
   return status === 0 ? stdout.split('\0').filter(path => path !== '' && path !== './') : []
 }
 
 function escapeGlob(path) {
-  return path.replace(/[\\!*?[\]{}()|+@]/g, String.raw`\$&`)
+  return path.replace(/[\\!#*?[\]{}()|+@]/g, String.raw`\$&`)
 }
 
 const ignored = [...gitIgnored('--others', '--directory'), ...gitIgnored('--cached')].map(escapeGlob)

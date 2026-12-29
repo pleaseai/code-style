@@ -46,7 +46,7 @@ describe.skipIf(!hasBunFmt)('the lint script of init --fast', () => {
   test('reports problems in JSON, Markdown, and YAML files', () => {
     setUp()
     expect(readScripts(dir).lint).toBe(`bun lint --no-script --no-error-on-unmatched-pattern && ${DATA_LINT} && ast-grep scan && ${YAML_LINT}`)
-    expect(readScripts(dir)['lint:fix']).toBe('bun lint --no-script --fix')
+    expect(readScripts(dir)['lint:fix']).toBe('bun lint --no-script --fix --no-error-on-unmatched-pattern')
     expectDataChecks()
   })
 
@@ -56,6 +56,8 @@ describe.skipIf(!hasBunFmt)('the lint script of init --fast', () => {
     setUp()
     const passing = bun('run', 'lint')
     expect(passing.status, passing.stdout + passing.stderr).toBe(0)
+    const fixing = bun('run', 'lint:fix')
+    expect(fixing.status, fixing.stdout + fixing.stderr).toBe(0)
     write('README.md', '# App\n\n[Setup](#setup)\n')
     const res = bun('run', 'lint')
     expect(res.stdout + res.stderr).toContain('no-missing-link-fragments')

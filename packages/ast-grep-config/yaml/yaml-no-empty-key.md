@@ -30,10 +30,16 @@ Add the missing key, or remove the pair.
 
 ## Known gaps
 
-The sample below is missed. ESLint reports it, and a test checks it.
+The samples below are missed. ESLint reports them, and a test checks them.
 
 An empty key with an anchor or a tag:
 
 ```txt
 &anchor : 1
+```
+
+An empty `?` key after another entry in braces or brackets, which tree-sitter cannot parse:
+
+```txt
+{ a: 1, ? : 2 }
 ```

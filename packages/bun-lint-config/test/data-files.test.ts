@@ -119,10 +119,10 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
   })
 
   test('data.config.mjs skips what git ignores, and nothing else with such a name', () => {
-    const ignored = ['out/a.json', 'r[id]/a.json', 'star*.json', '!neg.json', 'a(b).json', '{x,y}.json', '한글.json', 'tracked.json', 'packages/b/local.json']
-    const kept = ['src/out.json', 'ri/a.json', 'star-1.json', 'x.json', 'local.json', '.github/a.json', 'packages/b/a.json']
+    const ignored = ['out/a.json', 'r[id]/a.json', 'star*.json', '!neg.json', 'a(b).json', '{x,y}.json', '한글.json', 'tracked.json', 'packages/b/local.json', '#local/a.json', '#draft.json']
+    const kept = ['src/out.json', 'ri/a.json', 'star-1.json', 'x.json', 'local.json', '.github/a.json', 'packages/b/a.json', 'src/#draft.json']
     const dir = project({
-      '.gitignore': ['/out/', '/r\\[id\\]/', '/star\\*.json', '/\\!neg.json', '/a(b).json', '/{x,y}.json', '/한글.json', '/tracked.json'].join('\n'),
+      '.gitignore': ['/out/', '/r\\[id\\]/', '/star\\*.json', '/\\!neg.json', '/a(b).json', '/{x,y}.json', '/한글.json', '/tracked.json', '/#local/', '/#draft.json'].join('\n'),
       'packages/b/.gitignore': 'local.json\n',
       ...Object.fromEntries([...ignored, ...kept].map(name => [name, broken])),
     })
@@ -130,6 +130,14 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
       expect(Bun.spawnSync(['git', ...args], { cwd: dir }).exitCode).toBe(0)
     }
     expect(Object.keys(lintData(dir).found).sort()).toEqual([...kept].sort())
+  })
+
+  test('data.config.mjs matches the case of an ignored name, as `bun lint` does for code', () => {
+    const dir = project({ '.gitignore': 'Foo.*\n', 'foo.json': broken })
+    for (const args of [['init', '-q'], ['config', 'core.ignorecase', 'true']]) {
+      expect(Bun.spawnSync(['git', ...args], { cwd: dir }).exitCode).toBe(0)
+    }
+    expect(Object.keys(lintData(dir).found)).toEqual(['foo.json'])
   })
 
   test('data.config.mjs reads the root .gitignore in a subdirectory with GIT_DIR set, as in a hook', () => {

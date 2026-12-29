@@ -57,7 +57,7 @@ With Bun as the package manager, `ast-grep` prints a warning on every run until 
 {
   "scripts": {
     "lint": "bun lint --no-script --no-error-on-unmatched-pattern && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
-    "lint:fix": "bun lint --no-script --fix",
+    "lint:fix": "bun lint --no-script --fix --no-error-on-unmatched-pattern",
     "format": "bun fmt --no-script",
     "format:check": "bun fmt --no-script --check"
   }
