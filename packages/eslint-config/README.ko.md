@@ -10,7 +10,7 @@
 - 포매팅 자동 수정 (Prettier **없이** 독립적으로 사용하도록 설계됨)
 - [ESLint Flat config](https://eslint.org/docs/latest/use/configure/configuration-files-new), 쉽게 조합 가능!
 - TypeScript, JSX, Vue, JSON, YAML, Markdown 등 기본 지원
-- 선택적 [React](#react), [Nextjs](#nextjs), [Svelte](#svelte), [UnoCSS](#unocss), [Astro](#astro), [Solid](#solid), [Angular](#angular) 지원
+- 선택적 [React](#react), [Next.js](#nextjs), [Svelte](#svelte), [UnoCSS](#unocss), [Astro](#astro), [Solid](#solid), [Angular](#angular) 지원
 - CSS, HTML, XML 등을 위한 선택적 [포매터](#포매터) 지원
 - [`eslint-plugin-package-json`](#package-json-린트) 설정 포함
 - ESLint v10.4.0 이상 필요
@@ -289,7 +289,7 @@ export default pleaseai({
 bun add -D @eslint-react/eslint-plugin eslint-plugin-react-refresh
 ```
 
-### Nextjs
+### Next.js
 
 ```js
 import pleaseai from '@pleaseai/eslint-config'
