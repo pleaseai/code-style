@@ -162,6 +162,7 @@ graph LR
       Evidence: `bun test` in `packages/cli` as above
 - [x] (2026-12-29 KST) T007 Document the checks and measure them (SHA: `246387b`)
       Evidence: in `apps/docs`, `bun run typecheck` -> 0 errors, `bun run lint:docs` -> 26 files without problems, `bun run build` -> 27 pages; browser check of the guide in both languages -> the new section, tables, and anchors are there, without console errors; ten runs on a copy of this repository -> 86 ms for JSON and Markdown, 143 ms for YAML, no problem reported
+- [x] (2026-12-29 20:28 KST) Review-stage commits (SHA: `95c796f`, `e5f378c`, `3459c87`)
 
 ## Decision Log
 
@@ -185,3 +186,26 @@ graph LR
   Evidence: a formatted file still reports the heading; the pair of comments does not
 - Observation: the time of `yaml-no-duplicate-key` grows with the square of the keys directly in one mapping, about 1 s for 1,000 keys.
   Evidence: `packages/ast-grep-config/yaml/yaml-no-duplicate-key.md`
+
+## Outcomes & Retrospective
+
+### What Was Shipped
+
+- The `lint` script of `please-style init --fast` checks JSON and Markdown files with `bun lint` and YAML files with ast-grep, without further packages. It also works in a project without code files.
+- `doctor` names the data file checks that a script lacks, with the command to add. `init` stops when an installed package is too old to have them.
+- The shared format settings sort `package.json`.
+- A list in the source gives each of the 91 ESLint rules for data files a group: 38 are replaced by the formatter, 33 by the new checks, and 20 are lost, each with a reason.
+
+### What Went Well
+
+- The tests run the shipped commands in temporary projects, so the undocumented config of `bun lint` is covered as users run it.
+- The review ended after three rounds. The spec and the guides listed the accepted limits, so the reviewers did not report them again.
+
+### What Could Improve
+
+- Half of the review findings were about ignored files: names with a hash sign, letter case, git hooks, and a git command that fails. `bun lint` applies no `.gitignore` with `--config`, so this code replaces a feature of the tool. A list of such cases in the plan would have found them earlier.
+- A change of `lint` for projects without code files left out `lint:fix`. The two scripts need the same test.
+
+### Tech Debt Created
+
+- TD-021: the check of JSON and Markdown files depends on behavior that Bun does not document.
