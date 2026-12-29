@@ -417,7 +417,7 @@ async function foo(msg: string): Promise<void> {
 }
 ```
 
-The trigger comment is one-off; it's removed along with the transformation.
+Most triggers are one-off: the transformation removes the comment. `/// keep-sorted` keeps its comment, so every later `eslint --fix` sorts the code again.
 
 ### Formatters
 

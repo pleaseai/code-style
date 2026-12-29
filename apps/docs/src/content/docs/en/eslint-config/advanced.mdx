@@ -82,7 +82,7 @@ async function greet(name: string): Promise<void> {
 }
 ```
 
-The trigger comment is one-off: the transformation removes it.
+Most triggers are one-off: the transformation removes the comment. `/// keep-sorted` keeps its comment, so every later `eslint --fix` sorts the code again.
 
 ## Anti-slop Rules
 
