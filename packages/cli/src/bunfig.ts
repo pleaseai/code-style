@@ -135,7 +135,7 @@ export function blockIgnorePatterns(cwd: string): string[] {
 }
 
 export function ignorePatternsOf(toml: string): string[] {
-  const list = /^ignorePatterns = \[(.*?)\]\s*$/ms.exec(toml)?.[1] ?? ''
+  const list = /^ignorePatterns\s*=\s*\[(.*?)\]\s*$/ms.exec(toml)?.[1] ?? ''
   return Array.from(list.matchAll(/"(?:[^"\\]|\\.)*"/g), ([pattern]) => JSON.parse(pattern) as string)
 }
 
