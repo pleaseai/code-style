@@ -5,6 +5,7 @@ import { ESLint } from 'eslint'
 import { parse } from 'smol-toml'
 import { pleaseai } from '../../eslint-config/src/index'
 import builtin from '../builtin-rules.json'
+import { DATA_PATHS, groupOf } from '../src/data-rules'
 import { compareIds } from '../src/generate'
 import { isOn, toPluginRule } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
@@ -16,7 +17,6 @@ import { CODE_PATHS } from '../src/sources'
  * A rule counts when it is on for at least one of the sample paths below; the
  * paths do not have to exist. Pass `--list` to print the rule names.
  */
-const DATA_PATHS = ['package.json', 'tsconfig.json', 'a.json', 'a.jsonc', 'a.json5', '.vscode/settings.json', 'a.yml', '.github/workflows/ci.yml', 'pnpm-workspace.yaml', 'a.toml', 'README.md']
 
 interface LintToml {
   lint: { rules?: Linter.RulesRecord, overrides: { rules: Linter.RulesRecord }[] }
@@ -107,5 +107,7 @@ for (const [name, options] of Object.entries({ 'default': {}, 'quality + strict'
   for (const [title, ids] of groupBy(code, classify)) {
     print(title, ids)
   }
-  print('data files, no replacement', data)
+  for (const [title, ids] of groupBy(data, id => groupOf(id) ?? 'no group')) {
+    print(`data files, ${title}`, ids)
+  }
 }

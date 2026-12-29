@@ -9,9 +9,15 @@ const NODE_MODULES = fileURLToPath(new URL('../../../../node_modules', import.me
 
 /** Creates a temporary project with the packages of this repository. The caller removes it. */
 export function createBunProject(files: Record<string, string> = {}): string {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'bun-lint-config-')))
+  const dir = createProject(files)
   // Plugins resolve from the directory of bunfig.toml upward.
   symlinkSync(NODE_MODULES, join(dir, 'node_modules'))
+  return dir
+}
+
+/** Creates a temporary project without any package. The caller removes it. */
+export function createProject(files: Record<string, string> = {}): string {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'bun-lint-config-')))
   for (const [file, code] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, file)), { recursive: true })
     writeFileSync(join(dir, file), code)
@@ -19,14 +25,14 @@ export function createBunProject(files: Record<string, string> = {}): string {
   return dir
 }
 
-/** Returns `createBunProject` for the tests of a file, with each project removed after its test. */
-export function useBunProjects(): typeof createBunProject {
+/** Returns `create` for the tests of a file, with each project removed after its test. */
+export function useBunProjects(create = createBunProject): typeof createBunProject {
   const dirs: string[] = []
   afterEach(() => {
     dirs.splice(0).forEach(dir => rmSync(dir, { recursive: true, force: true }))
   })
   return (files) => {
-    const dir = createBunProject(files)
+    const dir = create(files)
     dirs.push(dir)
     return dir
   }
