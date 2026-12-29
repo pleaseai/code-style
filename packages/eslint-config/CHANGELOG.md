@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/pleaseai/code-style/compare/eslint-config-v0.3.0...eslint-config-v0.4.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** test/no-only-tests is replaced by test/no-focused-tests. Rename it in eslint-disable comments and in rules. antfu 11 can also report new auto-fixable style errors.
+
+### Miscellaneous Chores
+
+* **deps:** upgrade @antfu/eslint-config to 11 ([#152](https://github.com/pleaseai/code-style/issues/152)) ([8489646](https://github.com/pleaseai/code-style/commit/84896467fa0a8c369f32d059f5ddeeb5bf222e95))
+
 ## [0.3.0](https://github.com/pleaseai/code-style/compare/eslint-config-v0.2.0...eslint-config-v0.3.0) (2026-12-19)
 
 
