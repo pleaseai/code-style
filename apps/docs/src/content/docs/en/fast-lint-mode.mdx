@@ -168,7 +168,7 @@ jobs:
       - run: bun run format:check
 ```
 
-`please-style doctor` reports the installed Bun version, each part of the mode, and any config that conflicts with it.
+`please-style doctor` reports the installed Bun version, each part of the mode, any config that conflicts with it, and [rule names in disable comments](#rename-rules-in-disable-comments) that `bun lint` ignores.
 
 ## Move from ESLint
 
@@ -178,9 +178,41 @@ jobs:
 2. Delete the listed config files, the `eslintConfig` and `prettier` keys in `package.json`, and the `prettier` key in `package.yaml`.
 3. Remove the packages, for example `bun remove eslint prettier @pleaseai/eslint-config @pleaseai/prettier-config`, and the ESLint plugins you installed.
 4. Run `init --fast`, then format and fix as in [Setup](#setup).
-5. Check the disable comments. `bun lint` reads `eslint-disable`, but some rules have another name: `antfu/no-top-level-await` is now `n/no-top-level-await`. The [plugin rules](#disable-comments-for-plugin-rules) have a few more. ast-grep uses `// ast-grep-ignore`.
+5. Run `please-style doctor` and [rename the rules in disable comments](#rename-rules-in-disable-comments) that it lists.
 
 Expect a large first format change: `bun fmt` follows Prettier, so it writes `} else {` on one line, puts `;` between type members, and wraps lines at 120 characters. Before the first `lint:fix`, read [the note on methods that use `super`](https://github.com/pleaseai/code-style/tree/main/packages/bun-lint-config#formatting-with-bun-fmt).
+
+### Rename rules in disable comments
+
+`bun lint` reads `eslint-disable` comments, but some rules have another name than in the ESLint config. It ignores the old name without a message, so the problem is reported again. `please-style doctor` lists each old name with its file, line, and new name. It does not change your code:
+
+```text
+src/a.ts:12  ts/no-explicit-any -> @typescript-eslint/no-explicit-any
+```
+
+| Name in the ESLint config        | Name in `bun lint`                                                |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `ts/*`                           | `@typescript-eslint/*`                                            |
+| `test/*`                         | `vitest/*`, but `test/no-only-tests` is `vitest/no-focused-tests` |
+| `antfu/no-top-level-await`       | `n/no-top-level-await`                                            |
+| `e18e/prefer-array-some`         | `unicorn/prefer-array-some`                                       |
+| `e18e/prefer-date-now`           | `unicorn/prefer-date-now`                                         |
+| `e18e/prefer-object-has-own`     | `prefer-object-has-own`                                           |
+| `e18e/prefer-regex-test`         | `unicorn/prefer-regexp-test`                                      |
+| `style/jsx-curly-brace-presence` | `react/jsx-curly-brace-presence`                                  |
+| `unused-imports/no-unused-vars`  | `@typescript-eslint/no-unused-vars`                               |
+
+The [plugin rules](#disable-comments-for-plugin-rules) have a few more, which `doctor` lists when your project uses these rules.
+
+- Rename the rule in the `eslint-enable` comment too. With the old name there, the rule stays off to the end of the file.
+- In Vue, Svelte, and Astro files, most old names still work, such as `ts/no-explicit-any`. `doctor` lists only the ones that do not.
+- A `quality/*` rule runs in ast-grep, which does not read `eslint-disable`. Use `// ast-grep-ignore: ts-quality-no-reflect-get` with the rule ID that `ast-grep scan` prints.
+
+`doctor` needs a `@pleaseai/bun-lint-config` that has the list of names, and says so when yours is too old. It does not find:
+
+- names in `/* eslint rule: "off" */` and `oxlint-disable` comments
+- comments in the frontmatter of Astro files
+- rules that the mode does not have, such as most `style/*` rules, whose comments you can delete
 
 ## Change a rule
 
@@ -237,7 +269,7 @@ A few problems are reported twice, by a built-in rule and by a plugin rule that 
 
 ### Disable comments for plugin rules
 
-Use the rule name that `bun lint` prints. It ignores a comment with the ESLint name of these rules:
+Use the rule name that `bun lint` prints. It ignores a comment with the ESLint name of these rules, and `please-style doctor` [lists such comments](#rename-rules-in-disable-comments):
 
 | Name in the ESLint config    | Name in `bun lint`                    |
 | ---------------------------- | ------------------------------------- |

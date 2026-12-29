@@ -14,11 +14,30 @@ of a `bunfig.toml`. The package ships five files:
 | `strict.toml`       | `[[lint.overrides]]` | after any of these, for the [strict rules](#strict-rules)                          |
 | `fmt.toml`          | `[fmt]`              | together with `lint-fmt.toml` or `lint-plugins.toml`, as the settings of `bun fmt` |
 
+`rule-names.json` is not for your `bunfig.toml`: `please-style doctor` reads it to
+find [old rule names in disable comments](#old-names-in-disable-comments).
+
 All but `fmt.toml` are generated from the ESLint config; nothing in them is
 written by hand.
 
 `bun lint` needs Bun 1.5.0 or later. bunfig.toml has no `extends`,
 so the tables are copied into your project's `bunfig.toml`.
+
+## Old names in disable comments
+
+`bun lint` reads `eslint-disable`, `eslint-disable-line`,
+`eslint-disable-next-line`, and `eslint-enable` comments, but ignores a rule name
+it does not know, without a message. Some rules have another name in Bun than in
+`@pleaseai/eslint-config`: `ts/*` is `@typescript-eslint/*`, `test/*` is
+`vitest/*`, and a few single rules changed too, such as
+`antfu/no-top-level-await` to `n/no-top-level-await`. `rule-names.json` has all of
+them.
+
+In a project of the fast lint mode, `please-style doctor` lists the old names with
+their file, line, and new name. The
+[guide](https://code-style.pages.dev/en/fast-lint-mode#rename-rules-in-disable-comments)
+has the names and what `doctor` does not find. A `quality/*` rule runs in
+ast-grep: use `// ast-grep-ignore` with the rule ID that `ast-grep scan` prints.
 
 ## What it covers
 
