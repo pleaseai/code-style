@@ -244,9 +244,9 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
     expect(korean).toContain('이름을 지우세요:')
     expect(korean).toContain('바로 위에 새 주석을 쓰세요:')
     expect(snapshot()).toEqual(before)
-    const json = lint(DATA_LINT)
+    const json = lint(DATA_LINT, '--format=json')
     expect(json.status).toBe(1)
-    expect(json.output.match(/Definition for rule 'jsonc\/[^']+' was not found/g)).toHaveLength(4)
+    expect(json.stdout.match(/Definition for rule 'jsonc\/[^']+' was not found/g)).toHaveLength(4)
     expect(lint(YAML_LINT).status).toBe(1)
 
     writeFiles({
