@@ -56,7 +56,7 @@ export default withNuxt(
 
 ## 왜 `standalone: false`인가요?
 
-이 옵션 없이는 `@nuxt/eslint`와 `@pleaseai/eslint-config`가 모두 JS/TS/Vue 플러그인을 설치해서 중복 규칙 경고가 발생하고, 해결된 설정 크기가 두 배가 됩니다. `standalone: false`로 설정하면 모듈을 Nuxt만 아는 부분(auto-import, component 디렉터리 전역, 페이지 구조)으로 한정하고, 언어 도구는 `@pleaseai/eslint-config`가 담당하도록 할 수 있습니다.
+이 옵션 없이는 `@nuxt/eslint`와 `@pleaseai/eslint-config`가 모두 JS/TS/Vue 플러그인을 설치해서 중복 규칙 경고가 발생하고, 해결된 설정 크기가 두 배가 됩니다. `standalone: false`로 설정하면 모듈을 Nuxt만 아는 부분(auto-import, components 디렉터리 전역, 페이지 구조)으로 한정하고, 언어 도구는 `@pleaseai/eslint-config`가 담당하도록 할 수 있습니다.
 
 ## ESLint 실행
 
