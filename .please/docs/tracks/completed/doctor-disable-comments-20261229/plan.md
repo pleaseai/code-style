@@ -146,6 +146,7 @@ graph LR
       Evidence: the packed CLI in an empty project, in English and Korean: it lists the old names in `.ts`, `.vue`, and `.storybook` files and is OK after they are renamed; without ast-grep, and with the published `@pleaseai/bun-lint-config@2.3.0`, it says that the comments were not checked and what to install
 - [x] (2026-12-29 KST) T005 Document the check (SHA: `01a425b`)
       Evidence: in `apps/docs`, `bun run typecheck` -> 0 errors, `bun run lint:docs` -> 26 files without problems, `bun run build` -> 27 pages; browser check of the guide and the CLI page in both languages -> the new section, table, and anchors are there, without console errors
+- [x] (2026-12-29 KST) Review-stage commits (SHA: `bdcf9da`, `84f3112`, `4626346`, `6b801a5`, `5c10537`)
 
 ## Decision Log
 
@@ -161,3 +162,29 @@ graph LR
   Evidence: the comparison of comment forms in `packages/cli/test/disable-comments.test.ts`, for `.ts` and `.vue` files
 - Observation: `init` writes `ignorePatterns` over several lines, although `lint-fmt.toml` has them on one. Reading only the one-line form listed comments in `node_modules` and `dist`.
   Evidence: the test of the checked files failed until the reader accepted both forms
+- Observation: ast-grep reads a script without `lang` as JavaScript, but it is TypeScript in Astro files. A type such as `Array<HTMLElement>` then hides the comments after it.
+  Evidence: `plain.astro` in `packages/cli/test/disable-comments.test.ts`, which failed before `5c10537`
+- Observation: The JSON output of ast-grep has the whole source line for each match. One bundle of 1 MB on one line with 3000 comments made more than 512 MB of output.
+  Evidence: `bundle.js` in the same test
+
+## Outcomes & Retrospective
+
+### What Was Shipped
+
+- `please-style doctor` lists the rule names in disable and enable comments that `bun lint` ignores in the fast lint mode, with the file, the line, and the new name. It says when it could not check the comments and what to install.
+- `@pleaseai/bun-lint-config` has `rule-names.json`, a generated list of old and new names. The tests check each name with `bun lint`.
+- The guide in both languages and the package README have the names and what `doctor` does not find.
+
+### What Went Well
+
+- One test compares the parser with both lint commands on 36 forms of comments. It showed that the two commands read comments differently, and it settled a wrong claim in the review.
+- The reviewers compared `doctor` with `bun lint` on their own projects and found cases that the tests did not have.
+
+### What Could Improve
+
+- Two fixes from the review caused new problems that the next round found: the large output of `ast-grep run`, and duplicate lines in files with several scripts. A change of the search command needs a test with several scripts and with a large file from the start.
+- The review needed five rounds. The later ones reported mostly rare forms of code. A list of accepted limits in the spec would have ended it earlier.
+
+### Tech Debt Created
+
+- None. [PR #147](https://github.com/pleaseai/code-style/pull/147) lists the known issues.
