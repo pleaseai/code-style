@@ -1,12 +1,15 @@
 {
   "track_id": "doctor-disable-comments-20261229",
   "type": "feature",
-  "status": "planned",
+  "status": "in_progress",
   "created_at": "2026-12-29T03:17:57Z",
-  "updated_at": "2026-12-29T03:17:57Z",
+  "updated_at": "2026-12-29T03:51:12Z",
   "issue": "#140",
-  "pr": "",
+  "pr": "https://github.com/pleaseai/code-style/pull/147",
   "project": "",
   "project_item_id": "",
-  "issue_linked": true
+  "issue_linked": true,
+  "code_pr": "https://github.com/pleaseai/code-style/pull/147",
+  "code_branch": "tracks/doctor-disable-comments-20261229",
+  "stack_tool": "gh-stack"
 }
