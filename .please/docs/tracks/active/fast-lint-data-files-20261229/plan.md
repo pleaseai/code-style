@@ -145,3 +145,13 @@ graph LR
 - A project outside a git repository → the command checks its files and does not fail (T002)
 - An installed package from before this change → the run stops before it writes a script that cannot run (T005)
 - A script that a project edited to turn a rule off → `doctor` does not call the check missing (T006)
+
+## Progress
+
+## Decision Log
+
+- Decision: run the YAML rules from a shipped config, not from the project's `sgconfig.yml`
+  Rationale: the check needs `--no-ignore hidden`, which must not reach the code rules, and the project's file stays untouched
+  Date/Author: 2026-12-29 / Claude
+
+## Surprises & Discoveries
