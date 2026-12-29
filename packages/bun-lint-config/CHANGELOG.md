@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v3.0.0...bun-lint-config-v3.1.0) (2026-12-29)
+
+
+### Features
+
+* check JSON, Markdown, and YAML files in the fast lint mode ([#150](https://github.com/pleaseai/code-style/issues/150)) ([c5cb31d](https://github.com/pleaseai/code-style/commit/c5cb31de65275ed7f978cb640d52b9c08db433a5))
+
 ## [3.0.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.4.0...bun-lint-config-v3.0.0) (2026-12-29)
 
 

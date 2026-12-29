@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/pleaseai/code-style/compare/ast-grep-config-v0.1.3...ast-grep-config-v0.1.4) (2026-12-29)
+
+
+### Features
+
+* check JSON, Markdown, and YAML files in the fast lint mode ([#150](https://github.com/pleaseai/code-style/issues/150)) ([c5cb31d](https://github.com/pleaseai/code-style/commit/c5cb31de65275ed7f978cb640d52b9c08db433a5))
+
 ## [0.1.3](https://github.com/pleaseai/code-style/compare/ast-grep-config-v0.1.2...ast-grep-config-v0.1.3) (2026-12-29)
 
 
