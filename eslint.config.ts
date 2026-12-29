@@ -35,4 +35,8 @@ export default pleaseai({
     'slop/no-chained-type-assertions': 'off',
     'slop/no-trivial-type-aliases': 'off',
   },
+}, {
+  // Quotes code from Docus as it is upstream.
+  files: ['docs/adr/0002-workaround-docus-i18n-routing-bug.md/**'],
+  rules: { 'style/list-style': 'off' },
 })

@@ -190,19 +190,19 @@ jobs:
 src/a.ts:12  ts/no-explicit-any -> @typescript-eslint/no-explicit-any
 ```
 
-| ESLint 설정의 이름                     | `bun lint`의 이름                                                |
-| -------------------------------------- | ---------------------------------------------------------------- |
-| `ts/*`                                 | `@typescript-eslint/*`                                           |
-| `test/*`                               | `vitest/*`. 단, `test/no-only-tests`는 `vitest/no-focused-tests` |
-| `next/*`                               | `@next/next/*`                                                   |
-| `react-refresh/only-export-components` | `react/only-export-components`                                   |
-| `antfu/no-top-level-await`             | `n/no-top-level-await`                                           |
-| `e18e/prefer-array-some`               | `unicorn/prefer-array-some`                                      |
-| `e18e/prefer-date-now`                 | `unicorn/prefer-date-now`                                        |
-| `e18e/prefer-object-has-own`           | `prefer-object-has-own`                                          |
-| `e18e/prefer-regex-test`               | `unicorn/prefer-regexp-test`                                     |
-| `style/jsx-curly-brace-presence`       | `react/jsx-curly-brace-presence`                                 |
-| `unused-imports/no-unused-vars`        | `@typescript-eslint/no-unused-vars`                              |
+| ESLint 설정의 이름                     | `bun lint`의 이름                                                      |
+| -------------------------------------- | ---------------------------------------------------------------------- |
+| `ts/*`                                 | `@typescript-eslint/*`                                                 |
+| `test/*`                               | `vitest/*`. 이전 이름 `test/no-only-tests`는 `vitest/no-focused-tests` |
+| `next/*`                               | `@next/next/*`                                                         |
+| `react-refresh/only-export-components` | `react/only-export-components`                                         |
+| `antfu/no-top-level-await`             | `n/no-top-level-await`                                                 |
+| `e18e/prefer-array-some`               | `unicorn/prefer-array-some`                                            |
+| `e18e/prefer-date-now`                 | `unicorn/prefer-date-now`                                              |
+| `e18e/prefer-object-has-own`           | `prefer-object-has-own`                                                |
+| `e18e/prefer-regex-test`               | `unicorn/prefer-regexp-test`                                           |
+| `style/jsx-curly-brace-presence`       | `react/jsx-curly-brace-presence`                                       |
+| `unused-imports/no-unused-vars`        | `@typescript-eslint/no-unused-vars`                                    |
 
 [플러그인 규칙](#플러그인-규칙을-끄는-주석)에도 이름이 바뀐 것이 있습니다. 프로젝트가 이 규칙을 쓰면 `doctor`가 함께 보여 줍니다.
 
@@ -301,13 +301,13 @@ cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 
 ## 검사 범위
 
-`@pleaseai/eslint-config`가 JavaScript와 TypeScript에 기본으로 켜는 규칙 359개를 다음 도구가 대신합니다.
+`@pleaseai/eslint-config`가 JavaScript와 TypeScript에 기본으로 켜는 규칙 358개를 다음 도구가 대신합니다.
 
 | 대신하는 도구                                      | 규칙 수 |
 | -------------------------------------------------- | ------- |
 | `bun lint`의 같은 규칙                             | 153     |
 | `bun lint`에서 같은 일을 하는 네이티브 규칙        | 23      |
-| 레이아웃 규칙(`style/*`). `bun fmt`가 대신함       | 54      |
+| 레이아웃 규칙(`style/*`). `bun fmt`가 대신함       | 53      |
 | 선택해서 켜는 [플러그인 규칙](#플러그인-규칙-켜기) | 122     |
 | 없음                                               | 7       |
 

@@ -223,7 +223,7 @@ files = [ "**/__tests__/**/*.{,[cm]}[jt]s{,x}", "**/*.spec.{,[cm]}[jt]s{,x}", "*
 "n/no-top-level-await" = "off"
 no-unused-expressions = "off"
 "vitest/consistent-test-it" = [ "error", { fn = "it", withinDescribe = "it" } ]
-"vitest/no-focused-tests" = "error"
+"vitest/no-focused-tests" = [ "error", { fixable = false } ]
 "vitest/no-identical-title" = "error"
 "vitest/no-import-node-test" = "error"
 "vitest/prefer-hooks-in-order" = "error"

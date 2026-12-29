@@ -190,19 +190,19 @@ Expect a large first format change: `bun fmt` follows Prettier, so it writes `} 
 src/a.ts:12  ts/no-explicit-any -> @typescript-eslint/no-explicit-any
 ```
 
-| Name in the ESLint config              | Name in `bun lint`                                                |
-| -------------------------------------- | ----------------------------------------------------------------- |
-| `ts/*`                                 | `@typescript-eslint/*`                                            |
-| `test/*`                               | `vitest/*`, but `test/no-only-tests` is `vitest/no-focused-tests` |
-| `next/*`                               | `@next/next/*`                                                    |
-| `react-refresh/only-export-components` | `react/only-export-components`                                    |
-| `antfu/no-top-level-await`             | `n/no-top-level-await`                                            |
-| `e18e/prefer-array-some`               | `unicorn/prefer-array-some`                                       |
-| `e18e/prefer-date-now`                 | `unicorn/prefer-date-now`                                         |
-| `e18e/prefer-object-has-own`           | `prefer-object-has-own`                                           |
-| `e18e/prefer-regex-test`               | `unicorn/prefer-regexp-test`                                      |
-| `style/jsx-curly-brace-presence`       | `react/jsx-curly-brace-presence`                                  |
-| `unused-imports/no-unused-vars`        | `@typescript-eslint/no-unused-vars`                               |
+| Name in the ESLint config              | Name in `bun lint`                                                    |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `ts/*`                                 | `@typescript-eslint/*`                                                |
+| `test/*`                               | `vitest/*`; the old `test/no-only-tests` is `vitest/no-focused-tests` |
+| `next/*`                               | `@next/next/*`                                                        |
+| `react-refresh/only-export-components` | `react/only-export-components`                                        |
+| `antfu/no-top-level-await`             | `n/no-top-level-await`                                                |
+| `e18e/prefer-array-some`               | `unicorn/prefer-array-some`                                           |
+| `e18e/prefer-date-now`                 | `unicorn/prefer-date-now`                                             |
+| `e18e/prefer-object-has-own`           | `prefer-object-has-own`                                               |
+| `e18e/prefer-regex-test`               | `unicorn/prefer-regexp-test`                                          |
+| `style/jsx-curly-brace-presence`       | `react/jsx-curly-brace-presence`                                      |
+| `unused-imports/no-unused-vars`        | `@typescript-eslint/no-unused-vars`                                   |
 
 The [plugin rules](#disable-comments-for-plugin-rules) have a few more, which `doctor` lists when your project uses these rules.
 
@@ -301,13 +301,13 @@ cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 
 ## What the mode covers
 
-Of the 359 rules that `@pleaseai/eslint-config` turns on for JavaScript and TypeScript by default:
+Of the 358 rules that `@pleaseai/eslint-config` turns on for JavaScript and TypeScript by default:
 
 | Covered by                                           | Rules |
 | ---------------------------------------------------- | ----- |
 | `bun lint`, the same rule                            | 153   |
 | `bun lint`, a native rule that does the same         | 23    |
-| Layout rules (`style/*`), replaced by `bun fmt`      | 54    |
+| Layout rules (`style/*`), replaced by `bun fmt`      | 53    |
 | The opt-in [plugin rules](#turn-on-the-plugin-rules) | 122   |
 | Nothing                                              | 7     |
 

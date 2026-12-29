@@ -37,7 +37,7 @@ const prevNext = await getPrevNext(currentSlug, {
   overrides: { prev: entry.data.prev, next: entry.data.next },
 })
 // Pass `collection` so versioned pages (docs-<v>) get version-prefixed
-// breadcrumb hrefs — parity with the getSidebar call above.
+// breadcrumb hrefs, like the getSidebar call above.
 // i18n: the trail starts at the locale's landing page, and the locale
 // section itself (`/en`, `/ko`) is dropped so it isn't listed twice.
 const locale = getLocaleFromPath(currentSlug)
@@ -53,7 +53,7 @@ const editUrl = await getEditUrl(entry)
 const lastUpdated = entry.data.lastUpdated
   ?? await getLastUpdated(entry)
 // `tocOn` already implies `tableOfContents !== false`, but TS can't carry
-// that boolean narrowing to the value here — re-check it so `getTOC` only
+// that boolean narrowing to the value here. Re-check it so `getTOC` only
 // ever sees its options object (or undefined), never `false`.
 const tocConfig = entry.data.tableOfContents
 const toc = tocOn && tocConfig !== false ? getTOC(headings, tocConfig) : false

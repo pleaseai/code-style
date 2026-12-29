@@ -73,6 +73,16 @@ describe('pleaseai', () => {
   })
 })
 
+describe('markdown', () => {
+  test('reports a table row with a wrong number of cells as an error', async () => {
+    const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: await pleaseai() })
+
+    const [result] = await eslint.lintText('# Title\n\n| a | b |\n| - | - |\n| 1 | 2 | 3 |\n', { filePath: 'docs/notes.md' })
+
+    expect(result!.messages.map(({ ruleId, severity }) => ({ ruleId, severity }))).toEqual([{ ruleId: 'markdown/table-column-count', severity: 2 }])
+  })
+})
+
 describe('antislop', () => {
   test('does not lint file types that no config parses', async () => {
     const options = { antislop: true, vue: false, jsonc: false, markdown: false, yaml: false, toml: false }
@@ -86,6 +96,7 @@ describe('antislop', () => {
       'src/schema.graphql',
       'src/data.json',
       'src/notes.md',
+      'src/page.mdx',
       'src/config.yaml',
       'src/config.toml',
     ]
@@ -119,14 +130,17 @@ describe('antislop', () => {
     expect(await eslint.calculateConfigForFile('src/style.css')).toBeUndefined()
   })
 
-  test('reports em dashes in Markdown as warnings', async () => {
-    const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: await pleaseai({ antislop: true }) })
+  test('reports em dashes in Markdown and MDX as warnings', async () => {
+    const mdxParser = { files: ['**/*.mdx'], languageOptions: { parser: parserPlain } }
+    const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: await pleaseai({ antislop: true }, mdxParser) })
 
     const [markdown] = await eslint.lintText('# Title\n\na \u2014 b\n', { filePath: 'docs/notes.md' })
+    const [mdx] = await eslint.lintText('# Title\n\na \u2014 b\n', { filePath: 'docs/notes.mdx' })
     const [code] = await eslint.lintText('// a \u2014 b\nexport const a = 1\n', { filePath: 'src/a.ts' })
     const severityOf = (result: ESLint.LintResult) => result.messages.find(message => message.ruleId === 'slop/no-em-dash')?.severity
 
     expect(severityOf(markdown!)).toBe(1)
+    expect(severityOf(mdx!)).toBe(1)
     expect(severityOf(code!)).toBe(2)
   })
 

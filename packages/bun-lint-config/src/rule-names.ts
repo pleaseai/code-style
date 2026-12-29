@@ -34,6 +34,11 @@ const RENAMED_PREFIXES = {
   'vitest/': 'test/',
 }
 
+/** Names that earlier versions of eslint-config used, which disable comments may still have. */
+const FORMER_NAMES = {
+  'test/no-only-tests': 'vitest/no-focused-tests',
+}
+
 function toNameMap(names: Array<readonly [string, string]>): NameMap {
   return Object.fromEntries([...names].sort(([a], [b]) => compareIds(a, b)))
 }
@@ -50,8 +55,7 @@ export function ruleNames(configs: Linter.Config[], builtinRules: BuiltinRules):
   const accepted = new Set(builtinRules.rules.flatMap(rule => [rule.id, ...rule.aliases]))
   const renamed = builtinRules.rules.flatMap(({ id }) => Object.entries(RENAMED_PREFIXES)
     .flatMap(([prefix, eslintPrefix]) => id.startsWith(prefix) ? [[`${eslintPrefix}${id.slice(prefix.length)}`, id] as const] : []))
-  // RULE_MAP comes last: it names the rule that eslint-config runs as `test/no-only-tests`, for one.
-  const base = [...renamed, ...Object.entries(RULE_MAP)]
+  const base = [...renamed, ...Object.entries(RULE_MAP), ...Object.entries(FORMER_NAMES)]
     .filter(([name, bunId]) => !accepted.has(name) && !Object.hasOwn(FORMATTER_RULES, bunId))
 
   const taken = new Set([...accepted, ...base.map(([name]) => name)])

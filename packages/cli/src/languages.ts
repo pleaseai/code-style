@@ -28,10 +28,10 @@ export function detectLanguages(cwd: string): Language[] {
   return inOrder(MARKERS.flatMap(({ files, language }) => (files.some(f => existsSync(resolve(cwd, f))) ? [language] : [])))
 }
 
-export type LangFlag
-  = | { kind: 'none' }
-    | { kind: 'languages', languages: Language[] }
-    | { kind: 'invalid', value: string }
+export type LangFlag =
+  | { kind: 'none' }
+  | { kind: 'languages', languages: Language[] }
+  | { kind: 'invalid', value: string }
 
 const LEGACY_LOCALE_ALIASES: ReadonlySet<string | boolean> = new Set(['ko', 'en'])
 
