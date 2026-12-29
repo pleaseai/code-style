@@ -131,7 +131,7 @@ function dataIgnorePatterns(cwd: string): string[] {
 }
 
 // ast-grep cannot read the strings in single quotes that JSON5 has, so it could take text in them for a comment.
-const JSON_STRING_OR_COMMENT = /"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'|\/\/.*|\/\*[\s\S]*?\*\//g
+const JSON_STRING_OR_COMMENT = /"(?:[^"\\\n]|\\(?:\r\n|[\s\S]))*"|'(?:[^'\\\n]|\\(?:\r\n|[\s\S]))*'|\/\/.*|\/\*[\s\S]*?\*\//g
 
 /** `bun lint` reports these names as unknown, also next to the new name. */
 function namesInJson(cwd: string, ruleNames: RuleNames): IgnoredName[] {
@@ -151,10 +151,10 @@ function namesInJson(cwd: string, ruleNames: RuleNames): IgnoredName[] {
 
 /** An `eslint-enable` comment is left out: ast-grep has no such comment, and without `eslint-disable` it does nothing. */
 function namesInYaml(cwd: string, ruleNames: RuleNames): IgnoredName[] {
-  return extractYamlComments(cwd, dataIgnorePatterns(cwd), /eslint-disable/).flatMap(({ file, line, text }) =>
+  return extractYamlComments(cwd, dataIgnorePatterns(cwd), /eslint-disable/).filter(({ text }) => /^#\s*eslint-disable/.test(text)).flatMap(({ file, line, text }) =>
     namesInComment(text.replace(/^#/, '//'), false).flatMap(({ name }) => {
       const id = ruleNames.yaml.get(name)
-      return id === undefined || text.includes('eslint-enable') ? [] : [{ file, line, name, kind: 'yaml' as const, use: `ast-grep-ignore: ${id}` }]
+      return id === undefined ? [] : [{ file, line, name, kind: 'yaml' as const, use: `ast-grep-ignore: ${id}` }]
     }))
 }
 

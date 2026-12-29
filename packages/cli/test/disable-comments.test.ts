@@ -227,8 +227,9 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       'b.json': '/* eslint-disable\n  jsonc/sort-keys */\n{ "b": 1, "a": 2 }\n/* eslint-enable jsonc/sort-keys */\n',
       'c.json5': '// eslint-disable jsonc/no-dupe-keys, json/no-duplicate-keys\n{ a: \'\', a: \'it\\\'s\' }\n',
       'd.json5': '// eslint-disable json/no-empty-keys -- not jsonc/quotes\n{ a: \'// eslint-disable jsonc/quotes\', b: "/* eslint-disable jsonc/quotes */" }\n',
+      'crlf.json5': '{ a: \'x\\\r\n// eslint-disable jsonc/quotes -- why\', b: "x\\\r\n// eslint-disable jsonc/quotes -- why" }\r\n',
       'e.yml': '# eslint-disable-next-line yaml/no-empty-key\n: 1\n',
-      'f.yaml': 'a:\n  # eslint-disable-next-line yaml/no-empty-sequence-entry -- why\n  -\n# eslint-enable yaml/no-empty-sequence-entry\n',
+      'f.yaml': 'a:\n  # eslint-disable-next-line yaml/no-empty-sequence-entry -- until eslint-enable\n  -\n# eslint-enable yaml/no-empty-sequence-entry -- after eslint-disable\n',
       'g.yml': 'a: "# eslint-disable yaml/no-empty-key"\nb: |\n  # eslint-disable yaml/no-empty-key\n# eslint-disable yaml/quotes\n',
     })
     const before = snapshot()
