@@ -46,11 +46,14 @@ export function createFixture(files: Record<string, string>) {
 /** Run `ast-grep scan` in `cwd` and return its matches, with `/` in every path. */
 export function scanMatches(cwd: string, args: string[]): AstGrepMatch[] {
   const res = spawnSync(AST_GREP, ['scan', ...args, '--json=stream', '.'], { cwd, encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 })
-  if ((res.error !== null && res.error !== undefined) || res.status !== 0) {
-    throw new Error(`ast-grep scan failed (${AST_GREP}): ${res.error?.message ?? res.stderr}`)
-  }
-  return res.stdout.trim().split('\n').filter(Boolean).map((line) => {
+  const matches = (res.stdout ?? '').trim().split('\n').filter(Boolean).map((line) => {
     const match = JSON.parse(line) as AstGrepMatch
     return { ...match, file: match.file.replaceAll('\\', '/') }
   })
+  // The scan exits with 1 when a rule with the severity `error` matches.
+  const expected = matches.some(({ severity }) => severity === 'error') ? 1 : 0
+  if ((res.error !== null && res.error !== undefined) || res.status !== expected) {
+    throw new Error(`ast-grep scan failed (${AST_GREP}): ${res.error?.message ?? res.stderr}`)
+  }
+  return matches
 }
