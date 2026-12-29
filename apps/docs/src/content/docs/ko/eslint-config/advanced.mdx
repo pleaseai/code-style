@@ -82,7 +82,7 @@ async function greet(name: string): Promise<void> {
 }
 ```
 
-트리거 주석은 일회성으로, 변환과 함께 제거됩니다.
+대부분의 트리거는 일회성이라 변환과 함께 주석이 제거됩니다. `/// keep-sorted`는 주석을 유지하므로, 이후 `eslint --fix`를 실행할 때마다 코드를 다시 정렬합니다.
 
 ## Anti-slop 규칙
 
