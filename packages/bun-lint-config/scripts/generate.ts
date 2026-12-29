@@ -1,9 +1,10 @@
-/** Regenerates lint.toml, lint-fmt.toml, lint-plugins.toml, and strict.toml from @pleaseai/eslint-config and builtin-rules.json (`bun run generate`). */
+/** Regenerates lint.toml, lint-fmt.toml, lint-plugins.toml, strict.toml, and rule-names.json from @pleaseai/eslint-config and builtin-rules.json (`bun run generate`). */
 import { writeFileSync } from 'node:fs'
 import { withoutFormatterRules } from '../src/formatter-rules'
 import { FMT_HEADER, generateLintToml, generateStrictToml, PLUGINS_HEADER } from '../src/generate'
 import { withPluginRules } from '../src/plugin-rules'
 import { RULE_MAP } from '../src/rule-map'
+import { generateRuleNames } from '../src/rule-names'
 import { loadBuiltinRules, loadEslintConfigs } from '../src/sources'
 
 const configs = await loadEslintConfigs()
@@ -16,8 +17,10 @@ const lintFmt = generateLintToml(configs, withoutFormatterRules(builtinRules), u
 const withPlugins = withPluginRules(configs, withoutFormatterRules(builtinRules), RULE_MAP)
 const lintPlugins = generateLintToml(withPlugins.configs, withPlugins.builtinRules, undefined, PLUGINS_HEADER, withPlugins.plugins, withPluginRules(componentConfigs, withoutFormatterRules(builtinRules), RULE_MAP).configs)
 const strict = generateStrictToml(await loadEslintConfigs({ strict: true }), builtinRules)
+const names = generateRuleNames([...configs, ...componentConfigs], builtinRules)
 
 writeFileSync(new URL('../lint.toml', import.meta.url), lint)
 writeFileSync(new URL('../lint-fmt.toml', import.meta.url), lintFmt)
 writeFileSync(new URL('../lint-plugins.toml', import.meta.url), lintPlugins)
 writeFileSync(new URL('../strict.toml', import.meta.url), strict)
+writeFileSync(new URL('../rule-names.json', import.meta.url), names)

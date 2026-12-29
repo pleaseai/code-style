@@ -1,0 +1,70 @@
+import type { Linter } from 'eslint'
+import type { BuiltinRules } from './generate'
+import { FORMATTER_RULES } from './formatter-rules'
+import { compareIds } from './generate'
+import { LEFT_OUT_PLUGIN_RULES, toPluginRule } from './plugin-rules'
+import { RULE_MAP } from './rule-map'
+
+/** ESLint name -> `bun lint` name. */
+export type NameMap = Record<string, string>
+
+/** The names one lint command ignores in a disable comment. */
+export interface IgnoredNames {
+  /** Names of built-in rules. */
+  base: NameMap
+  /** Names of the rules that only lint-plugins.toml adds. */
+  plugins: NameMap
+}
+
+/** The content of rule-names.json, which the `doctor` command of `@pleaseai/code-style` reads. */
+export interface RuleNames {
+  /** For JavaScript and TypeScript files. */
+  code: IgnoredNames
+  /** For Vue, Svelte, and Astro files. */
+  components: IgnoredNames
+}
+
+/** What `@pleaseai/eslint-config` calls plugins whose rules `bun lint` has under the original prefix. */
+const RENAMED_PREFIXES = { '@typescript-eslint/': 'ts/', 'vitest/': 'test/' }
+
+function toNameMap(names: Array<readonly [string, string]>): NameMap {
+  return Object.fromEntries([...names].sort(([a], [b]) => compareIds(a, b)))
+}
+
+function lastPart(id: string): string {
+  return id.slice(id.lastIndexOf('/') + 1)
+}
+
+/**
+ * The rule names of eslint-config that `bun lint` ignores in a disable comment although it runs the rule under another
+ * name. A rule that the fast mode leaves to `bun fmt` is not one of them: its comment has nothing left to turn off.
+ */
+export function ruleNames(configs: Linter.Config[], builtinRules: BuiltinRules): RuleNames {
+  const accepted = new Set(builtinRules.rules.flatMap(rule => [rule.id, ...rule.aliases]))
+  const renamed = builtinRules.rules.flatMap(({ id }) => Object.entries(RENAMED_PREFIXES)
+    .flatMap(([prefix, eslintPrefix]) => id.startsWith(prefix) ? [[`${eslintPrefix}${id.slice(prefix.length)}`, id] as const] : []))
+  // RULE_MAP comes last: it names the rule that eslint-config runs as `test/no-only-tests`, for one.
+  const base = [...renamed, ...Object.entries(RULE_MAP)]
+    .filter(([name, bunId]) => !accepted.has(name) && !Object.hasOwn(FORMATTER_RULES, bunId))
+
+  const taken = new Set([...accepted, ...base.map(([name]) => name)])
+  const plugins = [...new Set(configs.flatMap(({ rules }) => Object.keys(rules ?? {})))].flatMap((name) => {
+    const bunId = toPluginRule(name)?.bunId
+    return bunId === undefined || bunId === name || taken.has(name) || Object.hasOwn(LEFT_OUT_PLUGIN_RULES, name)
+      ? []
+      : [[name, bunId] as const]
+  })
+
+  return {
+    code: { base: toNameMap(base), plugins: toNameMap(plugins) },
+    components: {
+      // The command for these files compares only the last part of the name of a built-in rule.
+      base: toNameMap(base.filter(([name, bunId]) => lastPart(name) !== lastPart(bunId))),
+      plugins: toNameMap(plugins),
+    },
+  }
+}
+
+export function generateRuleNames(configs: Linter.Config[], builtinRules: BuiltinRules): string {
+  return `${JSON.stringify(ruleNames(configs, builtinRules), null, 2)}\n`
+}

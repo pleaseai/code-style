@@ -24,6 +24,7 @@
     "./lint-fmt.toml": "./lint-fmt.toml",
     "./lint-plugins.toml": "./lint-plugins.toml",
     "./lint.toml": "./lint.toml",
+    "./rule-names.json": "./rule-names.json",
     "./strict.toml": "./strict.toml",
     "./package.json": "./package.json"
   },
@@ -32,6 +33,7 @@
     "lint-fmt.toml",
     "lint-plugins.toml",
     "lint.toml",
+    "rule-names.json",
     "strict.toml"
   ],
   "scripts": {
