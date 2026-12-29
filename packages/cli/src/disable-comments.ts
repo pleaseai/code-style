@@ -30,6 +30,11 @@ function isNameLists(value: unknown): value is NameLists {
   return isJsonObject(value) && 'base' in value && isNameMap(value.base) && 'plugins' in value && isNameMap(value.plugins)
 }
 
+/** Orders files as in a directory listing, in the same way for every locale. */
+function byCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : 1
+}
+
 /** The names that the installed `@pleaseai/bun-lint-config` publishes; null when it has none, or none this CLI can read. */
 function readRuleNames(cwd: string): { code: Map<string, string>, components: Map<string, string> } | null {
   let data: unknown
@@ -58,13 +63,15 @@ interface NamePosition {
  * way: it also separates names at spaces, starts the reason at any `--`, and takes quotes as a part of the name.
  */
 export function namesInComment(text: string, isComponent: boolean): NamePosition[] {
-  const directive = /^\/[/*]\s*eslint-(?:disable(?:-next-line|(-line))?|enable)(?=\s)/.exec(text)
+  const directive = /^\/[/*]\s*eslint-(disable(?:-next-line|-line)?|enable)(?=\s)/.exec(text)
   // In JS and TS files, a block comment over several lines cannot turn a rule off for its own line.
-  if (directive === null || (directive[1] !== undefined && !isComponent && text.includes('\n'))) {
+  if (directive === null || (directive[1] === 'disable-line' && !isComponent && text.includes('\n'))) {
     return []
   }
   const start = directive[0].length
-  const list = text.slice(start).replace(/\*\/$/, '').split(isComponent ? /--/ : /\s-{2,}(?=\s|$)/)[0]!
+  const rest = text.slice(start).replace(/\*\/$/, '')
+  const reason = rest.search(isComponent ? /--/ : /\s-{2,}(?=\s|$)/)
+  const list = reason === -1 ? rest : rest.slice(0, reason)
   return Array.from(list.matchAll(isComponent ? /[^\s,]+/g : /[^,]+/g), ({ 0: part, index }) => {
     const name = part.trim()
     return { name: isComponent ? name : name.replace(/^(["'])(.*)\1$/, '$2'), index: start + index + part.indexOf(name) }
@@ -94,5 +101,5 @@ export function ignoredNames(cwd: string): IgnoredName[] | null {
         ? []
         : [{ file, line: line + text.slice(0, index).split('\n').length - 1, name, bunName }]
     })
-  }).sort((a, b) => a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1)
+  }).sort((a, b) => a.file === b.file ? a.line - b.line : byCodeUnit(a.file, b.file))
 }
