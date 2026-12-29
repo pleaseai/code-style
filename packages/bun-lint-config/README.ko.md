@@ -4,7 +4,8 @@
 
 [`@pleaseai/eslint-config`](../eslint-config)의 규칙 가운데
 [`bun lint`](https://bun.com/docs/lint)가 네이티브로 실행하는 규칙을
-`bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지는 설정 파일 다섯 개를 배포합니다.
+`bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지에는 복사해서 쓰는
+설정 파일이 다섯 개 있습니다.
 
 | 파일                | 테이블               | 용도                                                                           |
 | ------------------- | -------------------- | ------------------------------------------------------------------------------ |
@@ -14,11 +15,14 @@
 | `strict.toml`       | `[[lint.overrides]]` | 위 파일 뒤에 덧붙여 [strict 규칙](#strict-규칙)을 켤 때                        |
 | `fmt.toml`          | `[fmt]`              | `lint-fmt.toml`이나 `lint-plugins.toml`과 함께 쓰는 `bun fmt` 설정             |
 
+`data.config.mjs`와 `data.toml`은 복사하지 않습니다. 빠른 린트 모드가 설치된 패키지에서
+바로 실행해 [JSON과 Markdown 파일](#json과-markdown-파일)을 검사합니다.
+
 `rule-names.json`은 `bunfig.toml`에 넣는 파일이 아닙니다. `please-style doctor`가
 [주석에 남은 예전 규칙 이름](#주석에-남은-예전-규칙-이름)을 찾을 때 읽습니다.
 
-`fmt.toml`을 뺀 나머지는 ESLint 설정에서 생성하며, 그 안의 내용은 손으로 작성하지
-않습니다.
+표의 린트 설정 파일과 `rule-names.json`은 ESLint 설정에서 생성하며, 그 안의 내용은
+손으로 작성하지 않습니다.
 
 `bun lint`는 Bun 1.5.0 이상이 필요합니다. bunfig.toml에는 `extends`가
 없으므로 테이블을 프로젝트의 `bunfig.toml`에 복사해서 씁니다.
@@ -59,7 +63,8 @@ ID로 `// ast-grep-ignore`를 쓰세요.
   stylistic(`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`,
   `unused-imports`, `eslint-comments`, `command`, `e18e`. `bun fmt`를 쓰는
   프로젝트에서는 [`lint-plugins.toml`](#플러그인-규칙)이 이 규칙을 대부분 추가합니다
-- `bun lint`가 검사하지 않는 JSON, YAML, TOML, Markdown
+- JSON, YAML, TOML, Markdown. `bun lint`는 이 설정으로 이 파일들을 검사하지 않습니다.
+  [JSON과 Markdown 파일](#json과-markdown-파일)을 참고하세요
 - Vue, Svelte, Astro 파일. 이 파일의 스크립트는 `lint-fmt.toml`과 `lint-plugins.toml`이
   맡습니다. [Vue, Svelte, Astro 파일](#vue-svelte-astro-파일)을 참고하세요
 - 포매팅. `bun fmt`가 맡습니다. [`bun fmt`로 포맷하기](#bun-fmt로-포맷하기)를
@@ -231,7 +236,7 @@ bun fmt --no-script
 
 `bun fmt`는 Prettier를 따릅니다. `fmt.toml`은 `@pleaseai/eslint-config`에 가장
 가까운 옵션을 씁니다. 2칸 들여쓰기, 작은따옴표, 세미콜론 없음, 120자 기준 줄바꿈,
-매개변수가 하나인 화살표 함수의 괄호 생략, import 정렬입니다. 줄이 바뀌는 곳의
+매개변수가 하나인 화살표 함수의 괄호 생략, import 정렬, `package.json`의 키 정렬입니다. 줄이 바뀌는 곳의
 연산자는 줄 앞에 둡니다. `CHANGELOG.md`처럼 `lint-fmt.toml`이 건너뛰는 생성 파일은
 `fmt.toml`도 건너뜁니다.
 
@@ -416,6 +421,28 @@ files = [ "**/*.{vue,svelte,astro}" ]
 [lint.overrides.rules]
 curly = "off"
 ```
+
+## JSON과 Markdown 파일
+
+`data.config.mjs`는 JSON 파일의 중복 키를 찾고, `@pleaseai/eslint-config`가 Markdown에
+켜는 규칙 15개로 Markdown 파일을 검사합니다. Bun에 내장된 규칙이라 `@eslint/json`과
+`@eslint/markdown`은 설치하지 않아도 됩니다. `please-style init --fast`가 이 명령을
+`lint` 스크립트에 추가합니다. 직접 실행하려면 다음과 같이 하세요.
+
+```bash
+bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}"
+```
+
+`data.toml`은 빈 `bunfig.toml`입니다. Bun 1.5.0에서는 프로젝트의 `[lint]` 설정과
+`--config`를 함께 쓸 수 없기 때문에 필요합니다. 규칙을 끄려면
+`--rule "markdown/no-multiple-h1: off"`를 추가하세요. 한 곳에서만 끄는 주석은
+[가이드](https://code-style.pages.dev/ko/fast-lint-mode#json-markdown-yaml-파일)에 있습니다.
+
+패키지 없이 이 규칙이 실행된다는 것은 Bun 문서에 없습니다. 이 패키지의 테스트가 명령을
+직접 실행하며, Bun에서 동작이 바뀌면 실패합니다.
+[`src/data-rules.ts`](./src/data-rules.ts)에는 JSON, YAML, TOML, Markdown 파일의 ESLint
+규칙 91개를 각각 무엇이 대신하는지, 대신하는 것이 없으면 그 이유가 있습니다. YAML
+규칙은 [`@pleaseai/ast-grep-config`](../ast-grep-config/README.ko.md#yaml-규칙)에 있습니다.
 
 ## 플러그인 규칙
 

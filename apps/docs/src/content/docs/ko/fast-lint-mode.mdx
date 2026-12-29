@@ -7,7 +7,7 @@ sidebar:
 
 빠른 린트 모드는 ESLint와 Prettier를 네이티브 도구 세 개로 대신합니다. [`bun lint`](https://bun.com/docs/lint)와 [ast-grep](https://ast-grep.github.io/)이 코드를 검사하고, [`bun fmt`](https://bun.com/docs/fmt)가 포맷합니다. [측정](#속도)에서 ESLint로 10~25초 걸린 검사가 1초도 안 걸렸지만, 검사하는 규칙이 적고 코드 스타일이 달라집니다. 기본 구성은 그대로 [ESLint](/ko/eslint-config)입니다.
 
-규칙을 모두 검사하는 것보다 린트 시간이 중요한 JavaScript·TypeScript 프로젝트에 쓰세요. [Vue, Svelte, Astro 파일](#vue-svelte-astro-파일)에서는 스크립트만 검사하고 템플릿은 검사하지 않습니다. 규칙이 더 필요하면 [플러그인 규칙을 켜세요](#플러그인-규칙-켜기). [빠지는 것](#빠지는-것)에 있는 검사가 필요하면 ESLint를 계속 쓰세요.
+규칙을 모두 검사하는 것보다 린트 시간이 중요한 JavaScript·TypeScript 프로젝트에 쓰세요. [JSON, Markdown, YAML 파일](#json-markdown-yaml-파일)의 실수도 찾습니다. [Vue, Svelte, Astro 파일](#vue-svelte-astro-파일)에서는 스크립트만 검사하고 템플릿은 검사하지 않습니다. 규칙이 더 필요하면 [플러그인 규칙을 켜세요](#플러그인-규칙-켜기). [빠지는 것](#빠지는-것)에 있는 검사가 필요하면 ESLint를 계속 쓰세요.
 
 ## 설정
 
@@ -56,7 +56,7 @@ bun run format
 ```json title="package.json"
 {
   "scripts": {
-    "lint": "bun lint --no-script && ast-grep scan",
+    "lint": "bun lint --no-script && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
     "lint:fix": "bun lint --no-script --fix",
     "format": "bun fmt --no-script",
     "format:check": "bun fmt --no-script --check"
@@ -64,7 +64,62 @@ bun run format
 }
 ```
 
-`--no-script`를 붙이면 이름이 같은 스크립트 대신 Bun의 명령이 실행됩니다. ast-grep 규칙은 경고이므로 `lint`는 `bun lint` 오류가 있을 때만 실패합니다. ast-grep 경고에도 실패하게 하려면 `ast-grep scan --error`를 쓰세요.
+`--no-script`를 붙이면 이름이 같은 스크립트 대신 Bun의 명령이 실행됩니다. `lint`의 명령 네 개는 코드, JSON과 Markdown 파일, ast-grep으로 보는 코드, YAML 파일을 차례로 검사합니다. 각 명령은 앞의 명령이 통과해야 실행되므로, 보고된 문제를 고친 뒤 `lint`를 다시 실행해 나머지를 확인하세요.
+
+코드에 적용하는 ast-grep 규칙은 경고라서 `lint`가 실패하지 않습니다. 이 경고에도 실패하게 하려면 `ast-grep scan`을 `ast-grep scan --error`로 바꾸세요. YAML 파일의 규칙은 오류입니다.
+
+워크스페이스 패키지에서는 `init`이 `../../node_modules/...`처럼 패키지가 실제로 설치된 경로를 씁니다.
+
+## JSON, Markdown, YAML 파일
+
+`lint`는 이 파일들에서 `bun fmt`가 그대로 두는 실수를 찾습니다. `init --fast`가 설치하는 것 말고 다른 패키지는 필요 없습니다.
+
+| 파일                        | 찾는 문제                                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `.json`, `.jsonc`, `.json5` | 중복 키, 그리고 `0xff`, `NaN`, `undefined`처럼 JSON에 쓸 수 없는 값                                                                     |
+| `.md`                       | ESLint 설정에 있는 Markdown 규칙 15개. 없는 제목으로 가는 링크, 정의하지 않은 참조, 대체 텍스트가 없는 이미지, 둘 이상의 최상위 제목 등 |
+| `.yml`, `.yaml`             | 중복 키, 빈 키, 빈 목록 항목. `.github` 같은 디렉터리도 검사합니다                                                                      |
+
+잠금 파일과 `dist`처럼 git이나 이 모드가 무시하는 파일은 건너뜁니다. JSON 파일에는 주석이 있어도 됩니다. YAML 규칙은 `a`와 `"a"`를 함께 쓴 경우처럼 놓치는 것이 몇 가지 있으며, [규칙별 가이드](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/yaml)(영문)에 적어 두었습니다.
+
+`lint:fix`는 이 파일들을 바꾸지 않습니다. 대부분 어떻게 고칠지 직접 정해야 하는 문제이기 때문입니다. 레이아웃은 `format`이 고칩니다.
+
+이 검사가 없던 버전에서 업그레이드했다면 `init`을 다시 실행해 추가하세요. `lint` 스크립트에 빠진 검사는 `doctor`가 알려 줍니다. 이제 `package.json`의 키도 정렬하므로 `bun run format`도 한 번 실행하세요.
+
+### 검사 끄기
+
+프로젝트 전체에서 끄려면 `package.json`의 명령에 옵션을 추가하세요. `init`은 직접 바꾼 스크립트를 덮어쓰기 전에 묻지만, `init --yes`는 묻지 않고 덮어씁니다.
+
+| 파일           | 옵션                                         | 예                                        |
+| -------------- | -------------------------------------------- | ----------------------------------------- |
+| JSON, Markdown | `data.config.mjs`가 있는 명령 끝에 `--rule`  | `--rule \"markdown/no-multiple-h1: off\"` |
+| YAML           | `yaml.sgconfig.yml`이 있는 명령 끝에 `--off` | `--off=yaml-no-empty-key`                 |
+
+한 곳에서만 끄려면 명령이 출력하는 규칙 이름으로 주석을 쓰세요.
+
+```json5 title="settings.jsonc"
+{
+  "a": 1,
+  // eslint-disable-next-line json/no-duplicate-keys
+  "a": 2
+}
+```
+
+```yaml title="config.yml"
+a: 1
+# ast-grep-ignore: yaml-no-duplicate-key
+a: 2
+```
+
+```md title="guide.md"
+<!-- eslint-disable markdown/no-multiple-h1 -->
+
+# Another title
+
+<!-- eslint-enable markdown/no-multiple-h1 -->
+```
+
+Markdown에서는 `eslint-disable-next-line`을 쓰지 마세요. `bun fmt`가 주석 뒤에 빈 줄을 넣어 주석이 더는 적용되지 않습니다. ESLint에서 쓰던 `jsonc/*`, `yaml/*` 이름을 적은 주석은 여기서 효과가 없고, `doctor`도 이런 주석은 보여 주지 않습니다.
 
 ## Vue, Svelte, Astro 파일
 
@@ -73,7 +128,7 @@ bun run format
 ```json title="package.json"
 {
   "scripts": {
-    "lint": "bun lint --no-script --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern \"**/*.{vue,svelte,astro}\" && ast-grep scan",
+    "lint": "bun lint --no-script --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern \"**/*.{vue,svelte,astro}\" && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
     "lint:fix": "bun lint --no-script --fix --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --fix --no-error-on-unmatched-pattern \"**/*.{vue,svelte,astro}\""
   }
 }
@@ -105,7 +160,7 @@ bun run format
 
 Vue 파일의 커스텀 블록 안에 있는 `<script>`도 같은 방식으로 실패합니다. JSON-LD 스크립트가 있는 Astro 파일은 통과합니다.
 
-각 명령은 앞의 명령이 통과해야 실행됩니다. 따라서 JavaScript나 TypeScript 파일에 문제가 있으면 `lint`와 `lint:fix`는 이 파일들을 검사하기 전에 멈춥니다.
+JavaScript나 TypeScript 파일에 문제가 있으면 `lint`와 `lint:fix`는 이 파일들을 검사하기 전에 멈춥니다.
 
 이런 파일이 있는 프로젝트에서 `lint:fix`는 항상 프로젝트 전체를 고칩니다. `bun run lint:fix` 뒤에 붙인 경로는 두 번째 명령에만 전달되기 때문입니다. 파일 하나만 고치려면 `bun lint`를 직접 실행하세요. JavaScript나 TypeScript 파일에는 `bun lint --no-script --fix`를 쓰고, 컴포넌트 파일에는 패턴 자리에 그 파일을 넣은 컴포넌트 명령을 씁니다.
 
@@ -180,7 +235,7 @@ jobs:
 4. `init --fast`를 실행하고 [설정](#설정)의 순서대로 포맷과 자동 수정을 실행하세요.
 5. `please-style doctor`를 실행하고, 목록에 나온 [주석의 규칙 이름을 바꾸세요](#주석의-규칙-이름-바꾸기).
 
-처음 포맷할 때는 많은 코드가 바뀝니다. `bun fmt`는 Prettier를 따르므로 `} else {`를 한 줄에 쓰고, 타입 멤버 사이에 `;`를 넣고, 120자에서 줄을 바꿉니다. 처음 `lint:fix`를 실행하기 전에 [`super`를 쓰는 메서드에 관한 주의 사항](https://github.com/pleaseai/code-style/blob/main/packages/bun-lint-config/README.ko.md#bun-fmt로-포맷하기)을 읽으세요.
+처음 포맷할 때는 많은 코드가 바뀝니다. `bun fmt`는 Prettier를 따르므로 `} else {`를 한 줄에 쓰고, 타입 멤버 사이에 `;`를 넣고, 120자에서 줄을 바꿉니다. `package.json`의 키도 정렬합니다. 처음 `lint:fix`를 실행하기 전에 [`super`를 쓰는 메서드에 관한 주의 사항](https://github.com/pleaseai/code-style/blob/main/packages/bun-lint-config/README.ko.md#bun-fmt로-포맷하기)을 읽으세요.
 
 ### 주석의 규칙 이름 바꾸기
 
@@ -313,19 +368,26 @@ cat node_modules/@pleaseai/bun-lint-config/strict.toml >> bunfig.toml
 
 여기에 ESLint에는 없는 ast-grep 규칙이 더해집니다. 선택해서 켜는 `quality` 규칙은 ESLint 설정의 `quality` 옵션에 있는 규칙 12개를 대신하며, 원본 테스트에서 보고되는 151건 가운데 109건을 찾습니다.
 
-| 파일             | 린트                  | 포맷  |
-| ---------------- | --------------------- | ----- |
-| JS, TS, JSX, TSX | `bun lint`와 ast-grep | 됨    |
-| JSON, YAML, TOML | 안 됨                 | 됨    |
-| Markdown, MDX    | 안 됨                 | 됨    |
-| Vue, Svelte      | 스크립트만 `bun lint` | 됨    |
-| Astro            | 스크립트만 `bun lint` | 안 됨 |
+ESLint 설정에는 JSON, YAML, TOML, Markdown 파일의 규칙이 91개 더 있습니다. 38개는 `bun fmt`가, 33개는 [이 파일들의 검사](#json-markdown-yaml-파일)가 대신하고, 20개는 빠집니다.
+
+| 파일             | 린트                                                  | 포맷  |
+| ---------------- | ----------------------------------------------------- | ----- |
+| JS, TS, JSX, TSX | `bun lint`와 ast-grep                                 | 됨    |
+| JSON, Markdown   | [일부 규칙](#json-markdown-yaml-파일)을 `bun lint`로  | 됨    |
+| YAML             | [규칙 세 개](#json-markdown-yaml-파일)를 ast-grep으로 | 됨    |
+| TOML, MDX        | 안 됨                                                 | 됨    |
+| Vue, Svelte      | 스크립트만 `bun lint`                                 | 됨    |
+| Astro            | 스크립트만 `bun lint`                                 | 안 됨 |
 
 ## 빠지는 것
 
 항상 빠지는 것은 다음과 같습니다.
 
-- JSON, YAML, TOML, Markdown 검사 전부. 중복 키와 깨진 링크 검사도 포함됩니다
+- JSON, YAML, TOML 파일의 규칙 20개. 9개는 스타일 규칙이며, 나머지는 다음과 같습니다
+  - JSON: `tsconfig.json`의 키 순서와 `package.json`의 `files` 순서
+  - YAML: 특수한 공백 문자
+  - TOML: 키와 테이블의 순서, 숫자와 시각의 표기와 정밀도. 파싱할 수 없는 TOML 파일에서는 `bun fmt`가 멈춥니다
+  - Vue 파일의 커스텀 블록에 있는 파싱 오류
 - Vue, Svelte, Astro 파일의 템플릿과 스타일 검사 전부, 그리고 [스크립트 검사 일부](#vue-svelte-astro-파일)
 - `sonarjs/no-commented-code`. `bun lint`에서는 아무것도 찾지 못합니다. 표의 마지막 줄에 있는 나머지 규칙 6개는 실제로는 문제가 되지 않습니다. 4개는 `bun fmt`가 대신하고, 1개는 내장 규칙이 같은 문제를 보고하며, 1개는 스스로 보고하는 것이 없습니다
 
@@ -348,5 +410,7 @@ CPU 4개인 GitHub 호스팅 Linux 러너에서 잰 시간입니다. 범위는 �
 | 플러그인 규칙을 켠 `bun lint` | 1.3 – 1.6초            | 1.7 – 2.8초                                              |
 | `ast-grep scan`               | 0.08 – 0.11초          | 0.13 – 0.24초                                            |
 | `bun fmt --check`             | 0.03 – 0.04초          | 0.04 – 0.07초                                            |
+
+데이터 파일을 검사하는 명령은 이 표에 없습니다. 다른 컴퓨터(macOS 데스크톱)에서 이 저장소를 검사했을 때 JSON·Markdown 명령은 파일 129개에 0.09초, YAML 명령은 84개에 0.14초가 걸렸습니다.
 
 ESLint는 그 시간에 더 많은 일을 합니다. 규칙이 더 많고 Markdown, JSON, YAML, Vue 파일도 검사합니다. JavaScript와 TypeScript 파일만 검사하면 각각 5.9 – 7.9초, 8.2 – 14.7초가 걸렸는데, 플러그인 규칙을 켠 `bun lint`의 약 다섯 배입니다. 전체 결과와 측정 방법은 [추적 문서](https://github.com/pleaseai/code-style/blob/main/docs/research/eslint-replacement.md#speed)에 있습니다.

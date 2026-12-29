@@ -21,7 +21,7 @@ sidebar:
 다음은 포함하지 않습니다.
 
 - Bun이 네이티브로 실행하지 않는 플러그인(아래에서 매핑한 규칙 제외): stylistic(`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`, `unused-imports`, `eslint-comments`, `command`, `e18e`. 빠른 린트 모드에서는 이 규칙들을 [대부분 켤 수 있습니다](/ko/fast-lint-mode#플러그인-규칙-켜기)
-- `bun lint`가 검사하지 않는 JSON, YAML, TOML, Markdown
+- JSON, YAML, TOML, Markdown. 빠른 린트 모드는 이 가운데 [JSON, Markdown, YAML 파일](/ko/fast-lint-mode#json-markdown-yaml-파일)을 별도 명령으로 검사합니다
 - 포매팅. [빠른 린트 모드](/ko/fast-lint-mode)에서는 `bun fmt`가 맡습니다.
 
 `@pleaseai/eslint-config`가 켜지 않는 규칙이라도 Bun이 기본으로 켜는 규칙은 그대로 켜져 있습니다. ESLint 코어 규칙 14개(`no-constant-condition`, `for-direction`, `no-useless-escape`, `no-unsafe-optional-chaining` 등), `bun:test`를 import하는 파일의 `bun:test` 규칙, `react`가 의존성에 있을 때의 React 규칙이 그렇습니다. 그래서 `bun lint`는 ESLint보다 조금 더 많이 보고할 수 있습니다.

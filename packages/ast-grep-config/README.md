@@ -12,8 +12,9 @@ names, test paths, shared test helpers) is
 [`please-style check`](../cli/README.md#please-style-check) in
 `@pleaseai/code-style`, which uses this package's `extract/` rules.
 
-Every rule ships as a **warning**. Nothing here fails a build unless you raise
-a rule's severity in your own config.
+The rules for code ship as **warnings**. They fail no build unless you raise a
+rule's severity in your own config. Only the [YAML rules](#yaml-rules), which the
+fast lint mode uses, are errors.
 
 ## Install
 
@@ -128,6 +129,20 @@ each rule lists those cases under "Known gaps". The rules do not report code tha
 the ESLint versions accept in any tested case. If you already run ESLint with
 `quality` turned on, you do not need this directory. See
 [`quality/README.md`](./quality/README.md) for the numbers behind each decision.
+
+## YAML rules
+
+`yaml/` holds three rules for YAML files: no duplicate keys, no empty keys, and no
+empty list entries. They are errors. `please-style init --fast` adds them to the
+`lint` script. If you run ESLint, you do not need them. They have their own config
+file, `yaml.sgconfig.yml`, so leave `yaml/` out of your `ruleDirs`:
+
+```sh
+ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden
+```
+
+See [`yaml/README.md`](./yaml/README.md) for each rule, its known gaps, and how to
+turn it off.
 
 ## License
 

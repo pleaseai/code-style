@@ -74,6 +74,8 @@ to `package.json`.
 - `init --fast --plugins` also turns on 122 rules that `bun lint` runs from ESLint
   plugins, and installs their packages. The lint is then slower. A later `init`
   keeps them on until you answer no in the interactive one.
+- `lint` also finds mistakes in JSON, Markdown, and YAML files, such as duplicate keys
+  and links to a heading that does not exist. `lint:fix` leaves these files alone.
 - In a project with Vue, Svelte, or Astro files, the lint scripts also check the
   scripts in these files, but not the templates. Run `init` again after you add the
   first such file or remove the last one.

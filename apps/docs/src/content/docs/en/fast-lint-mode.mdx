@@ -7,7 +7,7 @@ sidebar:
 
 The fast lint mode replaces ESLint and Prettier with three native tools: [`bun lint`](https://bun.com/docs/lint) and [ast-grep](https://ast-grep.github.io/) check the code, and [`bun fmt`](https://bun.com/docs/fmt) formats it. In [our measurements](#speed), a run takes well under a second where ESLint takes 10 to 25, but the mode checks fewer rules and changes the code style. [ESLint](/en/eslint-config) stays the default setup.
 
-Use it when lint time matters more than full coverage and the project is JavaScript or TypeScript. In [Vue, Svelte, and Astro files](#vue-svelte-and-astro-files), it checks the scripts but not the templates. If you need more of its rules, [turn on the plugin rules](#turn-on-the-plugin-rules). Keep ESLint when you need a check from [What the mode drops](#what-the-mode-drops).
+Use it when lint time matters more than full coverage and the project is JavaScript or TypeScript. It also finds mistakes in [JSON, Markdown, and YAML files](#json-markdown-and-yaml-files). In [Vue, Svelte, and Astro files](#vue-svelte-and-astro-files), it checks the scripts but not the templates. If you need more of its rules, [turn on the plugin rules](#turn-on-the-plugin-rules). Keep ESLint when you need a check from [What the mode drops](#what-the-mode-drops).
 
 ## Setup
 
@@ -56,7 +56,7 @@ With Bun as the package manager, `ast-grep` prints a warning on every run until 
 ```json title="package.json"
 {
   "scripts": {
-    "lint": "bun lint --no-script && ast-grep scan",
+    "lint": "bun lint --no-script && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
     "lint:fix": "bun lint --no-script --fix",
     "format": "bun fmt --no-script",
     "format:check": "bun fmt --no-script --check"
@@ -64,7 +64,62 @@ With Bun as the package manager, `ast-grep` prints a warning on every run until 
 }
 ```
 
-`--no-script` runs Bun's own command instead of a script with the same name. The ast-grep rules are warnings, so `lint` fails only on `bun lint` errors. To make them fail too, use `ast-grep scan --error`.
+`--no-script` runs Bun's own command instead of a script with the same name. The four commands in `lint` check, in this order, the code, the JSON and Markdown files, the code with ast-grep, and the YAML files. Each command runs only when the one before it passes, so fix the reported problems and run `lint` again to see the rest.
+
+The ast-grep rules for code are warnings and do not make `lint` fail. To make them fail too, replace `ast-grep scan` with `ast-grep scan --error`. The rules for YAML files are errors.
+
+In a workspace package, `init` writes the paths of the packages where they are installed, such as `../../node_modules/...`.
+
+## JSON, Markdown, and YAML files
+
+`lint` finds mistakes in these files that `bun fmt` leaves as they are. This needs no package besides the ones that `init --fast` installs:
+
+| Files                       | Problems                                                                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.json`, `.jsonc`, `.json5` | duplicate keys, and values that are not valid JSON, such as `0xff`, `NaN`, or `undefined`                                                                                                        |
+| `.md`                       | the 15 rules that the ESLint config has for Markdown, such as links to a heading that does not exist, undefined references, images without alternative text, and more than one top-level heading |
+| `.yml`, `.yaml`             | duplicate keys, empty keys, and empty list entries, also in directories such as `.github`                                                                                                        |
+
+Files that git or the mode ignores are skipped, such as lock files and `dist`. JSON files may have comments. The YAML rules miss a few cases, such as `a` next to `"a"`; [their guides](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/yaml) list them.
+
+`lint:fix` does not change these files, because most of these problems need your decision. `format` corrects their layout.
+
+After you upgrade from a version of the mode without these checks, run `init` again to add them. `doctor` tells you which ones the `lint` script does not have. Also run `bun run format` once, because the mode now sorts the keys of `package.json`.
+
+### Turn off a check
+
+For the whole project, add an option to the command in `package.json`. `init` asks before it replaces a script that you changed, but `init --yes` replaces it:
+
+| Files          | Option                                                 | Example                                   |
+| -------------- | ------------------------------------------------------ | ----------------------------------------- |
+| JSON, Markdown | `--rule`, at the end of the `data.config.mjs` command  | `--rule \"markdown/no-multiple-h1: off\"` |
+| YAML           | `--off`, at the end of the `yaml.sgconfig.yml` command | `--off=yaml-no-empty-key`                 |
+
+For one place, use a comment with the rule name that the command prints:
+
+```json5 title="settings.jsonc"
+{
+  "a": 1,
+  // eslint-disable-next-line json/no-duplicate-keys
+  "a": 2
+}
+```
+
+```yaml title="config.yml"
+a: 1
+# ast-grep-ignore: yaml-no-duplicate-key
+a: 2
+```
+
+```md title="guide.md"
+<!-- eslint-disable markdown/no-multiple-h1 -->
+
+# Another title
+
+<!-- eslint-enable markdown/no-multiple-h1 -->
+```
+
+Do not use `eslint-disable-next-line` in Markdown: `bun fmt` puts a blank line after the comment, which then no longer applies. Comments with the ESLint names `jsonc/*` and `yaml/*` have no effect here, and `doctor` does not list them.
 
 ## Vue, Svelte, and Astro files
 
@@ -73,7 +128,7 @@ In a project with `.vue`, `.svelte`, or `.astro` files, `init` writes lint comma
 ```json title="package.json"
 {
   "scripts": {
-    "lint": "bun lint --no-script --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern \"**/*.{vue,svelte,astro}\" && ast-grep scan",
+    "lint": "bun lint --no-script --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --no-error-on-unmatched-pattern \"**/*.{vue,svelte,astro}\" && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
     "lint:fix": "bun lint --no-script --fix --no-error-on-unmatched-pattern && bun lint --no-script --flavor=oxlint --allow=correctness --import-plugin --node-plugin --fix --no-error-on-unmatched-pattern \"**/*.{vue,svelte,astro}\""
   }
 }
@@ -105,7 +160,7 @@ The second command parses every `<script>` of a file as code, also a JSON-LD scr
 
 A `<script>` inside a custom block of a Vue file fails the same way. Astro files with a JSON-LD script pass.
 
-Each command runs only when the one before it passes. A problem in a JavaScript or TypeScript file therefore stops `lint` and `lint:fix` before they reach these files.
+A problem in a JavaScript or TypeScript file stops `lint` and `lint:fix` before they reach these files.
 
 In a project with these files, `lint:fix` always fixes the whole project: a path after `bun run lint:fix` reaches only the second command. To fix one file, run `bun lint` directly. For a JavaScript or TypeScript file, use `bun lint --no-script --fix`. For a component file, use the component command with that file in place of the pattern:
 
@@ -180,7 +235,7 @@ jobs:
 4. Run `init --fast`, then format and fix as in [Setup](#setup).
 5. Run `please-style doctor` and [rename the rules in disable comments](#rename-rules-in-disable-comments) that it lists.
 
-Expect a large first format change: `bun fmt` follows Prettier, so it writes `} else {` on one line, puts `;` between type members, and wraps lines at 120 characters. Before the first `lint:fix`, read [the note on methods that use `super`](https://github.com/pleaseai/code-style/tree/main/packages/bun-lint-config#formatting-with-bun-fmt).
+Expect a large first format change: `bun fmt` follows Prettier, so it writes `} else {` on one line, puts `;` between type members, and wraps lines at 120 characters. It also sorts the keys of `package.json`. Before the first `lint:fix`, read [the note on methods that use `super`](https://github.com/pleaseai/code-style/tree/main/packages/bun-lint-config#formatting-with-bun-fmt).
 
 ### Rename rules in disable comments
 
@@ -313,19 +368,26 @@ Of the 359 rules that `@pleaseai/eslint-config` turns on for JavaScript and Type
 
 The ast-grep rules come on top. ESLint does not have them. The opt-in `quality` rules replace the 12 rules of the ESLint config's `quality` option and find 109 of the 151 cases in their upstream tests.
 
-| Files            | Lint                     | Format |
-| ---------------- | ------------------------ | ------ |
-| JS, TS, JSX, TSX | `bun lint` and ast-grep  | yes    |
-| JSON, YAML, TOML | no                       | yes    |
-| Markdown, MDX    | no                       | yes    |
-| Vue, Svelte      | scripts, with `bun lint` | yes    |
-| Astro            | scripts, with `bun lint` | no     |
+The ESLint config has another 91 rules for JSON, YAML, TOML, and Markdown files. `bun fmt` replaces 38 of them, the [checks for these files](#json-markdown-and-yaml-files) replace 33, and 20 are lost.
+
+| Files            | Lint                                                         | Format |
+| ---------------- | ------------------------------------------------------------ | ------ |
+| JS, TS, JSX, TSX | `bun lint` and ast-grep                                      | yes    |
+| JSON, Markdown   | [some rules](#json-markdown-and-yaml-files), with `bun lint` | yes    |
+| YAML             | [three rules](#json-markdown-and-yaml-files), with ast-grep  | yes    |
+| TOML, MDX        | no                                                           | yes    |
+| Vue, Svelte      | scripts, with `bun lint`                                     | yes    |
+| Astro            | scripts, with `bun lint`                                     | no     |
 
 ## What the mode drops
 
 Always:
 
-- every check on JSON, YAML, TOML, and Markdown, such as duplicate keys and broken links
+- 20 rules for JSON, YAML, and TOML files. Nine are only about style. The others are:
+  - in JSON, the order of the keys in `tsconfig.json` and of `files` in `package.json`
+  - in YAML, unusual whitespace characters
+  - in TOML, the order of keys and tables and the notation and precision of numbers and times. `bun fmt` stops on a TOML file that it cannot parse
+  - parse errors in the custom blocks of Vue files
 - every check on the templates and styles of Vue, Svelte, and Astro files, and [a few on their scripts](#vue-svelte-and-astro-files)
 - `sonarjs/no-commented-code`, which finds nothing under `bun lint`. The other six rules in the last row of the table are covered in practice: `bun fmt` takes over four of them, built-in rules report the same as another one, and one reports nothing itself
 
@@ -348,5 +410,7 @@ Times on GitHub-hosted Linux runners with 4 CPUs. Each range covers three runner
 | `bun lint` with the plugin rules | 1.3 – 1.6 s                 | 1.7 – 2.8 s                                             |
 | `ast-grep scan`                  | 0.08 – 0.11 s               | 0.13 – 0.24 s                                           |
 | `bun fmt --check`                | 0.03 – 0.04 s               | 0.04 – 0.07 s                                           |
+
+The commands for data files are not in this table. On another machine, a desktop with macOS, the JSON and Markdown command took 0.09 s for 129 files of this repository and the YAML command 0.14 s for 84.
 
 ESLint does more work in that time: it runs more rules, and it also lints Markdown, JSON, YAML, and Vue files. On the JavaScript and TypeScript files alone, it took 5.9 – 7.9 s and 8.2 – 14.7 s, about five times as long as `bun lint` with the plugin rules. [The tracking document](https://github.com/pleaseai/code-style/blob/main/docs/research/eslint-replacement.md#speed) has the full results and how they were measured.

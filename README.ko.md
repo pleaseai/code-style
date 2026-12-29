@@ -78,7 +78,7 @@ ruleDirs:
 bunx ast-grep scan
 ```
 
-모든 규칙은 경고(warning)로 배포됩니다. 규칙 목록과 위반을 고치는 방법은 [ast-grep Config 가이드](https://code-style.pages.dev/ko/ast-grep-config)를 참고하세요.
+이 규칙들은 경고(warning)로 배포됩니다. 규칙 목록과 위반을 고치는 방법은 [ast-grep Config 가이드](https://code-style.pages.dev/ko/ast-grep-config)를 참고하세요.
 
 ## `@pleaseai/bun-lint-config`
 

@@ -4,7 +4,7 @@ English | [한국어](./README.ko.md)
 
 The rules of [`@pleaseai/eslint-config`](../eslint-config) that
 [`bun lint`](https://bun.com/docs/lint) runs natively, as the `[lint]` tables
-of a `bunfig.toml`. The package ships five settings files:
+of a `bunfig.toml`. The package ships five settings files to copy:
 
 | File                | Tables               | Use it                                                                             |
 | ------------------- | -------------------- | ---------------------------------------------------------------------------------- |
@@ -14,11 +14,14 @@ of a `bunfig.toml`. The package ships five settings files:
 | `strict.toml`       | `[[lint.overrides]]` | after any of these, for the [strict rules](#strict-rules)                          |
 | `fmt.toml`          | `[fmt]`              | together with `lint-fmt.toml` or `lint-plugins.toml`, as the settings of `bun fmt` |
 
+`data.config.mjs` and `data.toml` are not copied: the fast lint mode runs them from
+the installed package to check [JSON and Markdown files](#json-and-markdown-files).
+
 `rule-names.json` is not for your `bunfig.toml`: `please-style doctor` reads it to
 find [old rule names in disable comments](#old-names-in-disable-comments).
 
-All but `fmt.toml` are generated from the ESLint config; nothing in them is
-written by hand.
+The lint files in the table and `rule-names.json` are generated from the ESLint
+config; nothing in them is written by hand.
 
 `bun lint` needs Bun 1.5.0 or later. bunfig.toml has no `extends`,
 so the tables are copied into your project's `bunfig.toml`.
@@ -60,7 +63,8 @@ What is left out:
   stylistic (`style/*`), `regexp`, `jsdoc`, `antfu`, `perfectionist`,
   `unused-imports`, `eslint-comments`, `command`, and `e18e`. In a project that
   uses `bun fmt`, [`lint-plugins.toml`](#plugin-rules) adds most of these rules;
-- JSON, YAML, TOML, and Markdown, which `bun lint` does not lint;
+- JSON, YAML, TOML, and Markdown, which `bun lint` does not lint with these
+  settings. See [JSON and Markdown files](#json-and-markdown-files);
 - Vue, Svelte, and Astro files, whose scripts `lint-fmt.toml` and
   `lint-plugins.toml` cover. See
   [Vue, Svelte, and Astro files](#vue-svelte-and-astro-files);
@@ -237,7 +241,7 @@ you to remove them first, and `doctor` reports the managed block as missing.
 `bun fmt` follows Prettier. `fmt.toml` sets the options closest to
 `@pleaseai/eslint-config`: 2 spaces, single quotes, no semicolons, lines wrapped
 at 120 characters, no parentheses around a single arrow function parameter, and
-sorted imports. It also puts wrapped operators at the start of the line. It
+sorted imports. It also sorts the keys of `package.json` and puts wrapped operators at the start of the line. It
 skips the same generated files as `lint-fmt.toml`, such as `CHANGELOG.md`.
 
 Some differences from the ESLint config have no option: `} else {` on one line,
@@ -431,6 +435,29 @@ files = [ "**/*.{vue,svelte,astro}" ]
 [lint.overrides.rules]
 curly = "off"
 ```
+
+## JSON and Markdown files
+
+`data.config.mjs` checks JSON files for duplicate keys and Markdown files with the 15
+rules that `@pleaseai/eslint-config` turns on for them. Bun has these rules built in,
+so `@eslint/json` and `@eslint/markdown` do not have to be installed.
+`please-style init --fast` adds the command to the `lint` script. To run it by hand:
+
+```bash
+bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}"
+```
+
+`data.toml` is an empty `bunfig.toml`. Bun 1.5.0 cannot use `--config` together with
+the `[lint]` settings in your own. To turn a rule off, add
+`--rule "markdown/no-multiple-h1: off"`. The
+[guide](https://code-style.pages.dev/en/fast-lint-mode#json-markdown-and-yaml-files)
+has the comments that turn a rule off in one place.
+
+Bun does not document that these rules run without their packages. The tests of this
+package run the command and fail when a Bun version changes that.
+[`src/data-rules.ts`](./src/data-rules.ts) lists what replaces each of the 91 ESLint
+rules for JSON, YAML, TOML, and Markdown files, or why nothing does. The YAML rules
+are in [`@pleaseai/ast-grep-config`](../ast-grep-config/README.md#yaml-rules).
 
 ## Plugin rules
 

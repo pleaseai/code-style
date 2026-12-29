@@ -12,8 +12,9 @@
 [`please-style check`](../cli/README.ko.md#please-style-check)이며, 이 패키지의
 `extract/` 규칙을 사용합니다.
 
-모든 규칙은 **경고(warning)**로 배포됩니다. 직접 규칙의 심각도를 올리지 않는 한
-빌드를 막지 않습니다.
+코드에 적용하는 규칙은 **경고(warning)**로 배포됩니다. 직접 규칙의 심각도를 올리지
+않는 한 빌드를 막지 않습니다. 빠른 린트 모드가 쓰는 [YAML 규칙](#yaml-규칙)만
+오류입니다.
 
 ## 설치
 
@@ -127,6 +128,20 @@ ruleDirs:
 경우에서, ESLint 규칙이 허용하는 코드는 보고하지 않습니다. 이미 ESLint에서
 `quality`를 켜 두었다면 이 디렉터리는 필요 없습니다. 규칙별 판단의 근거가 된
 수치는 [`quality/README.md`](./quality/README.md)(영문)에 있습니다.
+
+## YAML 규칙
+
+`yaml/`에는 YAML 파일용 규칙 세 개가 있습니다. 중복 키, 빈 키, 빈 목록 항목을
+오류로 보고합니다. `please-style init --fast`가 이 검사를 `lint` 스크립트에
+추가합니다. ESLint를 쓴다면 필요 없습니다. 별도 설정 파일인 `yaml.sgconfig.yml`로
+실행하므로 `ruleDirs`에는 `yaml/`을 넣지 마세요.
+
+```sh
+ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden
+```
+
+규칙별 설명과 놓치는 경우, 끄는 방법은 [`yaml/README.md`](./yaml/README.md)(영문)에
+있습니다.
 
 ## 라이선스
 

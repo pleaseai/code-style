@@ -78,7 +78,7 @@ ruleDirs:
 bunx ast-grep scan
 ```
 
-Every rule ships as a warning. See the [ast-grep Config guide](https://code-style.pages.dev/en/ast-grep-config) for the rule list and how to fix each violation.
+These rules are warnings. See the [ast-grep Config guide](https://code-style.pages.dev/en/ast-grep-config) for the rule list and how to fix each violation.
 
 ## `@pleaseai/bun-lint-config`
 

@@ -4,9 +4,9 @@ Tracks whether a project can drop ESLint and lint and format with `bun lint`, `a
 
 [`bun-lint-compatibility.md`](./bun-lint-compatibility.md) answers a different question: how the ESLint config behaves when `bun lint` runs it. Here, no ESLint config is loaded at all; the opt-in plugin rules load ESLint plugins, without an ESLint config.
 
-- **Status:** not a full replacement. It works as a fast mode for JS/TS projects that accept the losses below. With the opt-in plugin rules, one JS/TS check is lost; the rules for other file types stay uncovered, except the scripts of [Vue, Svelte, and Astro files](#component-scripts).
-- **Released in:** `@pleaseai/code-style` 0.1.8 with `@pleaseai/bun-lint-config` 2.3.0 and `@pleaseai/ast-grep-config` 0.1.2, compared with `@pleaseai/eslint-config` 0.3.0. A project that set up the mode with an older version upgrades the packages and runs `init` again to get the current settings and lint commands.
-- **Last measured:** rule coverage and file types on 2026-12-29, component scripts on 2026-12-28, speed on 2026-12-27, the rest on 2026-12-26, with Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 10.0.0, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
+- **Status:** not a full replacement. It works as a fast mode for JS/TS projects that accept the losses below. With the opt-in plugin rules, one JS/TS check is lost. [JSON, Markdown, and YAML files](#data-files) and the scripts of [Vue, Svelte, and Astro files](#component-scripts) are checked too; templates and framework rules are not.
+- **Released in:** `@pleaseai/code-style` 0.1.8 with `@pleaseai/bun-lint-config` 2.3.0 and `@pleaseai/ast-grep-config` 0.1.2, compared with `@pleaseai/eslint-config` 0.3.0. A project that set up the mode with an older version upgrades the packages and runs `init` again to get the current settings and lint commands. The checks of [data files](#data-files) are not released yet.
+- **Last measured:** rule coverage, file types, and data files on 2026-12-29, component scripts on 2026-12-28, speed on 2026-12-27, the rest on 2026-12-26, with Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 10.0.0, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
 - **Exit condition:** every row under [Open gaps](#open-gaps) is either covered or accepted as a loss. Then decide whether `@pleaseai/eslint-config` stays the default.
 
 ## Current results
@@ -26,7 +26,7 @@ Rules that `pleaseai()` turns on for at least one JS/TS file, by the tool that c
 | Nothing                                         | 7              | 7                           |
 | **Total**                                       | **359**        | **375**                     |
 
-Leaving out the 54 layout rules in that row, Bun's built-in rules cover 176 of 305 rules (58%) in the default config, and 298 (98%) with the plugin rules; the 176 include the 11 `style/jsx-*` rules mapped onto `react/jsx-*`. Another 91 rules check JSON, YAML, TOML, and Markdown, and none of them has a lint replacement; `bun fmt` takes over only their layout.
+Leaving out the 54 layout rules in that row, Bun's built-in rules cover 176 of 305 rules (58%) in the default config, and 298 (98%) with the plugin rules; the 176 include the 11 `style/jsx-*` rules mapped onto `react/jsx-*`. Another 91 rules check JSON, YAML, TOML, and Markdown; [Data files](#data-files) counts them.
 
 The table compares rule names, not behavior. Known differences:
 
@@ -41,12 +41,54 @@ The plugin rules are off by default because they make `bun lint` slower ([Speed]
 | Files            | Lint                                                                 | Format with `bun fmt` |
 | ---------------- | -------------------------------------------------------------------- | --------------------- |
 | JS, TS, JSX, TSX | `bun lint` and ast-grep                                              | yes                   |
-| JSON, YAML, TOML | none                                                                 | yes                   |
-| Markdown, MDX    | none                                                                 | yes                   |
+| JSON, Markdown   | [a `bun lint` command](#data-files) with its own config              | yes                   |
+| YAML             | [three ast-grep rules](#data-files)                                  | yes                   |
+| TOML, MDX        | none                                                                 | yes                   |
 | Vue, Svelte      | scripts only, with [a second `bun lint` command](#component-scripts) | yes                   |
 | Astro            | scripts only, with [a second `bun lint` command](#component-scripts) | no                    |
 
 Without extra options, `bun lint` configured through `bunfig.toml` ignores every file type except JS/TS, even when `[[lint.overrides]]` names the others.
+
+### Data files
+
+`please-style init --fast` adds two commands to the `lint` script ([#139](https://github.com/pleaseai/code-style/issues/139)). They need no package that the mode does not install already:
+
+```bash
+bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}"
+ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden
+```
+
+**Method.** Bun has its own versions of the `@eslint/json` and `@eslint/markdown` rules and runs them when an ESLint config has a plugin object with that `meta.name`. The packages do not have to be installed. Bun does not document this. `--config` does not work next to `[lint]` settings in `bunfig.toml`, so the command names an empty one. With `--config`, Bun also does not read `.gitignore`, so the config asks git for the ignored paths.
+
+**Coverage.** The 91 rules that `pleaseai()` turns on for these files:
+
+| Replaced by                                               | JSON   | YAML   | TOML   | Markdown | Total  |
+| --------------------------------------------------------- | ------ | ------ | ------ | -------- | ------ |
+| `bun fmt`, which corrects the problem or rejects the file | 19     | 12     | 7      | 0        | 38     |
+| One of the two commands                                   | 16     | 2      | 0      | 15       | 33     |
+| Nothing                                                   | 3      | 5      | 12     | 0        | 20     |
+| **Total**                                                 | **38** | **19** | **19** | **15**   | **91** |
+
+Of the 16 JSON rules, `jsonc/no-dupe-keys` has a rule of its own, and the parser reports the other 15. The YAML command also reports duplicate keys, which ESLint reports as a parse error and not as a rule. [`src/data-rules.ts`](../../packages/bun-lint-config/src/data-rules.ts) has the group of each rule and the reason for each one that nothing replaces. `test/data-files.test.ts` runs a case for every rule under ESLint and under the mode, and fails when the ESLint config turns on a rule without a group.
+
+**Gaps.** All are accepted for the fast mode in #139.
+
+- Nine of the 20 rules without a replacement are only about style, and three check custom blocks of Vue files, which no tool of the mode reads.
+- The other eight are `jsonc/sort-keys` for `tsconfig.json`, `jsonc/sort-array-values` for `files` in `package.json`, `yaml/no-irregular-whitespace`, and five TOML rules. No tool of the mode checks TOML files; `bun fmt` stops on one that it cannot parse.
+- The YAML rules miss some cases that ESLint reports, such as `a` next to `"a"`. [Their guides](../../packages/ast-grep-config/yaml/README.md) list them. The time of `yaml-no-duplicate-key` grows with the square of the keys that are directly in one mapping: about 1 s for 1,000 keys and 4 s for 2,000.
+- `lint:fix` does not change these files.
+- `bun fmt` puts a blank line after an HTML comment, so `eslint-disable-next-line` has no effect in formatted Markdown. A pair of `eslint-disable` and `eslint-enable` comments works.
+- `sortPackageJson` in `fmt.toml` sorts `package.json` in the order of `bun fmt`, not of the ESLint config.
+
+**Speed.** Ten runs each, on 2026-12-29 on macOS x64 (Intel Core i7-9700K, with other work running), on a copy of this repository with the fast mode settings, at `3e25a75`:
+
+| Command                             | Files | Mean   | Range        |
+| ----------------------------------- | ----- | ------ | ------------ |
+| JSON and Markdown                   | 129   | 86 ms  | 82 – 98 ms   |
+| YAML                                | 84    | 143 ms | 132 – 168 ms |
+| `bun lint` for code, for comparison | –     | 41 ms  | 35 – 45 ms   |
+
+Neither command reported a problem there. ast-grep was the 0.45.3 of the lockfile, started through its Node.js wrapper.
 
 ### Component scripts
 
@@ -182,7 +224,7 @@ The routes are candidates, not decisions. "Covered by the opt-in" means that the
 | `command/command`                         | 1     | The opt-in plugin rules run it, except above the first statement of some TypeScript files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | covered by the opt-in |
 | `strict` rules missing from `lint.toml`   | 4     | The opt-in `strict.toml` has them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | covered by the opt-in |
 | `quality/*` cases the ast-grep ports miss | –     | Accepted per rule in #127 step 1, documented in each guide                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | accepted              |
-| JSON, YAML, TOML, Markdown rules          | 91    | `bun fmt` for layout. Checks such as `jsonc/no-dupe-keys` and `markdown/no-missing-link-fragments` need another tool or stay in ESLint. [#139](https://github.com/pleaseai/code-style/issues/139) sorts the rules and compares the tools                                                                                                                                                                                                                                                                                                                                                                              | open                  |
+| JSON, YAML, TOML, Markdown rules          | 91    | `bun fmt` replaces 38 and `init --fast` checks 33 with [two more commands](#data-files). The other 20 are accepted losses, nine of them style rules (#139)                                                                                                                                                                                                                                                                                                                                                                                                                                                            | accepted              |
 | Astro, Vue, Svelte files                  | –     | `init --fast` lints [the scripts](#component-scripts) since 0.1.8 (#142). Templates and framework rules wait for Bun, and projects that need them keep ESLint                                                                                                                                                                                                                                                                                                                                                                                                                                                         | open                  |
 | Code style of `bun fmt`                   | 54    | Accepted for the fast mode in #127 step 2: `fmt.toml` sets the Prettier style closest to ours, and `lint-fmt.toml` does not contradict it, except for one import case described above                                                                                                                                                                                                                                                                                                                                                                                                                                 | accepted              |
 | Disable comments                          | –     | Mapped rules need the native name: `eslint-disable antfu/no-top-level-await` does not silence `n/no-top-level-await`, and `ts/*`, the default prefix in the ESLint config, is `@typescript-eslint/*` here. With the plugin rules, `jsdoc/*`, `node/*`, and `eslint-comments/*` have other names too; the [guide](https://code-style.pages.dev/en/fast-lint-mode#rename-rules-in-disable-comments) lists them. ast-grep uses `ast-grep-ignore`. `please-style doctor` lists the names that `bun lint` ignores, with the new ones ([#140](https://github.com/pleaseai/code-style/issues/140)), but does not rename them | rename by hand        |
@@ -218,7 +260,7 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
 
 4. For the formatting table, append `packages/bun-lint-config/fmt.toml` to `bunfig.toml` in a second copy that still has `eslint.config.ts`. Run `bun fmt --no-script` on the JS/TS files, then `eslint --no-cache` on the same files. For the Markdown row, format one copy of the `.md` and `.mdx` files with `bun fmt` and one with Prettier, using the same options but `sortImports = false` and no `ignorePatterns`, and compare them with `diff -r`. Then format a third copy with `bun fmt` and `sortImports = true`, and compare it with the Prettier copy.
 5. Lint one file of each type in the file type table that contains a `debugger` statement, a duplicate key, or a broken link.
-6. Run the tests of `packages/bun-lint-config`. They fail when a Bun version no longer checks component scripts with the options above, or when a rule differs from ESLint in a new way.
+6. Run the tests of `packages/bun-lint-config` and `packages/ast-grep-config`. They fail when a Bun version no longer checks component scripts or data files with the options above, or when a rule differs from ESLint in a new way.
 7. Update the tables, the gap states, "Last measured", and the log.
 
 ## Watch list
@@ -242,3 +284,4 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
 | 2026-12-28 | `1.5.0+9749a871a` | 7 of 359              | Rules not counted again. Found that an Oxlint config makes `bun lint` check Vue, Svelte, and Astro scripts, and tested it on VueUse (#142)                          |
 | 2026-12-28 | `1.5.0+9749a871a` | 7 of 359              | #142: `init --fast` lints the scripts of Vue, Svelte, and Astro files, compared with ESLint per rule and on four projects                                           |
 | 2026-12-29 | `1.5.0+9749a871a` | 7 of 359              | Release 0.1.8. Counted again, no change. Checked the published packages with `init --fast` in an empty project: file types, component scripts, and disable comments |
+| 2026-12-29 | `1.5.0+9749a871a` | 7 of 359              | #139: `init --fast` checks JSON, Markdown, and YAML files. Sorted the 91 rules for data files: 38 to `bun fmt`, 33 checked, 20 lost                                 |
