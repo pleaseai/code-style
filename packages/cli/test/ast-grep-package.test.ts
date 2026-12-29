@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import process from 'node:process'
 import { describe, expect, test } from 'bun:test'
 import { devDependencies as rulesDevDependencies, peerDependencies as rulesPeerDependencies } from '../../ast-grep-config/package.json'
 import { devDependencies, peerDependencies } from '../package.json'
 import { AST_GREP_SPEC } from '../src/ast-grep-package.js'
-import { root, setUp, useFastProject } from './test-utils/fast-project.js'
+import { installPackages, root, run, useFastProject } from './test-utils/fast-project.js'
 
 const REPO = join(import.meta.dir, '../../..')
 const RANGE = peerDependencies['@ast-grep/cli']
@@ -24,8 +25,10 @@ const DOCS = [
 useFastProject()
 
 describe('the supported @ast-grep/cli range', () => {
-  test('init installs it', () => {
-    setUp()
+  // The `pnpm` stub is a shell script.
+  test.skipIf(process.platform === 'win32')('init installs it', () => {
+    installPackages()
+    expect(run(['init', '--yes']).status).toBe(0)
     const specs = readFileSync(join(root, 'install.txt'), 'utf-8').split(/\s+/).filter(arg => arg.startsWith('@ast-grep/cli'))
     expect(specs).toEqual([`@ast-grep/cli@${RANGE}`])
     expect(AST_GREP_SPEC).toBe(specs[0]!)
@@ -39,7 +42,7 @@ describe('the supported @ast-grep/cli range', () => {
   })
 
   test.each(DOCS)('is in the install commands of %s', (file) => {
-    const commands = readFileSync(join(REPO, file), 'utf-8').split('\n').filter(line => /(?:add|install) -D .*@ast-grep\/cli/.test(line))
+    const commands = readFileSync(join(REPO, file), 'utf-8').split(/\r?\n/).filter(line => /(?:add|install) -D .*@ast-grep\/cli/.test(line))
     expect(commands).not.toBeEmpty()
     for (const command of commands) {
       expect(command).toEndWith(`"@ast-grep/cli@${RANGE}"`)
