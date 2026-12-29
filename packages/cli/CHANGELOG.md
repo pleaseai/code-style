@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.9](https://github.com/pleaseai/code-style/compare/code-style-v0.1.8...code-style-v0.1.9) (2026-12-29)
+
+
+### Features
+
+* report eslint-disable comments that do not work in the fast lint mode ([#147](https://github.com/pleaseai/code-style/issues/147)) ([efae98b](https://github.com/pleaseai/code-style/commit/efae98b464e5516b04b596d45c5fca19fac5aa34))
+
 ## [0.1.8](https://github.com/pleaseai/code-style/compare/code-style-v0.1.7...code-style-v0.1.8) (2026-12-28)
 
 

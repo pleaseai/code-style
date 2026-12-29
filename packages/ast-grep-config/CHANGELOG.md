@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/pleaseai/code-style/compare/ast-grep-config-v0.1.2...ast-grep-config-v0.1.3) (2026-12-29)
+
+
+### Features
+
+* report eslint-disable comments that do not work in the fast lint mode ([#147](https://github.com/pleaseai/code-style/issues/147)) ([efae98b](https://github.com/pleaseai/code-style/commit/efae98b464e5516b04b596d45c5fca19fac5aa34))
+
 ## [0.1.2](https://github.com/pleaseai/code-style/compare/ast-grep-config-v0.1.1...ast-grep-config-v0.1.2) (2026-12-25)
 
 
