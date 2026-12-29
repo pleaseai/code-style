@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.1](https://github.com/pleaseai/code-style/compare/bun-lint-config-v3.1.0...bun-lint-config-v3.1.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cli:** list jsonc and yaml rule names of disable comments in doctor ([#164](https://github.com/pleaseai/code-style/issues/164)) ([67d0de6](https://github.com/pleaseai/code-style/commit/67d0de68408d8a6763fadfc3ae9d53b286396fdd)), refs [#158](https://github.com/pleaseai/code-style/issues/158)
+
 ## [3.1.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v3.0.0...bun-lint-config-v3.1.0) (2026-12-29)
 
 

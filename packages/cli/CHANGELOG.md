@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/pleaseai/code-style/compare/code-style-v0.2.1...code-style-v0.2.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cli:** list jsonc and yaml rule names of disable comments in doctor ([#164](https://github.com/pleaseai/code-style/issues/164)) ([67d0de6](https://github.com/pleaseai/code-style/commit/67d0de68408d8a6763fadfc3ae9d53b286396fdd)), refs [#158](https://github.com/pleaseai/code-style/issues/158)
+* install @ast-grep/cli in the supported range ([#160](https://github.com/pleaseai/code-style/issues/160)) ([70dcfd1](https://github.com/pleaseai/code-style/commit/70dcfd11cf5b9e43922885014c57078f747aa4f4))
+
 ## [0.2.1](https://github.com/pleaseai/code-style/compare/code-style-v0.2.0...code-style-v0.2.1) (2026-12-29)
 
 

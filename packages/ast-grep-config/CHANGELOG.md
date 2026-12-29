@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5](https://github.com/pleaseai/code-style/compare/ast-grep-config-v0.1.4...ast-grep-config-v0.1.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **cli:** list jsonc and yaml rule names of disable comments in doctor ([#164](https://github.com/pleaseai/code-style/issues/164)) ([67d0de6](https://github.com/pleaseai/code-style/commit/67d0de68408d8a6763fadfc3ae9d53b286396fdd)), refs [#158](https://github.com/pleaseai/code-style/issues/158)
+* install @ast-grep/cli in the supported range ([#160](https://github.com/pleaseai/code-style/issues/160)) ([70dcfd1](https://github.com/pleaseai/code-style/commit/70dcfd11cf5b9e43922885014c57078f747aa4f4))
+
 ## [0.1.4](https://github.com/pleaseai/code-style/compare/ast-grep-config-v0.1.3...ast-grep-config-v0.1.4) (2026-12-29)
 
 
