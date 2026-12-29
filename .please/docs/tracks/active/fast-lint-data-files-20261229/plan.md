@@ -1,0 +1,147 @@
+# Plan: Check JSON, Markdown, and YAML files in the fast lint mode
+
+> Track: fast-lint-data-files-20261229
+> Spec: [spec.md](./spec.md)
+
+## Overview
+
+- **Source**: /please:plan
+- **Track**: fast-lint-data-files-20261229
+- **Issue**: #139
+- **Created**: 2026-12-29
+- **Approach**: Ship a `bun lint` config for JSON and Markdown and an ast-grep config for YAML, and let `init --fast` add one command for each to the `lint` script
+- **Plan Depth**: standard
+- **Planned At**: 1a36013
+
+## Purpose
+
+After `please-style init --fast`, `bun run lint` fails on a duplicate key in a JSON or YAML file and on a broken link in a Markdown file, without a further package.
+
+## Context
+
+### Problem
+
+`bun fmt` takes over the layout of these files but lets such mistakes pass. Facts checked on Bun 1.5.0 and ast-grep 0.45.3 that the implementation depends on:
+
+- Bun runs its own versions of the `@eslint/json` and `@eslint/markdown` rules when an ESLint config has plugin objects with those `meta.name` values and the rule and language names. The packages do not have to be installed. Without `meta.name`, the command stops with an error.
+- `--config` fails when `bunfig.toml` has the settings of the mode, so the command needs `bun -c=<other file>`.
+- With `--config`, Bun does not apply `.gitignore`, and `--ignore-path` did not help. Ignores that the config computes from `git ls-files` work, also from a workspace package.
+- `ast-grep scan -c <shipped config>` applies the shipped rules to the current directory. It skips directories such as `.github` unless `--no-ignore hidden` is set, and still applies `.gitignore`. `ignores` in a rule excludes `dist` and lock files.
+- `--rule '<name>: off'` and `--off=<id>` turn a rule off for one command.
+
+### Non-Goals
+
+- Everything under Out of Scope in the spec.
+
+Considered and not built:
+
+- Data files in `lint:fix`. Most of these problems need a decision by the author. Reconsider if users ask for it.
+- A project-side file for rule settings. A project can edit the command or use a disable comment.
+
+### STOP Conditions
+
+- The JSON and Markdown command needs an installed plugin package after all.
+
+## Architecture Decision
+
+The new checks are two commands with their own shipped settings, next to the ones for code. The `lint` script of a project without component files becomes:
+
+`bun lint --no-script && bun -c=<bun-lint-config>/data.toml lint --no-script --flavor eslint --config <bun-lint-config>/data.config.mjs --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}" && ast-grep scan && ast-grep scan -c <ast-grep-config>/yaml.sgconfig.yml --no-ignore hidden`
+
+With component files, the component command stays second. The two paths are relative to the project, with forward slashes, and point at the installed packages, which can be at the workspace root. `init` and `doctor` get the commands from the same function.
+
+The YAML rules have their own directory and config in `@pleaseai/ast-grep-config`. Adding them to the project's `sgconfig.yml` was rejected: `--no-ignore hidden` would then apply to the code rules too, and `init` would have to change a file the project owns. Putting them in `rules/` was rejected because ESLint projects load all of it. These rules are errors, unlike the others in the package, because the lint script has to fail.
+
+A list in the source gives each of the 91 rules a group, and each lost rule a reason. The config, the tests, and the coverage script read it, so a rule that the ESLint config adds cannot go unnoticed.
+
+Installing `@eslint/json` and `@eslint/markdown` was rejected by the user: it adds 81 packages. The price is a config that Bun does not document, so the tests run the shipped command and not only the rules.
+
+## Tasks
+
+- [ ] T001 Group the data file rules (file: packages/bun-lint-config/src/data-rules.ts) [FR-1, NFR-2, AC-001]
+      Validation: every data file rule that the ESLint config turns on has one group, and each lost rule has a reason; a rule without a group, or a listed one that is no longer on, fails a test that names it; each rule in the formatter group has a case that `bun fmt` corrects or rejects; `bun run coverage` prints the groups.
+      Method: `bun run test` and `bun run coverage` in `packages/bun-lint-config` on Bun 1.5.0
+- [ ] T002 Ship the settings for JSON and Markdown files (depends on T001, file: packages/bun-lint-config/data.config.mjs) [FR-2, FR-3, FR-5, NFR-1, AC-002, AC-003, AC-004, AC-005, AC-006, AC-009, AC-010, AC-020]
+      Validation: in a project without `@eslint/*` packages, the command reports a case for each of the 15 Markdown rules and for each JSON rule in the group of the new checks, and fails; comments in `tsconfig.json` and disable comments in Markdown work; files that git ignores or that the mode ignores for code are skipped, also when an ignored name contains glob characters, and a file is not skipped because an ignored one elsewhere has its name; a project outside git is checked; the ignored paths match `fmt.toml`.
+      Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, which runs the shipped files in temporary projects
+- [ ] T003 Add the YAML rules (file: packages/ast-grep-config/yaml.sgconfig.yml) [FR-4, FR-5, FR-9, AC-007, AC-008, AC-009, AC-017, AC-020]
+      Validation: duplicate keys, empty keys, and empty sequence entries are errors in block and flow style; equal keys in different mappings, in different documents of a file, or in `[a: 1, a: 2]` are not reported; `.github/workflows` is checked, and ignored directories and lock files are not; the cases that ESLint reports and the rules miss, such as `a` with `"a"`, are listed in the guide; `sgconfig.yml` and `rules/` of the package do not change.
+      Method: `bun run test` in `packages/ast-grep-config`, with a comparison to ESLint on the same cases
+- [ ] T004 Sort `package.json` in the shared format settings (file: packages/bun-lint-config/fmt.toml) [FR-7, AC-015]
+      Validation: `bun fmt` with the shared settings moves `name` before `version` in `package.json` and changes nothing on a second run.
+      Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0
+- [ ] T005 Write the new lint commands in `init` (depends on T002, T003, file: packages/cli/src/fast-scripts.ts) [FR-6, FR-9, AC-010, AC-011, AC-012, AC-013, AC-014, AC-017]
+      Validation: the `lint` script that `init --fast` writes reports a problem in a JSON, a Markdown, and a YAML file, in a plain project, a workspace package with hoisted packages, and a project with component files; a second run changes nothing, and a run over the earlier script asks before it replaces it; an installed `@pleaseai/bun-lint-config` or `@pleaseai/ast-grep-config` without the new files stops the run before any file changes and is named; `init` without the mode writes the same files as before.
+      Method: `bun run test` in `packages/cli` on Bun 1.5.0, plus the built CLI with packed workspace packages in an empty project
+- [ ] T006 Report missing data file checks in `doctor` (depends on T005, file: packages/cli/src/commands.ts) [FR-8, AC-016, AC-019]
+      Validation: `doctor` names the missing JSON and Markdown check, the missing YAML check, or both, with the command to use; a script that has both checks with a rule turned off gets no such warning.
+      Method: `bun run test` in `packages/cli`
+- [ ] T007 Document the checks and measure them (depends on T004, T006, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-10, NFR-3, AC-018]
+      Validation: the English and Korean guides and READMEs say what is checked, how to turn a rule off, that `lint:fix` leaves these files alone, that the first failing command stops the script, and which checks are lost; the tracking document has the result of the grouping and the measured time, and no open gap for these rules; `AGENTS.md` describes the new files.
+      Method: `bun run typecheck`, `bun run lint:docs`, and `bun run build` in `apps/docs`; a browser check of the changed pages with `Skill("please:test-browser")`; ten timed runs of each new command on a copy of this repository
+
+## Dependencies
+
+```mermaid
+graph LR
+    T001 --> T002
+    T002 --> T005
+    T003 --> T005
+    T005 --> T006
+    T004 --> T007
+    T006 --> T007
+```
+
+## Key Files
+
+### Create
+
+- `packages/bun-lint-config/src/data-rules.ts`
+- `packages/bun-lint-config/data.config.mjs`
+- `packages/bun-lint-config/data.toml`
+- `packages/ast-grep-config/yaml.sgconfig.yml`
+- `packages/ast-grep-config/yaml/`
+
+### Modify
+
+- `packages/bun-lint-config/fmt.toml`
+- `packages/bun-lint-config/scripts/coverage.ts`
+- `packages/bun-lint-config/package.json`
+- `packages/bun-lint-config/README.md`
+- `packages/bun-lint-config/README.ko.md`
+- `packages/ast-grep-config/package.json`
+- `packages/ast-grep-config/README.md`
+- `packages/ast-grep-config/README.ko.md`
+- `packages/cli/src/fast-scripts.ts`
+- `packages/cli/src/fast-mode.ts`
+- `packages/cli/src/commands.ts`
+- `packages/cli/src/i18n.ts`
+- `apps/docs/src/content/docs/en/fast-lint-mode.mdx`
+- `apps/docs/src/content/docs/ko/fast-lint-mode.mdx`
+- `docs/research/eslint-replacement.md`
+- `AGENTS.md`
+
+### Reuse
+
+- `packages/bun-lint-config/src/component-rules.ts`: the pattern for listed differences with reasons
+- `packages/cli/src/appliers.ts`: `findInstalled` for hoisted packages
+- `packages/cli/test/test-utils/fast-project.ts`: temporary projects for the mode
+
+## Verification
+
+### Automated Tests
+
+- [ ] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
+- [ ] `bun run generate` leaves no diff
+
+### Manual Testing
+
+- [ ] The documented steps work in a new project outside this repository
+- [ ] The new commands on a copy of this repository report no false positive
+
+## Review Focus
+
+- An ignored path with glob characters, such as `[id]` → the file is skipped, and no other file is (T002)
+- A project outside a git repository → the command checks its files and does not fail (T002)
+- An installed package from before this change → the run stops before it writes a script that cannot run (T005)
+- A script that a project edited to turn a rule off → `doctor` does not call the check missing (T006)
