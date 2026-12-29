@@ -6,7 +6,7 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.js'
 import { hasComponentFiles } from '../src/fast-files.js'
 import { FAST_MODE_TOOLS, fastModeConflicts } from '../src/fast-mode.js'
-import { COMPONENT_SCRIPTS, FAST_MODE_SCRIPTS, readScripts } from '../src/fast-scripts.js'
+import { fastModeScripts, readScripts } from '../src/fast-scripts.js'
 import { readPackageJson } from '../src/fs-utils.js'
 import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, problems, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
 
@@ -24,7 +24,7 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
   test('sets up commands that check the scripts of all three types, also without a JS or TS file', () => {
     write('App.vue', VUE)
     setUp()
-    expect(readScripts(dir)).toEqual({ ...COMPONENT_SCRIPTS })
+    expect(readScripts(dir)).toEqual(fastModeScripts(dir, true))
     expect(bun('run', 'lint').status).toBe(0)
 
     rmSync(join(dir, 'index.ts'))
@@ -54,12 +54,12 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
 
   test('follows the component files of the project, and changes nothing in a second run', () => {
     setUp()
-    expect(readScripts(dir)).toEqual({ ...FAST_MODE_SCRIPTS })
+    expect(readScripts(dir)).toEqual(fastModeScripts(dir, false))
     const without = snapshot()
 
     write('App.vue', VUE)
     init()
-    expect(readScripts(dir)).toEqual({ ...COMPONENT_SCRIPTS })
+    expect(readScripts(dir)).toEqual(fastModeScripts(dir, true))
     const first = snapshot()
     init()
     expect(snapshot()).toEqual(first)
@@ -115,7 +115,7 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
     declarePackages()
     write('App.vue', VUE)
     const pkg = readPackageJson(dir)
-    write('package.json', JSON.stringify({ ...pkg, scripts: { ...COMPONENT_SCRIPTS, 'lint:fix': FAST_MODE_SCRIPTS['lint:fix'] } }))
+    write('package.json', JSON.stringify({ ...pkg, scripts: { ...fastModeScripts(dir, true), 'lint:fix': fastModeScripts(dir, false)['lint:fix'] } }))
     expect(run(['doctor']).stdout).toContain('do not check them: lint:fix. Run `please-style init`')
   })
 
@@ -131,13 +131,13 @@ describe.skipIf(!hasBunFmt)('init --fast with component files', () => {
     finally {
       confirm.mockRestore()
     }
-    expect(readScripts(dir)).toEqual({ ...FAST_MODE_SCRIPTS })
+    expect(readScripts(dir)).toEqual(fastModeScripts(dir, false))
   })
 })
 
 test('the commands use the options that the settings are tested with', () => {
-  expect(COMPONENT_SCRIPTS.lint).toContain(`bun lint --no-script ${COMPONENT_LINT_ARGS.join(' ')} `)
-  expect(COMPONENT_SCRIPTS['lint:fix']).toContain(`bun lint --no-script ${COMPONENT_LINT_ARGS.join(' ')} --fix `)
+  expect(fastModeScripts(dir, true).lint).toContain(`bun lint --no-script ${COMPONENT_LINT_ARGS.join(' ')} `)
+  expect(fastModeScripts(dir, true)['lint:fix']).toContain(`bun lint --no-script ${COMPONENT_LINT_ARGS.join(' ')} --fix `)
 })
 
 test('does not count component files that the lint commands skip', () => {

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { delimiter, join, relative, resolve } from 'node:path'
 import process from 'node:process'
-import { confirmOverwrite, TOOLS, usesPlugNPlay } from './appliers.js'
+import { confirmOverwrite, TOOLS } from './appliers.js'
 import {
   BUN_LINT_PACKAGE,
   BUNFIG_MARKERS,
@@ -18,15 +18,17 @@ import {
   withoutBlockFormatSettings,
 } from './bunfig.js'
 import { gitIgnoreCheck, hasComponentFiles, reachedDirs, readDir } from './fast-files.js'
-import { fastModeScripts, readScripts } from './fast-scripts.js'
+import { fastModeScripts, readScripts, withScripts } from './fast-scripts.js'
 import {
   buildMarkerBlock,
+  findInstalled,
   readFileOrNull,
   readPackageJson,
   readPackageJsonOrNull,
   selfAndAncestors,
   upsertBlock,
   upsertBlockKeepingEol,
+  usesPlugNPlay,
   writePackageJson,
 } from './fs-utils.js'
 import { t } from './i18n.js'
@@ -96,8 +98,19 @@ function configConflicts(cwd: string): string[] {
   return [...around, ...nestedConflicts(project)]
 }
 
-function hasFastModeFiles(cwd: string): boolean {
-  return readBunLintFile(cwd, 'lint-fmt.toml') !== null && readBunLintFile(cwd, 'fmt.toml') !== null
+/** What each package needs for the mode. `known` is in every version, so it tells whether the package is installed. */
+const MODE_FILES = [
+  { name: BUN_LINT_PACKAGE, known: 'lint.toml', files: ['lint-fmt.toml', 'fmt.toml', 'data.toml', 'data.config.mjs'] },
+  { name: 'node_modules/@pleaseai/ast-grep-config', known: 'rules', files: ['yaml.sgconfig.yml'] },
+]
+
+/** A problem for each package without all files of the mode, by default also when it is not installed. */
+function missingModeFiles(cwd: string, { onlyInstalled = false } = {}): string[] {
+  const isMissing = (name: string, file: string): boolean => !existsSync(findInstalled(cwd, `${name}/${file}`))
+  return MODE_FILES.flatMap(({ name, known, files }) => {
+    const missing = onlyInstalled && isMissing(name, known) ? [] : files.filter(file => isMissing(name, file))
+    return missing.length > 0 ? [t('fastOutdatedPackage')(name.replace('node_modules/', ''), missing.join(', '))] : []
+  })
 }
 
 /** Whether the project has component files, but the installed settings are from before the ones for their scripts. */
@@ -115,9 +128,7 @@ export function fastModeConflicts(cwd: string): string[] {
   if (usesPlugNPlay(cwd, `${BUN_LINT_PACKAGE}/lint.toml`)) {
     conflicts.push(t('fastPlugNPlay'))
   }
-  if (readBunLintFile(cwd, 'lint.toml') !== null && !hasFastModeFiles(cwd)) {
-    conflicts.push(t('fastOutdatedConfig'))
-  }
+  conflicts.push(...missingModeFiles(cwd, { onlyInstalled: true }))
   if (lacksComponentSettings(cwd)) {
     conflicts.push(t('fastNoComponentSettings'))
   }
@@ -200,10 +211,11 @@ export function assertFastModePossible(cwd: string, hasPackageJson: boolean): vo
   }
 }
 
-/** Throws when the install left a `@pleaseai/bun-lint-config` without the files of the mode or the settings the project needs. */
+/** Throws when the install left a package without the files of the mode or the settings the project needs. */
 export function assertFastModeFiles(cwd: string): void {
-  if (!hasFastModeFiles(cwd)) {
-    throw new Error(t('fastFilesMissing'))
+  const problems = missingModeFiles(cwd)
+  if (problems.length > 0) {
+    throw new Error(t('fastStoppedAfterInstall')(problems.join(' ')))
   }
   if (lacksComponentSettings(cwd)) {
     throw new Error(t('fastStoppedAfterInstall')(t('fastNoComponentSettings')))
@@ -323,7 +335,7 @@ function applyFastBunfig(ctx: ToolContext): ToolApplyResult {
 async function applyScripts(ctx: ToolContext): Promise<ToolApplyResult> {
   const result: ToolApplyResult = { created: [], updated: [], skipped: [] }
   const scripts = readScripts(ctx.cwd)
-  for (const [name, command] of Object.entries(fastModeScripts(hasComponentFiles(ctx.cwd)))) {
+  for (const [name, command] of Object.entries(fastModeScripts(ctx.cwd, hasComponentFiles(ctx.cwd)))) {
     const label = `package.json#scripts.${name}`
     const current = scripts[name]
     if (current === command) {
@@ -337,7 +349,7 @@ async function applyScripts(ctx: ToolContext): Promise<ToolApplyResult> {
     result[current === undefined ? 'created' : 'updated'].push(label)
   }
   if (result.created.length + result.updated.length > 0) {
-    writePackageJson({ ...readPackageJson(ctx.cwd), scripts }, ctx.cwd)
+    writePackageJson(withScripts(readPackageJson(ctx.cwd), scripts), ctx.cwd)
   }
   return result
 }

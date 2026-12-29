@@ -17,13 +17,14 @@ import {
 import { checksComponentScripts } from './fast-scripts.js'
 import {
   buildMarkerBlock,
+  findInstalled,
   isPackageInstalled,
   readFileOrNull,
   readPackageJson,
   sameExceptWhitespace,
-  selfAndAncestors,
   upsertBlockKeepingEol,
   upsertMarkerBlock,
+  usesPlugNPlay,
   writePackageJson,
 } from './fs-utils.js'
 import { guidePath, syncGuides } from './guides.js'
@@ -91,31 +92,6 @@ async function applyPrettierConfig(ctx: ToolContext): Promise<ToolApplyResult> {
   writePackageJson(pkg, ctx.cwd)
   result.updated.push(label)
   return result
-}
-
-/**
- * Yarn Plug'n'Play installs packages as zip archives without `node_modules`, so a package file read from
- * `node_modules` does not exist. A workspace package's `.pnp.cjs` lives at the workspace root, so the enclosing
- * directories are searched too; an `installed` path that exists means this project is not under Plug'n'Play,
- * whatever an ancestor holds.
- */
-export function usesPlugNPlay(cwd: string, installed: string): boolean {
-  if (existsSync(joinPath(cwd, installed))) {
-    return false
-  }
-  return selfAndAncestors(cwd).some(dir => existsSync(joinPath(dir, '.pnp.cjs')) || existsSync(joinPath(dir, '.pnp.js')))
-}
-
-/**
- * The path of `installed` in the project, or in the nearest directory above it that has it, for a `node_modules`
- * hoisted to a workspace root. Without any copy, and under Plug'n'Play, it is the path in the project.
- */
-function findInstalled(cwd: string, installed: string): string {
-  const local = joinPath(cwd, installed)
-  if (usesPlugNPlay(cwd, installed)) {
-    return local
-  }
-  return selfAndAncestors(cwd).map(dir => joinPath(dir, installed)).find(path => existsSync(path)) ?? local
 }
 
 const EDITORCONFIG_SOURCE = 'node_modules/@pleaseai/editorconfig/.editorconfig'

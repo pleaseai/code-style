@@ -23,7 +23,7 @@ import {
   REPLACED_TOOL_IDS,
 } from './fast-mode.js'
 import { askPluginRules, installPluginPackages, leftoverPluginPackages, leftoverPluginRuleEntries, missingPluginPackages } from './fast-plugins.js'
-import { checksComponentScripts, fastModeScripts, readScripts } from './fast-scripts.js'
+import { checksComponentScripts, fastModeScripts, missingDataChecks, readScripts } from './fast-scripts.js'
 import {
   detectPackageManager,
   execCommand,
@@ -383,6 +383,12 @@ function logComponentChecks(cwd: string, needed: boolean): void {
   }
 }
 
+function logDataChecks(cwd: string): void {
+  for (const { files, command } of missingDataChecks(cwd)) {
+    log.warn(`  ${t('doctorDataUnchecked')(files, command)}`)
+  }
+}
+
 function logDisableComments(cwd: string): void {
   const install = (name: string): string => formatInstallCommand(detectPackageManager(cwd), [name], cwd)
   const logUnchecked = (reason: string): void => log.warn(`  ${t('doctorCommentsUnchecked')(reason)}`)
@@ -415,10 +421,11 @@ function logFastMode(cwd: string): void {
 
   const scripts = readScripts(cwd)
   const hasComponents = hasComponentFiles(cwd)
-  for (const [name, command] of Object.entries(fastModeScripts(hasComponents))) {
+  for (const [name, command] of Object.entries(fastModeScripts(cwd, hasComponents))) {
     log.info(`  package.json#scripts.${name}: ${scriptStatus(scripts[name], command)}`)
   }
   logComponentChecks(cwd, hasComponents)
+  logDataChecks(cwd)
   logDisableComments(cwd)
   for (const conflict of fastModeConflicts(cwd)) {
     log.warn(`  ${t('doctorConflict')(conflict)}`)

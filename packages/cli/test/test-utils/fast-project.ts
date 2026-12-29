@@ -43,7 +43,7 @@ export function read(name: string): string {
 }
 
 export function installPackages(): void {
-  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'bun-lint-config/lint-plugins.toml', 'bun-lint-config/rule-names.json', 'bun-lint-config/package.json', 'editorconfig/.editorconfig', 'ast-grep-config/rules']
+  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'bun-lint-config/lint-plugins.toml', 'bun-lint-config/rule-names.json', 'bun-lint-config/package.json', 'bun-lint-config/data.toml', 'bun-lint-config/data.config.mjs', 'editorconfig/.editorconfig', 'ast-grep-config/rules', 'ast-grep-config/yaml', 'ast-grep-config/yaml.sgconfig.yml']
   for (const file of files) {
     cpSync(join(PACKAGES, file), join(dir, 'node_modules/@pleaseai', file), { recursive: true })
   }
@@ -114,7 +114,7 @@ export function copyCliWithoutAstGrep(): string {
 export function problems(options: { path?: string } = {}): string[] {
   const res = run(['doctor'], options)
   expect(res.status).toBe(0)
-  return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`|disable comments\. Use|not checked/.test(line))
+  return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`|disable comments\. Use|not checked|does not check/.test(line))
 }
 
 export function declarePackages(): void {

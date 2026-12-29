@@ -6,7 +6,7 @@ import process from 'node:process'
 import * as prompts from '@clack/prompts'
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { FAST_MODE_TOOLS, fastModeConflicts } from '../src/fast-mode.js'
-import { FAST_MODE_SCRIPTS } from '../src/fast-scripts.js'
+import { fastModeScripts } from '../src/fast-scripts.js'
 import { bin, bun, declarePackages, dir, hasBunFmt, installPackages, nestRepositoryInIgnoredDir, problems, read, root, run, setUp, snapshot, stubBun, useFastProject, write } from './test-utils/fast-project.js'
 
 const ESLINT_AND_PRETTIER = /eslint|prettier/
@@ -16,7 +16,7 @@ useFastProject()
 describe.skipIf(!hasBunFmt)('init --fast', () => {
   test('sets up a project whose lint and format check pass, without ESLint or Prettier', () => {
     setUp()
-    expect((JSON.parse(read('package.json')) as PackageJson).scripts).toEqual({ ...FAST_MODE_SCRIPTS })
+    expect((JSON.parse(read('package.json')) as PackageJson).scripts).toEqual(fastModeScripts(dir, false))
     expect(readFileSync(join(root, 'install.txt'), 'utf-8')).not.toMatch(ESLINT_AND_PRETTIER)
     expect(read('sgconfig.yml')).not.toContain('quality')
 
@@ -253,7 +253,7 @@ describe.skipIf(!hasBunFmt)('init --fast', () => {
     finally {
       confirm.mockRestore()
     }
-    expect((JSON.parse(read('package.json')) as PackageJson).scripts).toEqual({ ...FAST_MODE_SCRIPTS, lint: 'my-lint' })
+    expect((JSON.parse(read('package.json')) as PackageJson).scripts).toEqual({ ...fastModeScripts(dir, false), lint: 'my-lint' })
   })
 })
 
