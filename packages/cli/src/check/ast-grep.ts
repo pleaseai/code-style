@@ -1,9 +1,11 @@
+import type { SpawnSyncReturns } from 'node:child_process'
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { readFileOrNull } from '../fs-utils.js'
 import { AstGrepError, MissingDependencyError } from './errors.js'
 
 /** Extraction rule files shipped in `extract/`, one per ast-grep language. */
@@ -104,11 +106,11 @@ function firstResolved(anchors: string[], resolve: (anchor: string) => string | 
 export function resolveToolchain(anchors: string[]): Toolchain {
   const bin = firstResolved(anchors, astGrepBinary)
   if (bin === null) {
-    throw new MissingDependencyError(MISSING_BINARY)
+    throw new MissingDependencyError(MISSING_BINARY, '@ast-grep/cli')
   }
   const configDir = firstResolved([...anchors].reverse(), anchor => packageDir('@pleaseai/ast-grep-config', anchor))
   if (configDir === null) {
-    throw new MissingDependencyError(MISSING_CONFIG)
+    throw new MissingDependencyError(MISSING_CONFIG, '@pleaseai/ast-grep-config')
   }
   return { bin, extractDir: join(configDir, 'extract') }
 }
@@ -127,14 +129,8 @@ function parseMatchLine(line: string): RawMatch {
   }
 }
 
-/**
- * Runs `extract/<language>.yml` over `root` and returns every match. The
- * toolchain resolves from `anchorRoots` (default: `root`) before this CLI's install.
- */
-export function runExtraction(root: string, language: ExtractLanguage, paths: string[] = ['.'], anchorRoots: string[] = [root]): ExtractMatch[] {
-  const { bin, extractDir } = resolveToolchain(resolutionAnchors(...anchorRoots))
-  const ruleFile = join(extractDir, `${language}.yml`)
-  const res = spawnSync(bin, ['scan', '-c', join(extractDir, 'sgconfig.yml'), '--rule', ruleFile, '--json=stream', ...paths], {
+function spawnAstGrep(root: string, bin: string, args: string[]): SpawnSyncReturns<string> {
+  const res = spawnSync(bin, args, {
     cwd: root,
     encoding: 'utf-8',
     maxBuffer: 512 * 1024 * 1024,
@@ -142,11 +138,23 @@ export function runExtraction(root: string, language: ExtractLanguage, paths: st
   if (res.error !== null && res.error !== undefined) {
     throw new AstGrepError(`failed to run ast-grep (${bin}): ${res.error.message}`)
   }
-  if (res.status !== 0) {
+  return res
+}
+
+/** Runs ast-grep in `root` and returns its output. */
+function runAstGrep(root: string, bin: string, args: string[]): string {
+  const res = spawnAstGrep(root, bin, args)
+  // Its `run` command exits with 1 when nothing matches, like `grep`. A broken install can exit with 1 too, always.
+  const foundNothing = args[0] === 'run' && res.status === 1 && res.stdout === '' && spawnAstGrep(root, bin, ['--version']).status === 0
+  if (res.status !== 0 && !foundNothing) {
     throw new AstGrepError(`ast-grep exited with ${res.status}: ${res.stderr.trim()}`)
   }
+  return res.stdout
+}
+
+function parseMatches(stdout: string): ExtractMatch[] {
   const matches: ExtractMatch[] = []
-  for (const line of res.stdout.split('\n')) {
+  for (const line of stdout.split('\n')) {
     if (line.trim() === '') {
       continue
     }
@@ -164,4 +172,42 @@ export function runExtraction(root: string, language: ExtractLanguage, paths: st
     })
   }
   return matches
+}
+
+/**
+ * Runs `extract/<language>.yml` over `root` and returns every match. The
+ * toolchain resolves from `anchorRoots` (default: `root`) before this CLI's install.
+ */
+export function runExtraction(root: string, language: ExtractLanguage, paths: string[] = ['.'], anchorRoots: string[] = [root]): ExtractMatch[] {
+  const { bin, extractDir } = resolveToolchain(resolutionAnchors(...anchorRoots))
+  return parseMatches(runAstGrep(root, bin, ['scan', '-c', join(extractDir, 'sgconfig.yml'), '--rule', join(extractDir, `${language}.yml`), '--json=stream', ...paths]))
+}
+
+/** Paths per ast-grep invocation, kept well under OS argv limits. */
+export const BATCH_SIZE = 200
+
+/**
+ * The comments in the scripts below `root`, of the files that contain `text`. These are files `bun lint` checks: also in
+ * hidden directories and behind symlinks, but not what git or `ignorePatterns` exclude. Bun does not read the global
+ * ignore file of the user, nor `.ignore`. HTML files are included, which `bun lint` does not check. A symlink to a
+ * directory above `root` is not followed, although `bun lint` does.
+ *
+ * This is `ast-grep run`, because an `ast-grep-ignore` comment of the project would hide matches of `ast-grep scan`.
+ */
+export function extractComments(root: string, ignorePatterns: string[], text: RegExp): Array<Pick<ExtractMatch, 'file' | 'line' | 'text'>> {
+  const { bin, extractDir } = resolveToolchain(resolutionAnchors(root))
+  const files = ['--follow', ...['hidden', 'global', 'dot'].flatMap(kind => ['--no-ignore', kind])]
+  const excluded = ['**/.git', ...ignorePatterns].flatMap(pattern => ['--globs', `!${pattern}`])
+  const comments = ['ts', 'tsx', 'js'].flatMap((language) => {
+    const run = (...args: string[]): string =>
+      runAstGrep(root, bin, ['run', '-c', join(extractDir, 'components.sgconfig.yml'), '--kind', 'comment', '--lang', language, ...args])
+    // A match has the whole line of the comment, so the matches of a bundle on one line can be too large to read.
+    // The first run prints a path once for each script in the file.
+    const matched = new Set(run('--files-with-matches', ...files, ...excluded, '.').split(/\r?\n/))
+    const paths = [...matched].filter(path => path !== '' && text.test(readFileOrNull(join(root, path)) ?? ''))
+    const batches = Array.from({ length: Math.ceil(paths.length / BATCH_SIZE) }, (_, index) => paths.slice(index * BATCH_SIZE, (index + 1) * BATCH_SIZE))
+    return batches.flatMap(batch => parseMatches(run('--json=stream', '--', ...batch)))
+  })
+  // The config has some scripts read in two languages.
+  return [...new Map(comments.map(comment => [`${comment.file}:${comment.line}:${comment.text}`, comment])).values()]
 }

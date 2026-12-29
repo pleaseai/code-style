@@ -4,7 +4,7 @@
 
 [`@pleaseai/eslint-config`](../eslint-config)의 규칙 가운데
 [`bun lint`](https://bun.com/docs/lint)가 네이티브로 실행하는 규칙을
-`bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지는 파일 다섯 개를 배포합니다.
+`bunfig.toml`의 `[lint]` 테이블로 제공합니다. 이 패키지는 설정 파일 다섯 개를 배포합니다.
 
 | 파일                | 테이블               | 용도                                                                           |
 | ------------------- | -------------------- | ------------------------------------------------------------------------------ |
@@ -14,11 +14,29 @@
 | `strict.toml`       | `[[lint.overrides]]` | 위 파일 뒤에 덧붙여 [strict 규칙](#strict-규칙)을 켤 때                        |
 | `fmt.toml`          | `[fmt]`              | `lint-fmt.toml`이나 `lint-plugins.toml`과 함께 쓰는 `bun fmt` 설정             |
 
+`rule-names.json`은 `bunfig.toml`에 넣는 파일이 아닙니다. `please-style doctor`가
+[주석에 남은 예전 규칙 이름](#주석에-남은-예전-규칙-이름)을 찾을 때 읽습니다.
+
 `fmt.toml`을 뺀 나머지는 ESLint 설정에서 생성하며, 그 안의 내용은 손으로 작성하지
 않습니다.
 
 `bun lint`는 Bun 1.5.0 이상이 필요합니다. bunfig.toml에는 `extends`가
 없으므로 테이블을 프로젝트의 `bunfig.toml`에 복사해서 씁니다.
+
+## 주석에 남은 예전 규칙 이름
+
+`bun lint`는 `eslint-disable`, `eslint-disable-line`, `eslint-disable-next-line`,
+`eslint-enable` 주석을 읽지만, 모르는 규칙 이름은 아무 메시지 없이 무시합니다.
+Bun에서 쓰는 이름이 `@pleaseai/eslint-config`와 다른 규칙이 있습니다. `ts/*`는
+`@typescript-eslint/*`, `test/*`는 `vitest/*`, `next/*`는 `@next/next/*`이고,
+`antfu/no-top-level-await`가 `n/no-top-level-await`로 바뀐 것처럼 개별 규칙도 몇 개
+있습니다. 전체 목록은 `rule-names.json`에 있습니다.
+
+빠른 린트 모드 프로젝트에서는 `please-style doctor`가 예전 이름을 파일, 줄, 새
+이름과 함께 보여 줍니다. 이름 표와 `doctor`가 찾지 못하는 것은
+[가이드](https://code-style.pages.dev/ko/fast-lint-mode#주석의-규칙-이름-바꾸기)에
+있습니다. `quality/*` 규칙은 ast-grep이 실행하므로 `ast-grep scan`이 출력하는 규칙
+ID로 `// ast-grep-ignore`를 쓰세요.
 
 ## 포함 범위
 

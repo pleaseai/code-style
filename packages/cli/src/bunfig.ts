@@ -1,4 +1,5 @@
 import type { Markers } from './fs-utils.js'
+import { existsSync } from 'node:fs'
 import { resolve as joinPath } from 'node:path'
 import { readFileOrNull, selfAndAncestors, splitMarkerBlock } from './fs-utils.js'
 
@@ -126,6 +127,22 @@ export function usesFastMode(cwd: string): boolean {
 /** Whether the fast mode of this project runs the plugin rules. */
 export function usesPluginRules(cwd: string): boolean {
   return splitBunfig(readBunfig(cwd) ?? '').block.includes(PLUGIN_RULES_COMMENT)
+}
+
+/** The `ignorePatterns` of `[lint]` in the managed block, where that table comes first. */
+export function blockIgnorePatterns(cwd: string): string[] {
+  const { block } = splitBunfig(readBunfig(cwd) ?? '')
+  const list = /^ignorePatterns = \[(.*?)\]\s*$/ms.exec(block)?.[1] ?? ''
+  return Array.from(list.matchAll(/"(?:[^"\\]|\\.)*"/g), ([pattern]) => JSON.parse(pattern) as string)
+}
+
+/**
+ * Reads a file of the `@pleaseai/bun-lint-config` that the project uses, the nearest one up the directory tree. Unlike
+ * `readBunLintFile`, it does not go on to another copy, maybe of another version, when that one has no such file.
+ */
+export function readNearestBunLintFile(cwd: string, file: string): string | null {
+  const dir = selfAndAncestors(cwd).map(parent => joinPath(parent, BUN_LINT_PACKAGE)).find(path => existsSync(path))
+  return dir === undefined ? null : readFileOrNull(joinPath(dir, file))
 }
 
 /**

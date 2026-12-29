@@ -168,7 +168,7 @@ jobs:
       - run: bun run format:check
 ```
 
-`please-style doctor`는 설치된 Bun 버전, 이 모드의 구성 요소별 상태, 충돌하는 설정을 알려 줍니다.
+`please-style doctor`는 설치된 Bun 버전, 이 모드의 구성 요소별 상태, 충돌하는 설정, 그리고 `bun lint`가 무시하는 [주석의 규칙 이름](#주석의-규칙-이름-바꾸기)을 알려 줍니다.
 
 ## ESLint에서 옮기기
 
@@ -178,9 +178,43 @@ jobs:
 2. 메시지에 나온 설정 파일, `package.json`의 `eslintConfig`와 `prettier` 키, `package.yaml`의 `prettier` 키를 지우세요.
 3. 패키지를 지우세요. 예를 들어 `bun remove eslint prettier @pleaseai/eslint-config @pleaseai/prettier-config`를 실행하고, 직접 설치한 ESLint 플러그인도 지웁니다.
 4. `init --fast`를 실행하고 [설정](#설정)의 순서대로 포맷과 자동 수정을 실행하세요.
-5. 규칙을 끄는 주석을 확인하세요. `bun lint`도 `eslint-disable`을 읽지만 이름이 바뀐 규칙이 있습니다. 예를 들어 `antfu/no-top-level-await`는 이제 `n/no-top-level-await`입니다. [플러그인 규칙](#플러그인-규칙을-끄는-주석)에도 이름이 바뀐 것이 있습니다. ast-grep은 `// ast-grep-ignore`를 씁니다.
+5. `please-style doctor`를 실행하고, 목록에 나온 [주석의 규칙 이름을 바꾸세요](#주석의-규칙-이름-바꾸기).
 
 처음 포맷할 때는 많은 코드가 바뀝니다. `bun fmt`는 Prettier를 따르므로 `} else {`를 한 줄에 쓰고, 타입 멤버 사이에 `;`를 넣고, 120자에서 줄을 바꿉니다. 처음 `lint:fix`를 실행하기 전에 [`super`를 쓰는 메서드에 관한 주의 사항](https://github.com/pleaseai/code-style/blob/main/packages/bun-lint-config/README.ko.md#bun-fmt로-포맷하기)을 읽으세요.
+
+### 주석의 규칙 이름 바꾸기
+
+`bun lint`도 `eslint-disable` 주석을 읽지만, ESLint 설정과 이름이 다른 규칙이 있습니다. 예전 이름은 아무 메시지 없이 무시되므로 문제가 다시 보고됩니다. `please-style doctor`는 예전 이름마다 파일, 줄, 새 이름을 보여 줍니다. 코드는 바꾸지 않습니다.
+
+```text
+src/a.ts:12  ts/no-explicit-any -> @typescript-eslint/no-explicit-any
+```
+
+| ESLint 설정의 이름                     | `bun lint`의 이름                                                |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| `ts/*`                                 | `@typescript-eslint/*`                                           |
+| `test/*`                               | `vitest/*`. 단, `test/no-only-tests`는 `vitest/no-focused-tests` |
+| `next/*`                               | `@next/next/*`                                                   |
+| `react-refresh/only-export-components` | `react/only-export-components`                                   |
+| `antfu/no-top-level-await`             | `n/no-top-level-await`                                           |
+| `e18e/prefer-array-some`               | `unicorn/prefer-array-some`                                      |
+| `e18e/prefer-date-now`                 | `unicorn/prefer-date-now`                                        |
+| `e18e/prefer-object-has-own`           | `prefer-object-has-own`                                          |
+| `e18e/prefer-regex-test`               | `unicorn/prefer-regexp-test`                                     |
+| `style/jsx-curly-brace-presence`       | `react/jsx-curly-brace-presence`                                 |
+| `unused-imports/no-unused-vars`        | `@typescript-eslint/no-unused-vars`                              |
+
+[플러그인 규칙](#플러그인-규칙을-끄는-주석)에도 이름이 바뀐 것이 있습니다. 프로젝트가 이 규칙을 쓰면 `doctor`가 함께 보여 줍니다.
+
+- `eslint-enable` 주석의 이름도 바꾸세요. 예전 이름이 남아 있으면 규칙이 파일 끝까지 꺼진 채로 있습니다.
+- Vue, Svelte, Astro 파일에서는 `ts/no-explicit-any` 같은 예전 이름이 대부분 그대로 동작합니다. `doctor`는 동작하지 않는 이름만 보여 줍니다.
+- `quality/*` 규칙은 ast-grep이 실행하며, ast-grep은 `eslint-disable`을 읽지 않습니다. `ast-grep scan`이 출력하는 규칙 ID로 `// ast-grep-ignore: ts-quality-no-reflect-get`처럼 쓰세요.
+
+`doctor`에는 이름 목록이 들어 있는 `@pleaseai/bun-lint-config`가 필요하며, 설치된 버전이 오래되었으면 알려 줍니다. 다음은 찾지 못합니다.
+
+- `/* eslint rule: "off" */` 주석과 `oxlint-disable` 주석의 이름
+- Astro 파일의 프런트매터에 있는 주석
+- 대부분의 `style/*` 규칙처럼 이 모드에 없는 규칙. 이런 주석은 지워도 됩니다.
 
 ## 규칙 바꾸기
 
@@ -237,7 +271,7 @@ bun run format
 
 ### 플러그인 규칙을 끄는 주석
 
-`bun lint`가 출력하는 규칙 이름을 쓰세요. 다음 규칙은 ESLint에서 쓰던 이름을 주석에 적으면 무시됩니다.
+`bun lint`가 출력하는 규칙 이름을 쓰세요. 다음 규칙은 ESLint에서 쓰던 이름을 주석에 적으면 무시되며, `please-style doctor`가 [이런 주석을 보여 줍니다](#주석의-규칙-이름-바꾸기).
 
 | ESLint 설정의 이름           | `bun lint`의 이름                     |
 | ---------------------------- | ------------------------------------- |

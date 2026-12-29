@@ -57,6 +57,11 @@ interface Messages {
   doctorPluginsOn: string
   doctorPluginsOff: string
   doctorPluginsUnknown: string
+  doctorDisableComments: string
+  doctorIgnoredNames: string
+  doctorCommentsUnchecked: (reason: string) => string
+  doctorNoRuleNames: (cmd: string) => string
+  doctorNoAstGrep: (cmd: string) => string
   doctorOk: string
   doctorMissing: string
   guideSymlink: (path: string) => string
@@ -155,6 +160,11 @@ const messages: Record<Locale, Messages> = {
     doctorPluginsOn: 'Plugin rules: on',
     doctorPluginsOff: 'Plugin rules: off',
     doctorPluginsUnknown: 'The installed @pleaseai/bun-lint-config does not list the packages of the plugin rules. Upgrade it to the latest version.',
+    doctorDisableComments: 'Rule names in disable comments',
+    doctorIgnoredNames: '`bun lint` ignores these rule names in disable comments. Use the new names:',
+    doctorCommentsUnchecked: reason => `The rule names in disable comments were not checked: ${reason}`,
+    doctorNoRuleNames: cmd => `the installed @pleaseai/bun-lint-config does not have the names, or they cannot be read. Update it: ${cmd}`,
+    doctorNoAstGrep: cmd => `ast-grep, which finds the comments, is not installed. Install it: ${cmd}`,
     doctorOk: 'OK',
     doctorMissing: 'missing',
     guideSymlink: path => `${path} is a symlink; replace it with a regular file or directory so guides are not written outside the project.`,
@@ -270,6 +280,11 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     doctorPluginsOn: '플러그인 규칙: 켜짐',
     doctorPluginsOff: '플러그인 규칙: 꺼짐',
     doctorPluginsUnknown: '설치된 @pleaseai/bun-lint-config에 플러그인 규칙의 패키지 목록이 없습니다. 최신 버전으로 올리세요.',
+    doctorDisableComments: '비활성화 주석의 규칙 이름',
+    doctorIgnoredNames: '`bun lint`가 비활성화 주석에서 다음 규칙 이름을 무시합니다. 새 이름을 사용하세요:',
+    doctorCommentsUnchecked: reason => `비활성화 주석의 규칙 이름을 검사하지 않았습니다. ${reason}`,
+    doctorNoRuleNames: cmd => `설치된 @pleaseai/bun-lint-config에 규칙 이름 목록이 없거나 읽을 수 없습니다. 업데이트하세요: ${cmd}`,
+    doctorNoAstGrep: cmd => `주석을 찾는 ast-grep이 설치되어 있지 않습니다. 설치하세요: ${cmd}`,
     doctorOk: '정상',
     doctorMissing: '없음',
     guideSymlink: path => `${path}이(가) 심볼릭 링크입니다. 가이드가 프로젝트 밖에 쓰이지 않도록 일반 파일이나 디렉터리로 바꾸세요.`,

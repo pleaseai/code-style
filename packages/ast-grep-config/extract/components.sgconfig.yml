@@ -1,0 +1,20 @@
+# The config with which `please-style doctor` finds the comments in Vue, Svelte, and Astro files. ast-grep reads the
+# files as HTML and parses their scripts as JavaScript or TypeScript. The extraction rules must not see those files.
+ruleDirs: []
+languageGlobs:
+  html: ['*.vue', '*.svelte', '*.astro']
+# ast-grep reads a script without `lang` as JavaScript. In Astro files it is TypeScript, so read it as both.
+languageInjections:
+  - hostLanguage: html
+    injected: ts
+    rule:
+      kind: raw_text
+      pattern: $CONTENT
+      inside:
+        kind: script_element
+        not:
+          has:
+            kind: start_tag
+            has:
+              kind: attribute
+              regex: ^lang\b
