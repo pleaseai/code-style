@@ -19,7 +19,7 @@
 ## 설치
 
 ```sh
-bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.45.3"
+bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.51.4"
 ```
 
 `bunx @pleaseai/code-style init`에서 **ast-grep**을 선택하면 설치와

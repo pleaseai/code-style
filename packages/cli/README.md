@@ -154,7 +154,7 @@ is an optional peer dependency of this package, so install it in the project;
 the **ast-grep** tool in `init` does this:
 
 ```bash
-bun add -D "@ast-grep/cli@^0.45.3"
+bun add -D "@ast-grep/cli@^0.51.4"
 ```
 
 ```bash
