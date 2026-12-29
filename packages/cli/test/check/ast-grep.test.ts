@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, test } from 'bun:test'
+import { peerDependencies } from '../../package.json'
 import { resolutionAnchors, resolveToolchain, runExtraction } from '../../src/check/ast-grep.js'
 import { AstGrepError, MissingDependencyError } from '../../src/check/errors.js'
 import { checkFixture, createFixture } from '../test-utils/fixture.js'
@@ -49,7 +50,7 @@ describe('resolveToolchain', () => {
     expect(resolveToolchain(resolutionAnchors(fixture.root)).extractDir).toEndWith(join('ast-grep-config', 'extract'))
     expect(() => resolveToolchain([join(fixture.root, 'package.json')])).toThrow(MissingDependencyError)
     expect(() => resolveToolchain([join(fixture.root, 'package.json')]))
-      .toThrow('bun add -D @ast-grep/cli')
+      .toThrow(`bun add -D "@ast-grep/cli@${peerDependencies['@ast-grep/cli']}"`)
   })
 })
 

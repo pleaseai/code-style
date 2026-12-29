@@ -140,14 +140,14 @@ export function installPluginPackages(): void {
   }
 }
 
-/** A `pnpm` that also lists what it was given with a range in `devDependencies`, as the real one does. */
+/** A `pnpm` that also lists the plugin packages it was given in `devDependencies`, as the real one does. It leaves out the packages of the tools. */
 export function recordDependencies(): void {
   const script = join(root, 'add.js')
   writeFileSync(script, `const fs = require('fs')
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf-8'))
 for (const spec of process.argv.slice(2)) {
   const at = spec.indexOf('@', 1)
-  if (at > 0) pkg.devDependencies = { ...pkg.devDependencies, [spec.slice(0, at)]: spec.slice(at + 1) }
+  if (at > 0 && !spec.startsWith('@ast-grep/cli@')) pkg.devDependencies = { ...pkg.devDependencies, [spec.slice(0, at)]: spec.slice(at + 1) }
   if (spec.startsWith('typescript@') && !fs.existsSync('node_modules/typescript')) {
     fs.symlinkSync(${JSON.stringify(join(PACKAGES, '../node_modules/typescript'))}, 'node_modules/typescript')
   }

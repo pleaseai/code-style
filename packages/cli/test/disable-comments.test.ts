@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.js'
+import { peerDependencies } from '../package.json'
 import { bun, copyCliWithoutAstGrep, dir, hasBunFmt, installPluginPackages, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
 
 const OLD = 'ts/no-explicit-any'
@@ -231,7 +232,7 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
     expect(unchecked()).toContain('Update it: pnpm add -D @pleaseai/bun-lint-config@latest')
 
     write(NAMES_FILE, names)
-    expect(unchecked({ cli: copyCliWithoutAstGrep() })).toContain('ast-grep, which finds the comments, is not installed. Install it: pnpm add -D @ast-grep/cli')
+    expect(unchecked({ cli: copyCliWithoutAstGrep() })).toContain(`ast-grep, which finds the comments, is not installed. Install it: pnpm add -D "@ast-grep/cli@${peerDependencies['@ast-grep/cli']}"`)
 
     writeFiles({ 'node_modules/@ast-grep/cli/package.json': '{ "name": "@ast-grep/cli" }', 'node_modules/@ast-grep/cli/postinstall.js': `module.exports = { resolveBinaryPath: () => ${JSON.stringify(join(root, 'broken'))} }\n` })
     writeFileSync(join(root, 'broken'), '#!/bin/sh\necho boom >&2\nexit 3\n', { mode: 0o755 })

@@ -8,6 +8,7 @@ import process from 'node:process'
 import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
+import { AST_GREP_SPEC } from './ast-grep-package.js'
 import { hasBunLintBlock, hasFormatSettings, usesFastMode, usesPluginRules } from './bunfig.js'
 import { MissingDependencyError } from './check/errors.js'
 import { ignoredNames } from './disable-comments.js'
@@ -114,12 +115,14 @@ function installPackages(pm: PackageManager, packages: string[], cwd: string): v
 function installToolPackages(pm: PackageManager, tools: Tool[], cwd: string): void {
   installPackages(pm, Array.from(
     new Set(tools.flatMap(tool => [...tool.packages, ...(tool.optionalPackages ?? [])])),
+    name => name === '@ast-grep/cli' ? AST_GREP_SPEC : name,
   ), cwd)
 }
 
 function formatInstallCommand(pm: PackageManager, packages: string[], cwd: string): string {
   const [cmd, args] = installCommand(pm, packages, cwd)
-  return [cmd, ...args].join(' ')
+  // Some shells give `^` a meaning of its own.
+  return [cmd, ...args].map(arg => arg.includes('^') ? `"${arg}"` : arg).join(' ')
 }
 
 async function offerAntislopInstall(opts: CommandOptions): Promise<void> {
@@ -407,7 +410,7 @@ function logDisableComments(cwd: string): void {
   }
   catch (error) {
     // Whatever went wrong, `doctor` goes on with its other checks.
-    logUnchecked(error instanceof MissingDependencyError && error.dependency === '@ast-grep/cli' ? t('doctorNoAstGrep')(install('@ast-grep/cli')) : (error as Error).message)
+    logUnchecked(error instanceof MissingDependencyError && error.dependency === '@ast-grep/cli' ? t('doctorNoAstGrep')(install(AST_GREP_SPEC)) : (error as Error).message)
   }
 }
 
