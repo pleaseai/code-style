@@ -4,7 +4,7 @@ English | [한국어](./README.ko.md)
 
 The rules of [`@pleaseai/eslint-config`](../eslint-config) that
 [`bun lint`](https://bun.com/docs/lint) runs natively, as the `[lint]` tables
-of a `bunfig.toml`. The package ships five files:
+of a `bunfig.toml`. The package ships five settings files:
 
 | File                | Tables               | Use it                                                                             |
 | ------------------- | -------------------- | ---------------------------------------------------------------------------------- |

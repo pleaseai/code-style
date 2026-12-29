@@ -22,6 +22,8 @@ export interface RuleNames {
   code: IgnoredNames
   /** For Vue, Svelte, and Astro files. */
   components: IgnoredNames
+  /** Other names that `bun lint` reads for the built-in rules in the lists -> the name in the lists. */
+  aliases: NameMap
 }
 
 /** What `@pleaseai/eslint-config` calls plugins, and one rule, that `bun lint` has under another name. */
@@ -67,6 +69,9 @@ export function ruleNames(configs: Linter.Config[], builtinRules: BuiltinRules):
       base: toNameMap(base.filter(([name, bunId]) => lastPart(name) !== lastPart(bunId))),
       plugins: toNameMap(plugins),
     },
+    aliases: toNameMap(builtinRules.rules
+      .filter(({ id }) => base.some(([, bunId]) => bunId === id))
+      .flatMap(({ id, aliases }) => aliases.map(alias => [alias, id] as const))),
   }
 }
 

@@ -98,9 +98,9 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       'src/a.ts': `${'\n'.repeat(11)}// eslint-disable-next-line ${OLD}\nexport let a: any\n`,
       'src/b.ts': `/* eslint-enable ${OLD} */\n/* eslint-disable\n  no-alert,\n  ${OLD}, antfu/no-top-level-await -- see ts/no-namespace\n*/\n`,
       'src/crlf.ts': `/* eslint-disable\r\n  no-alert,\r\n  ${OLD}\r\n*/\r\n`,
-      // Text, names that work, a pair of both names, and rules that Bun lacks or the mode leaves to the formatter.
+      // Text, names that work, pairs of the old name with a name Bun knows, and rules that Bun lacks or the mode leaves to the formatter.
       'src/c.tsx': `export const a = '// eslint-disable-line ${OLD}'\nexport const b = \`// eslint-disable-line ${OLD}\`\nexport const c = <p>// eslint-disable-line ${OLD}</p>\n`,
-      'src/d.ts': `// eslint-disable-next-line node/no-path-concat, typescript/no-explicit-any\n/* eslint-disable ${OLD}, ${NEW} */\n/* eslint-disable quality/no-array-delete, style/semi, style/jsx-indent-props, jsdoc/check-types, constructor */\n/* eslint-disable */\n`,
+      'src/d.ts': `// eslint-disable-next-line node/no-path-concat, typescript/no-explicit-any\n/* eslint-disable ${OLD}, ${NEW} */\n/* eslint-disable ${OLD}, typescript/no-explicit-any */\n/* eslint-disable quality/no-array-delete, style/semi, style/jsx-indent-props, jsdoc/check-types, constructor */\n/* eslint-disable */\n`,
     })
     const before = snapshot()
     expect(doctor()).toContain(`${HEADING}\n│      src/a.ts:12  ${OLD} -> ${NEW}`)

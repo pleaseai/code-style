@@ -36,7 +36,7 @@ function byCodeUnit(a: string, b: string): number {
 }
 
 /** The names that the installed `@pleaseai/bun-lint-config` publishes; null when it has none, or none this CLI can read. */
-function readRuleNames(cwd: string): { code: Map<string, string>, components: Map<string, string> } | null {
+function readRuleNames(cwd: string): Record<'code' | 'components' | 'aliases', Map<string, string>> | null {
   let data: unknown
   try {
     data = JSON.parse(readNearestBunLintFile(cwd, 'rule-names.json') ?? 'null')
@@ -44,12 +44,12 @@ function readRuleNames(cwd: string): { code: Map<string, string>, components: Ma
   catch {
     return null
   }
-  if (!isJsonObject(data) || !('code' in data) || !isNameLists(data.code) || !('components' in data) || !isNameLists(data.components)) {
+  if (!isJsonObject(data) || !('code' in data) || !isNameLists(data.code) || !('components' in data) || !isNameLists(data.components) || !('aliases' in data) || !isNameMap(data.aliases)) {
     return null
   }
   const plugins = usesPluginRules(cwd)
   const toMap = (lists: NameLists): Map<string, string> => new Map([lists.base, ...plugins ? [lists.plugins] : []].flatMap(names => Object.entries(names)))
-  return { code: toMap(data.code), components: toMap(data.components) }
+  return { code: toMap(data.code), components: toMap(data.components), aliases: new Map(Object.entries(data.aliases)) }
 }
 
 interface NamePosition {
@@ -81,7 +81,8 @@ export function namesInComment(text: string, isComponent: boolean): NamePosition
 /**
  * The rule names in the disable comments of a fast mode project that `bun lint` ignores, although it runs the rules under
  * other names. Null when the installed `@pleaseai/bun-lint-config` does not publish the names. A name next to its new
- * name is left out: that comment works. Throws when ast-grep, which finds the comments, is missing or fails.
+ * name, or to an alias of that, is left out: that comment works. Throws when ast-grep, which finds the comments, is
+ * missing or fails.
  */
 export function ignoredNames(cwd: string): IgnoredName[] | null {
   const ruleNames = readRuleNames(cwd)
@@ -94,7 +95,7 @@ export function ignoredNames(cwd: string): IgnoredName[] | null {
       return []
     }
     const names = namesInComment(text, isComponent)
-    const used = new Set(names.map(({ name }) => name))
+    const used = new Set(names.map(({ name }) => ruleNames.aliases.get(name) ?? name))
     return names.flatMap(({ name, index }) => {
       const bunName = ruleNames[isComponent ? 'components' : 'code'].get(name)
       return bunName === undefined || used.has(bunName)

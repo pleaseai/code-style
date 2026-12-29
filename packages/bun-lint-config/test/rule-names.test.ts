@@ -11,7 +11,7 @@ import { bunIn, useBunProjects } from './test-utils/bun-project'
 
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf-8')
 
-const { code, components } = JSON.parse(read('rule-names.json')) as RuleNames
+const { code, components, aliases } = JSON.parse(read('rule-names.json')) as RuleNames
 
 describe('rule-names.json', () => {
   test('is up to date with @pleaseai/eslint-config and builtin-rules.json (run `bun run generate`)', async () => {
@@ -35,6 +35,10 @@ describe('rule-names.json', () => {
       'jsdoc/check-types': 'jsdoc-js/check-types',
       'node/prefer-global/process': 'n-js/prefer-global/process',
     })
+  })
+
+  test('has the other names that Bun has for the new ones', () => {
+    expect(aliases).toMatchObject({ 'typescript/no-explicit-any': '@typescript-eslint/no-explicit-any', 'node/no-top-level-await': 'n/no-top-level-await' })
   })
 
   test('leaves out names that Bun knows, and rules that Bun lacks or the mode leaves to the formatter', () => {
@@ -65,14 +69,15 @@ const CASES = new Map<string, string>(Object.entries({ ...code.base, ...code.plu
 describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun that runs the tests', () => {
   const createProject = useBunProjects()
 
-  test.each([['without', false], ['with', true]] as const)('in JS and TS files, bun lint ignores each old name and reads each new one, %s the plugins', (_, plugins) => {
+  test.each([['ts', 'without', false], ['ts', 'with', true], ['js', 'without', false], ['js', 'with', true]] as const)('in .%s files, bun lint ignores each old name and reads each new one, %s the plugins', (extension, _, plugins) => {
     const names: NameMap = { ...code.base, ...plugins && code.plugins }
-    const comments = [...Object.keys(names), ...Object.values(names)].map(name => `// eslint-disable-line ${name}\n`)
-    const dir = createProject({ 'bunfig.toml': settings(Object.values(names), plugins), 'a.ts': `export const a = 1\n${comments.join('')}` })
+    const otherNames = Object.keys(aliases).filter(name => Object.values(names).includes(aliases[name]!))
+    const comments = [...Object.keys(names), ...Object.values(names), ...otherNames].map(name => `// eslint-disable-line ${name}\n`)
+    const dir = createProject({ 'bunfig.toml': settings(Object.values(names), plugins), [`a.${extension}`]: `export const a = 1\n${comments.join('')}` })
     // It reports a comment that turns nothing off only when it knows the name.
     const { output } = bunIn(dir, 'lint', '--all')
     const known = new Set(Array.from(output.matchAll(/no problems were reported from '([^']+)'/g), match => match[1]!))
-    expect([...known].sort()).toEqual([...new Set(Object.values(names))].sort())
+    expect([...known].sort()).toEqual([...new Set([...Object.values(names), ...otherNames])].sort())
   })
 
   // The command for these files does not say which names it knows, so each comment is above code that breaks the rule.
