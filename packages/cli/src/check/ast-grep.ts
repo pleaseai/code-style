@@ -198,7 +198,7 @@ export function extractComments(root: string, ignorePatterns: string[], text: Re
   const { bin, extractDir } = resolveToolchain(resolutionAnchors(root))
   const files = ['--follow', ...['hidden', 'global', 'dot'].flatMap(kind => ['--no-ignore', kind])]
   const excluded = ['**/.git', ...ignorePatterns].flatMap(pattern => ['--globs', `!${pattern}`])
-  return ['ts', 'tsx', 'js'].flatMap((language) => {
+  const comments = ['ts', 'tsx', 'js'].flatMap((language) => {
     const run = (...args: string[]): string =>
       runAstGrep(root, bin, ['run', '-c', join(extractDir, 'components.sgconfig.yml'), '--kind', 'comment', '--lang', language, ...args])
     // A match has the whole line of the comment, so the matches of a bundle on one line can be too large to read.
@@ -208,4 +208,6 @@ export function extractComments(root: string, ignorePatterns: string[], text: Re
     const batches = Array.from({ length: Math.ceil(paths.length / BATCH_SIZE) }, (_, index) => paths.slice(index * BATCH_SIZE, (index + 1) * BATCH_SIZE))
     return batches.flatMap(batch => parseMatches(run('--json=stream', '--', ...batch)))
   })
+  // The config has some scripts read in two languages.
+  return [...new Map(comments.map(comment => [`${comment.file}:${comment.line}:${comment.text}`, comment])).values()]
 }

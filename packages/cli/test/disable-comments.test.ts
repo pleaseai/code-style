@@ -171,6 +171,8 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       'two.vue': `<script lang="ts">\n${comment}</script>\n<script setup lang="ts">\n${comment}</script>\n`,
       'a.svelte': script,
       'a.astro': script,
+      // Read as JavaScript, this type would hide the comment.
+      'plain.astro': `<script>\nconst list: Array<HTMLElement> = []\n${comment}</script>\n`,
       // `ast-grep-ignore` is for the rules of the project.
       'suppressed.ts': `// ast-grep-ignore\n\n// ast-grep-ignore\n${comment}`,
       // The output of ast-grep for all comments of this bundle would be larger than 3 GB.
@@ -198,7 +200,7 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       `a.vue:7  ${TEST_NAME}`,
       ...both('global.ts'),
     ]
-    const rest = [...both('linked.ts'), ...both('my dir/a.ts'), ...both('suppressed.ts').map(line => line.replace(':1', ':4')), `two.vue:2  ${TEST_NAME}`, `two.vue:5  ${TEST_NAME}`]
+    const rest = [...both('linked.ts'), ...both('my dir/a.ts'), `plain.astro:3  ${TEST_NAME}`, ...both('suppressed.ts').map(line => line.replace(':1', ':4')), `two.vue:2  ${TEST_NAME}`, `two.vue:5  ${TEST_NAME}`]
     // Without a repository, the patterns of the settings still apply.
     expect(listed(options)).toEqual([...expected, ...both('ignored.ts'), ...rest])
     spawnSync('git', ['init', '-q'], { cwd: dir })
