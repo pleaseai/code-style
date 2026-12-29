@@ -218,7 +218,7 @@ export default pleaseai({
 
 - `cognitiveComplexity` sets the `sonarjs/cognitive-complexity` threshold (default 15). `false` disables it.
 - `slop: { cwd, inspection }` sets which changes the `slop` rules report: the whole file, uncommitted lines, or lines from recent commits. `inspection` is `'full'` (default), `'uncommitted'` or `'recent-changes'`. Keep `'full'` in CI: the other modes depend on git state (shallow clones, clean checkouts) and give different results locally and in CI.
-- `slop/no-em-dash` is a warning in Markdown files and an error elsewhere. It has no autofix.
+- `slop/no-em-dash` is a warning in Markdown and MDX files and an error elsewhere. It has no autofix.
 - On non-JS files (CSS, HTML, Vue, JSON, YAML, TOML, Markdown, and so on), the rule runs only where another config already parses them. Enabling `antislop` never makes ESLint lint new file types, so you get no parsing errors on CSS or HTML.
 
 When this repository first turned antislop on, it reported 193 findings: 174 `slop/no-em-dash` (136 in Markdown), 8 `sonarjs/cognitive-complexity`, 7 `slop/prefer-jsdoc` (autofixable), 3 `slop/max-comment-length` and 1 `slop/no-trivial-functions`. They are fixed, and this repository now lints itself with antislop on. See [issue #76](https://github.com/pleaseai/code-style/issues/76) for the measurements.
@@ -560,7 +560,7 @@ A few ways to get format-on-save in Neovim:
 When ESLint runs inside a code editor, a handful of rules are **disabled for auto-fix** so the editor doesn't aggressively rewrite code you're still typing:
 
 - [`prefer-const`](https://eslint.org/docs/rules/prefer-const)
-- [`test/no-only-tests`](https://github.com/levibuzolic/eslint-plugin-no-only-tests)
+- [`test/no-focused-tests`](https://github.com/vitest-dev/eslint-plugin-vitest/blob/main/docs/rules/no-focused-tests.md)
 - [`unused-imports/no-unused-imports`](https://www.npmjs.com/package/eslint-plugin-unused-imports)
 - `pnpm/json-enforce-catalog`
 - `pnpm/json-prefer-workspace-settings`
@@ -637,6 +637,15 @@ With [`canonicalPluginNames`](#canonical-plugin-names), typescript-eslint keeps 
 - Dependency version bumps
 
 If a rule tightening breaks your lint, pin to a previous minor version and open an issue so we can discuss the trade-off.
+
+### Upgrading to `@antfu/eslint-config` 11
+
+After 0.3.0, this config uses `@antfu/eslint-config` 11, which replaces `test/no-only-tests` with `test/no-focused-tests`. Rename it in your code and config:
+
+- An `eslint-disable` comment with the old name no longer works, and ESLint reports it as an error: `Definition for rule 'test/no-only-tests' was not found`.
+- An entry that turns the old name on in `rules` makes ESLint stop with an error.
+
+If you forced `@eslint/markdown` 9 with `overrides`, or turned on `markdown/table-column-count` yourself, you can remove both.
 
 ## FAQ
 

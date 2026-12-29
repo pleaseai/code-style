@@ -86,8 +86,8 @@ the native rule that does the same, and the generator writes it under the
 native name, with the same severity, options, and file scoping:
 
 - antfu's `test/*` (vitest) rules onto `vitest/*`: `consistent-test-it`,
-  `no-identical-title`, `no-import-node-test`, `prefer-hooks-in-order`,
-  `prefer-lowercase-title`, and `no-only-tests` as `vitest/no-focused-tests`
+  `no-focused-tests`, `no-identical-title`, `no-import-node-test`,
+  `prefer-hooks-in-order`, and `prefer-lowercase-title`
 - `unused-imports/no-unused-vars` onto `@typescript-eslint/no-unused-vars`
 - the `style/jsx-*` rules onto `react/jsx-*`: `closing-bracket-location`,
   `closing-tag-location`, `curly-brace-presence`, `curly-newline`,

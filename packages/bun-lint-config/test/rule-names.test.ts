@@ -27,6 +27,8 @@ describe('rule-names.json', () => {
       'antfu/no-top-level-await': 'n/no-top-level-await',
       'e18e/prefer-object-has-own': 'prefer-object-has-own',
       'style/jsx-curly-brace-presence': 'react/jsx-curly-brace-presence',
+      'test/no-focused-tests': 'vitest/no-focused-tests',
+      // The name before @antfu/eslint-config 11.
       'test/no-only-tests': 'vitest/no-focused-tests',
       'unused-imports/no-unused-vars': '@typescript-eslint/no-unused-vars',
     })

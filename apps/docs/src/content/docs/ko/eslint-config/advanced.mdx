@@ -7,7 +7,7 @@ sidebar:
 
 ## 타입 인지 규칙
 
-가장 강력한 TypeScript 린트 규칙 일부는 타입 정보가 필요합니다 — 로컬 구문이 어떻게 보이느냐가 아니라 런타임에 어떤 값인지 실제로 resolve해야 합니다. `tsconfig.json`을 가리켜 [타입 인지 린트](https://typescript-eslint.io/linting/typed-linting/)를 opt-in 하세요:
+가장 강력한 TypeScript 린트 규칙 일부는 타입 정보가 필요합니다. 구문의 겉모습만이 아니라 런타임에 실제로 어떤 값인지까지 알아내야 하기 때문입니다. `tsconfig.json`을 가리켜 [타입 인지 린트](https://typescript-eslint.io/linting/typed-linting/)를 opt-in 하세요:
 
 ```ts title="eslint.config.ts"
 import pleaseai from '@pleaseai/eslint-config'
@@ -53,19 +53,19 @@ export default pleaseai()
 
 ## `command` Codemod
 
-`@pleaseai/eslint-config`는 [`eslint-plugin-command`](https://github.com/antfu/eslint-plugin-command)를 함께 배포합니다 — triple-slash 주석으로 트리거되는 온디맨드 마이크로 codemod 시스템입니다. 일반적인 린트 규칙이 아니라 사용자가 명시적으로 opt-in 하는 방식입니다.
+`@pleaseai/eslint-config`는 [`eslint-plugin-command`](https://github.com/antfu/eslint-plugin-command)를 함께 배포합니다. triple-slash 주석으로 트리거되는 온디맨드 마이크로 codemod 시스템입니다. 일반적인 린트 규칙이 아니라 사용자가 명시적으로 opt-in 하는 방식입니다.
 
 기본 제공되는 트리거:
 
-- `/// to-function` — arrow function → `function` 선언
-- `/// to-arrow` — `function` 선언 → arrow function
-- `/// to-for-each` — `for` 루프 → `.forEach()`
-- `/// to-for-of` — `.forEach()` → `for-of`
-- `/// keep-sorted` — 다음 객체/배열/인터페이스 정렬
+- `/// to-function`: arrow function을 `function` 선언으로 변환
+- `/// to-arrow`: `function` 선언을 arrow function으로 변환
+- `/// to-for-each`: `for` 루프를 `.forEach()`로 변환
+- `/// to-for-of`: `.forEach()`를 `for-of`로 변환
+- `/// keep-sorted`: 다음 객체/배열/인터페이스 정렬
 
 전체 카탈로그는 [플러그인 문서](https://github.com/antfu/eslint-plugin-command#built-in-commands)에서 확인하세요.
 
-사용법 — 트리거를 코드 한 줄 위에 배치합니다:
+트리거는 코드 바로 윗줄에 배치합니다:
 
 ```ts title="before.ts"
 /// to-function
@@ -106,7 +106,7 @@ export default pleaseai({
 
 - `cognitiveComplexity`는 `sonarjs/cognitive-complexity`의 임계값입니다(기본값 15). `false`로 끌 수 있습니다.
 - `slop: { cwd, inspection }`은 `slop` 규칙이 보고할 변경의 범위(파일 전체, 커밋하지 않은 줄, 최근 커밋의 줄)를 정합니다. `inspection`은 `'full'`(기본값), `'uncommitted'`, `'recent-changes'` 중 하나입니다. CI에서는 `'full'`을 유지하세요. 나머지 모드는 git 상태(shallow clone, 깨끗한 checkout)에 좌우되어 로컬과 CI의 결과가 달라집니다.
-- `slop/no-em-dash`는 Markdown 파일에서는 경고, 그 외 파일에서는 오류입니다. 자동 수정은 지원하지 않습니다.
+- `slop/no-em-dash`는 Markdown과 MDX 파일에서는 경고, 그 외 파일에서는 오류입니다. 자동 수정은 지원하지 않습니다.
 - CSS, HTML, Vue, JSON, YAML, TOML, Markdown 같은 non-JS 파일에서는 다른 설정이 이미 파싱하는 파일에만 규칙이 동작합니다. 따라서 `antislop`을 켜도 ESLint가 새로운 파일 유형을 검사하지 않으며, CSS나 HTML에서 파싱 오류가 나지 않습니다.
 
 이 저장소에서 antislop을 처음 켰을 때 193건이 보고되었습니다. `slop/no-em-dash` 174건(Markdown 136건), `sonarjs/cognitive-complexity` 8건, `slop/prefer-jsdoc` 7건(자동 수정 가능), `slop/max-comment-length` 3건, `slop/no-trivial-functions` 1건입니다. 지금은 모두 고쳤고, 이 저장소도 antislop을 켠 상태로 린트합니다. 측정 결과는 [이슈 #76](https://github.com/pleaseai/code-style/issues/76)에 있습니다.
@@ -189,7 +189,7 @@ export default pleaseai({
 
 ## 활성화된 규칙 보기
 
-[`@eslint/config-inspector`](https://github.com/eslint/config-inspector)를 사용하면 완전히 해결된 설정을 브라우저에서 시각화할 수 있습니다 — 활성화된 모든 규칙, 모든 플러그인, 모든 파일 glob까지:
+[`@eslint/config-inspector`](https://github.com/eslint/config-inspector)를 사용하면 최종 적용된 설정을 브라우저에서 시각화할 수 있습니다. 활성화된 규칙과 플러그인, 파일 glob을 모두 보여 줍니다:
 
 ```bash title="Terminal"
 npx @eslint/config-inspector
@@ -229,3 +229,12 @@ export default combine(
 - 의존성 버전 업데이트
 
 규칙 강화로 빌드가 깨진다면 이전 minor 버전으로 고정하고, 트레이드오프를 논의할 수 있도록 [이슈를 열어](https://github.com/pleaseai/code-style/issues) 주세요.
+
+### `@antfu/eslint-config` 11로 업그레이드
+
+0.3.0 다음 버전부터 `@antfu/eslint-config` 11을 사용하며, 여기서 `test/no-only-tests`가 `test/no-focused-tests`로 바뀌었습니다. 코드와 설정에서 이름을 바꿔 주세요.
+
+- 이전 이름을 쓴 `eslint-disable` 주석은 더 이상 동작하지 않으며, ESLint가 `Definition for rule 'test/no-only-tests' was not found` 오류로 보고합니다.
+- `rules`에서 이전 이름을 켜 두면 ESLint가 오류를 내며 중단됩니다.
+
+`overrides`로 `@eslint/markdown` 9를 강제했거나 `markdown/table-column-count`를 직접 켰다면 둘 다 제거해도 됩니다.

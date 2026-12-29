@@ -7,11 +7,11 @@ sidebar:
 
 [`@nuxt/eslint`](https://eslint.nuxt.com/packages/module) is the official ESLint module for Nuxt. It generates a project-aware flat config at `./.nuxt/eslint.config.mjs` that knows about your auto-imports, components directory, and pages, so ESLint can correctly resolve Nuxt globals without manual rules.
 
-`@pleaseai/eslint-config` composes cleanly with `@nuxt/eslint` — the module supplies the Nuxt-specific rules, and `@pleaseai/eslint-config` provides the rest.
+`@pleaseai/eslint-config` composes cleanly with `@nuxt/eslint`: the module supplies the Nuxt-specific rules, and `@pleaseai/eslint-config` provides the rest.
 
 ## Quick Setup
 
-Add the module with Nuxi — it installs `@nuxt/eslint` and wires it into `nuxt.config.ts` automatically:
+Add the module with Nuxi, which installs `@nuxt/eslint` and wires it into `nuxt.config.ts` automatically:
 
 ```bash title="Terminal"
 npx nuxi@latest module add eslint

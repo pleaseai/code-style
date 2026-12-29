@@ -2,7 +2,7 @@ import type { OptionsConfig, TypedFlatConfigItem } from '@antfu/eslint-config'
 import type { ESLint } from 'eslint'
 import type { PleaseaiFormatters } from './bun-fmt'
 import antfu, { defaultPluginRenaming, GLOB_SRC } from '@antfu/eslint-config'
-import { resolveAntislop, scopeAntislopToParsedFiles } from './antislop'
+import { resolveAntislop, warnAboutAntislopInMarkdown } from './antislop'
 import { bunFmt, splitBunFormatter } from './bun-fmt'
 import { quality } from './quality'
 import { RESOLVER_NAME, strict, strictOverrides, yieldImportResolver } from './strict'
@@ -19,7 +19,7 @@ export interface PleaseaiOptions extends Omit<OptionsConfig, 'formatters'>, Omit
    * explicitly (a numeric `cognitiveComplexity` turns on `sonarjs`), and a
    * plugin it does not mention follows what is installed. An object that ends
    * up turning on neither plugin leaves antislop off.
-   * In Markdown, `slop/no-em-dash` is a warning.
+   * In Markdown and MDX, `slop/no-em-dash` is a warning.
    *
    * @default true for each installed plugin, otherwise false
    */
@@ -174,7 +174,7 @@ export function pleaseai(
     },
     ...formatterConfigs,
     ...userConfigs,
-  ).onResolved(scopeAntislopToParsedFiles)
+  ).onResolved(warnAboutAntislopInMarkdown)
 
   if (enableQuality) {
     composer.insertBefore('antfu/disables/scripts', quality())

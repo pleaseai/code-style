@@ -85,16 +85,16 @@ lspconfig.eslint.setup({
 
 ### Alternatives
 
-- [`conform.nvim`](https://github.com/stevearc/conform.nvim) — formatter runner with ESLint as a `formatter`
-- [`none-ls.nvim`](https://github.com/nvimtools/none-ls.nvim) — exposes ESLint through the null-ls protocol
-- [`nvim-lint`](https://github.com/mfussenegger/nvim-lint) — lightweight linter runner
+- [`conform.nvim`](https://github.com/stevearc/conform.nvim): formatter runner with ESLint as a `formatter`
+- [`none-ls.nvim`](https://github.com/nvimtools/none-ls.nvim): exposes ESLint through the null-ls protocol
+- [`nvim-lint`](https://github.com/mfussenegger/nvim-lint): lightweight linter runner
 
 ## Editor Specific Disables
 
 When ESLint runs inside a code editor, a handful of rules report as **non-fixable** so your editor doesn't aggressively rewrite code you're still typing:
 
 - [`prefer-const`](https://eslint.org/docs/rules/prefer-const)
-- [`test/no-only-tests`](https://github.com/levibuzolic/eslint-plugin-no-only-tests)
+- [`test/no-focused-tests`](https://github.com/vitest-dev/eslint-plugin-vitest/blob/main/docs/rules/no-focused-tests.md)
 - [`unused-imports/no-unused-imports`](https://www.npmjs.com/package/eslint-plugin-unused-imports)
 - `pnpm/json-enforce-catalog`, `pnpm/json-prefer-workspace-settings`, `pnpm/json-valid-catalog`
 
@@ -144,4 +144,4 @@ npx simple-git-hooks
 
 </CodeGroup>
 
-The second command wires the hook into your `.git/hooks` directory — you only need to run it once per clone.
+The second command wires the hook into your `.git/hooks` directory. You only need to run it once per clone.

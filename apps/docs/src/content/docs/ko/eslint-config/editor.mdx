@@ -85,16 +85,16 @@ lspconfig.eslint.setup({
 
 ### 대안
 
-- [`conform.nvim`](https://github.com/stevearc/conform.nvim) — ESLint를 `formatter`로 사용하는 포매터 러너
-- [`none-ls.nvim`](https://github.com/nvimtools/none-ls.nvim) — null-ls 프로토콜을 통해 ESLint 노출
-- [`nvim-lint`](https://github.com/mfussenegger/nvim-lint) — 가벼운 린터 러너
+- [`conform.nvim`](https://github.com/stevearc/conform.nvim): ESLint를 `formatter`로 사용하는 포매터 러너
+- [`none-ls.nvim`](https://github.com/nvimtools/none-ls.nvim): null-ls 프로토콜을 통해 ESLint 노출
+- [`nvim-lint`](https://github.com/mfussenegger/nvim-lint): 가벼운 린터 러너
 
 ## 에디터 전용 비활성화
 
 ESLint가 코드 에디터 안에서 실행될 때, 일부 규칙은 에디터가 작성 중인 코드를 공격적으로 다시 쓰지 않도록 **수정 불가(non-fixable)** 로 리포트됩니다:
 
 - [`prefer-const`](https://eslint.org/docs/rules/prefer-const)
-- [`test/no-only-tests`](https://github.com/levibuzolic/eslint-plugin-no-only-tests)
+- [`test/no-focused-tests`](https://github.com/vitest-dev/eslint-plugin-vitest/blob/main/docs/rules/no-focused-tests.md)
 - [`unused-imports/no-unused-imports`](https://www.npmjs.com/package/eslint-plugin-unused-imports)
 - `pnpm/json-enforce-catalog`, `pnpm/json-prefer-workspace-settings`, `pnpm/json-valid-catalog`
 
@@ -144,4 +144,4 @@ npx simple-git-hooks
 
 </CodeGroup>
 
-두 번째 명령이 `.git/hooks` 디렉토리에 훅을 연결합니다 — 클론당 한 번만 실행하면 됩니다.
+두 번째 명령이 `.git/hooks` 디렉터리에 훅을 연결합니다. 클론당 한 번만 실행하면 됩니다.

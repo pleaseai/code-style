@@ -363,9 +363,9 @@ export interface LangWarning {
   locale: Locale
 }
 
-export type LocaleFlags
-  = | { kind: 'ok', locale: Locale, langWarning?: LangWarning }
-    | { kind: 'invalid', locale: Locale, value: string }
+export type LocaleFlags =
+  | { kind: 'ok', locale: Locale, langWarning?: LangWarning }
+  | { kind: 'invalid', locale: Locale, value: string }
 
 function asLocale(value: FlagValue): Locale | undefined {
   return value === 'ko' || value === 'en' ? value : undefined

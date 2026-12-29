@@ -87,8 +87,8 @@ React 규칙이 그렇습니다. 그래서 `bun lint`는 ESLint보다 조금 더
 그대로 두고 네이티브 이름으로 기록합니다.
 
 - antfu의 `test/*`(vitest) 규칙을 `vitest/*`로: `consistent-test-it`,
-  `no-identical-title`, `no-import-node-test`, `prefer-hooks-in-order`,
-  `prefer-lowercase-title`, 그리고 `no-only-tests`는 `vitest/no-focused-tests`로
+  `no-focused-tests`, `no-identical-title`, `no-import-node-test`,
+  `prefer-hooks-in-order`, `prefer-lowercase-title`
 - `unused-imports/no-unused-vars`를 `@typescript-eslint/no-unused-vars`로
 - `style/jsx-*` 규칙을 `react/jsx-*`로: `closing-bracket-location`,
   `closing-tag-location`, `curly-brace-presence`, `curly-newline`,

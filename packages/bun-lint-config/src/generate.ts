@@ -143,15 +143,17 @@ function expandClasses(glob: string): string[] {
   return [...match[1]!].flatMap(char => expandClasses(`${before}${char}${after}`))
 }
 
+/** A path inside a file, such as `foo.md/0.js`: a virtual file that one of ESLint's processors makes of a code block or script. */
+const VIRTUAL_FILE = /\.(?:astro|mdx?|svelte|vue)\//
+
 /**
  * Whether a (converted) glob can match a file `bun lint` reads: some
- * alternative outside a markdown code block (`foo.md/…`, a virtual file of
- * ESLint's markdown processor) whose last segment ends in a linted extension
- * or in `*`.
+ * alternative outside a virtual file (`foo.md/…`) whose last segment ends in a
+ * linted extension or in `*`.
  */
 export function isLintedGlob(glob: string): boolean {
   return expandBraces(glob).flatMap(expandClasses).some((alternative) => {
-    if (alternative.includes('.md/')) {
+    if (VIRTUAL_FILE.test(alternative)) {
       return false
     }
     const last = alternative.slice(alternative.lastIndexOf('/') + 1)
@@ -323,7 +325,12 @@ function scopeOf(item: Linter.Config, excludeFiles: string[]): string[] | undefi
   if (item.files !== undefined && item.files !== null) {
     return fileGlobs(item.files).filter(isLintedGlob)
   }
-  return excludeFiles.some(isLintedGlob) ? ['**/*'] : undefined
+  if (!excludeFiles.some(isLintedGlob)) {
+    return undefined
+  }
+  // Such ignores leave out every file and put some back: `['**/*', '!**/*.md']`.
+  const onlyPutsBackOthers = excludeFiles.includes('**/*') && !excludeFiles.some(glob => glob.startsWith('!') && isLintedGlob(glob))
+  return onlyPutsBackOthers ? [] : ['**/*']
 }
 
 /**
@@ -369,7 +376,7 @@ const TS_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts'])
 function extensionsOf(globs: string[]): Set<string> {
   const extensions = new Set<string>()
   for (const alternative of globs.flatMap(expandBraces).flatMap(expandClasses)) {
-    if (alternative.includes('.md/')) {
+    if (VIRTUAL_FILE.test(alternative)) {
       continue
     }
     const last = alternative.slice(alternative.lastIndexOf('/') + 1)

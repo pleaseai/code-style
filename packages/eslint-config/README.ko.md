@@ -218,7 +218,7 @@ export default pleaseai({
 
 - `cognitiveComplexity`는 `sonarjs/cognitive-complexity`의 임계값입니다(기본값 15). `false`로 끌 수 있습니다.
 - `slop: { cwd, inspection }`은 `slop` 규칙이 보고할 변경의 범위(파일 전체, 커밋하지 않은 줄, 최근 커밋의 줄)를 정합니다. `inspection`은 `'full'`(기본값), `'uncommitted'`, `'recent-changes'` 중 하나입니다. CI에서는 `'full'`을 유지하세요. 나머지 모드는 git 상태(shallow clone, 깨끗한 checkout)에 좌우되어 로컬과 CI의 결과가 달라집니다.
-- `slop/no-em-dash`는 Markdown 파일에서는 경고, 그 외 파일에서는 오류입니다. 자동 수정은 지원하지 않습니다.
+- `slop/no-em-dash`는 Markdown과 MDX 파일에서는 경고, 그 외 파일에서는 오류입니다. 자동 수정은 지원하지 않습니다.
 - CSS, HTML, Vue, JSON, YAML, TOML, Markdown 같은 non-JS 파일에서는 다른 설정이 이미 파싱하는 파일에만 규칙이 동작합니다. 따라서 `antislop`을 켜도 ESLint가 새로운 파일 유형을 검사하지 않으며, CSS나 HTML에서 파싱 오류가 나지 않습니다.
 
 이 저장소에서 antislop을 처음 켰을 때 193건이 보고되었습니다. `slop/no-em-dash` 174건(Markdown 136건), `sonarjs/cognitive-complexity` 8건, `slop/prefer-jsdoc` 7건(자동 수정 가능), `slop/max-comment-length` 3건, `slop/no-trivial-functions` 1건입니다. 지금은 모두 고쳤고, 이 저장소도 antislop을 켠 상태로 린트합니다. 측정 결과는 [이슈 #76](https://github.com/pleaseai/code-style/issues/76)에 있습니다.
@@ -560,7 +560,7 @@ Neovim에서 저장 시 포맷팅을 받는 몇 가지 방법:
 ESLint가 코드 에디터 안에서 실행될 때, 일부 규칙은 **자동 수정이 비활성화**됩니다. 이렇게 해야 작성 중인 코드를 에디터가 공격적으로 다시 쓰지 않습니다:
 
 - [`prefer-const`](https://eslint.org/docs/rules/prefer-const)
-- [`test/no-only-tests`](https://github.com/levibuzolic/eslint-plugin-no-only-tests)
+- [`test/no-focused-tests`](https://github.com/vitest-dev/eslint-plugin-vitest/blob/main/docs/rules/no-focused-tests.md)
 - [`unused-imports/no-unused-imports`](https://www.npmjs.com/package/eslint-plugin-unused-imports)
 - `pnpm/json-enforce-catalog`
 - `pnpm/json-prefer-workspace-settings`
@@ -637,6 +637,15 @@ npx @eslint/config-inspector
 - 의존성 버전 업데이트
 
 규칙 강화로 인해 lint가 깨진다면 이전 minor 버전으로 고정하고, 트레이드오프를 논의할 수 있도록 이슈를 열어 주세요.
+
+### `@antfu/eslint-config` 11로 업그레이드
+
+0.3.0 다음 버전부터 `@antfu/eslint-config` 11을 사용하며, 여기서 `test/no-only-tests`가 `test/no-focused-tests`로 바뀌었습니다. 코드와 설정에서 이름을 바꿔 주세요.
+
+- 이전 이름을 쓴 `eslint-disable` 주석은 더 이상 동작하지 않으며, ESLint가 `Definition for rule 'test/no-only-tests' was not found` 오류로 보고합니다.
+- `rules`에서 이전 이름을 켜 두면 ESLint가 오류를 내며 중단됩니다.
+
+`overrides`로 `@eslint/markdown` 9를 강제했거나 `markdown/table-column-count`를 직접 켰다면 둘 다 제거해도 됩니다.
 
 ## FAQ
 

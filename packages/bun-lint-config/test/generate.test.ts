@@ -68,6 +68,8 @@ describe('globs', () => {
     expect(isLintedGlob('**/*.json')).toBe(false)
     expect(isLintedGlob('**/[jt]sconfig.json')).toBe(false)
     expect(isLintedGlob('**/*.md/**/*.ts')).toBe(false)
+    expect(isLintedGlob('**/*.vue/**')).toBe(false)
+    expect(isLintedGlob('**/*.astro/*.ts')).toBe(false)
   })
 
   test('skips items that only match other files and keeps the linted globs of the rest', () => {
@@ -76,6 +78,16 @@ describe('globs', () => {
       { files: ['**/*.md/**/*.ts', '**/*.?([cm])ts'], ignores: ['**/*.d.ts'], rules: { eqeqeq: 'error' } },
     )
     expect(lint.overrides).toEqual([{ files: ['**/*.{,[cm]}ts'], excludeFiles: ['**/*.d.ts'], rules: { eqeqeq: 'error' } }])
+  })
+
+  test('reads `ignores` without `files`: virtual files only as every file, and `**/*` with exceptions as those files', () => {
+    const lint = generate(
+      { ignores: ['**/*.md/**', '**/*.vue/**'], rules: { 'eqeqeq': 'error', 'no-console': 'error' } },
+      { ignores: ['**/*', '!**/*.md'], rules: { eqeqeq: 'warn' } },
+      { ignores: ['**/*.d.ts'], rules: { 'no-console': 'warn' } },
+    )
+    expect(lint.rules).toEqual({ 'eqeqeq': 'error', 'no-console': 'error' })
+    expect(lint.overrides).toEqual([{ files: ['**/*'], excludeFiles: ['**/*.d.ts'], rules: { 'no-console': 'warn' } }])
   })
 
   test('writes a list of globs as the files that match all of them, and none as no override', () => {

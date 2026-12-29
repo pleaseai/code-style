@@ -39,7 +39,7 @@ With bun, add `@ast-grep/cli` to `trustedDependencies` so its postinstall step r
 
 <Aside type="tip" href="/en/cli">
 
-Run `bunx @pleaseai/code-style init` and select **ast-grep** — the CLI installs both packages and writes `sgconfig.yml` for you.
+Run `bunx @pleaseai/code-style init` and select **ast-grep**. The CLI installs both packages and writes `sgconfig.yml` for you.
 
 </Aside>
 
@@ -74,8 +74,8 @@ bunx ast-grep scan -c node_modules/@pleaseai/ast-grep-config/sgconfig.yml
 
 The checks run in two layers:
 
-- **Layer 2** — the ast-grep rules in this package, run with `ast-grep scan`.
-- **Layer 3** — [`please-style check`](/en/cli#check), a path checker for what ast-grep cannot see (file names, test paths, and which helpers are shared). It runs the extraction rules in this package's `extract/` directory. `extract/` is not listed in `ruleDirs`, so its matches never appear in `ast-grep scan` output.
+- **Layer 2**: the ast-grep rules in this package, run with `ast-grep scan`.
+- **Layer 3**: [`please-style check`](/en/cli#check), a path checker for what ast-grep cannot see (file names, test paths, and which helpers are shared). It runs the extraction rules in this package's `extract/` directory. `extract/` is not listed in `ruleDirs`, so its matches never appear in `ast-grep scan` output.
 
 ## Rules
 
@@ -144,7 +144,7 @@ Rust flags a `struct` or `enum` whose name ends in `Error` (not `Exception`) or 
 | Java             | an `error/` subpackage of the module                       | `src/test/`, `src/testFixtures/`, `src/androidTest/`              |
 | Rust             | `error.rs` next to the module root (or an `error/` module) | integration tests under `tests/`                                  |
 
-Only the location is checked — the error file may contain helpers and imports.
+Only the location is checked, so the error file may contain helpers and imports.
 
 ### No in-source tests
 
@@ -162,7 +162,7 @@ Files whose shape a framework dictates are excluded from `ts-no-default-export` 
 
 The full lists are in [`ts-no-default-export.yml`](https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/rules/typescript/ts-no-default-export.yml) and [`tsx-no-default-export.yml`](https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/rules/tsx/tsx-no-default-export.yml). No other rule exempts these paths, except type declarations, which `ts-error-outside-errors-file` and `tsx-error-outside-errors-file` also skip.
 
-Nuxt 3 root directories (`pages/`, `layouts/`, `middleware/`, and `plugins/` without `app/`) are **not** excluded: a glob such as `**/plugins/**` would also exempt every unrelated directory named `plugins`. ast-grep cannot override a shipped rule's `ignores`, so scope the rules from the command line instead — turn them off in the main scan and run them once more with your framework directories excluded:
+Nuxt 3 root directories (`pages/`, `layouts/`, `middleware/`, and `plugins/` without `app/`) are **not** excluded: a glob such as `**/plugins/**` would also exempt every unrelated directory named `plugins`. ast-grep cannot override a shipped rule's `ignores`, so scope the rules from the command line instead: turn them off in the main scan and run them once more with your framework directories excluded:
 
 ```bash
 ast-grep scan --off=ts-no-default-export --off=tsx-no-default-export
@@ -175,7 +175,7 @@ Put both commands in one package script (for example `lint:structure`) so CI and
 
 <Aside type="caution">
 
-Do not add `ast-grep-ignore` comments to silence a rule — they are suppressions that review flags. If a framework requires a default export somewhere else, propose the path for the allowlist in `@pleaseai/ast-grep-config`.
+Do not add `ast-grep-ignore` comments to silence a rule. Code review flags these suppressions. If a framework requires a default export somewhere else, propose the path for the allowlist in `@pleaseai/ast-grep-config`.
 
 </Aside>
 
