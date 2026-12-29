@@ -29,7 +29,7 @@ The docs site (`apps/docs`) publishes the guides at https://code-style.pages.dev
 - Opinionated defaults on top of `@antfu/eslint-config`: 2-space indent, single quotes, no semicolons, `lessOpinionated` with `curly: all`, top-level `function` declarations.
 - Opt-in stricter rule sets that stay off by default so upgrades do not flood existing projects with errors (`antislop`, `quality`, `strict`).
 - A CLI that installs the selected tools, reports missing pieces (`doctor`), and checks code organization (`check`).
-- An opt-in fast lint mode (`please-style init --fast`): `bun lint`, ast-grep, and `bun fmt` instead of ESLint and Prettier. It checks fewer rules, and `--plugins` adds most of the missing ones by running the original ESLint plugins in `bun lint`; ESLint stays the default.
+- An opt-in fast lint mode (`please-style init --fast`): `bun lint`, ast-grep, and `bun fmt` instead of ESLint and Prettier. It also checks JSON, Markdown, and YAML files. It checks fewer rules, and `--plugins` adds most of the missing ones by running the original ESLint plugins in `bun lint`; ESLint stays the default.
 
 ## Constraints
 
