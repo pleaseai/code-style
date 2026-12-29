@@ -1,8 +1,8 @@
 {
   "packages/eslint-config": "0.4.0",
   "packages/perttier-config": "0.1.0",
-  "packages/cli": "0.2.1",
-  "packages/ast-grep-config": "0.1.4",
+  "packages/cli": "0.2.2",
+  "packages/ast-grep-config": "0.1.5",
   "packages/editorconfig": "0.0.2",
-  "packages/bun-lint-config": "3.1.0"
+  "packages/bun-lint-config": "3.1.1"
 }
