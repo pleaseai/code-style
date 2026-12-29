@@ -61,7 +61,7 @@
     },
     "packages/bun-lint-config": {
       "name": "@pleaseai/bun-lint-config",
-      "version": "2.4.0",
+      "version": "3.0.0",
       "devDependencies": {
         "@pleaseai/eslint-config": "workspace:*",
         "@types/bun": "^1.4.3",
@@ -77,7 +77,7 @@
     },
     "packages/cli": {
       "name": "@pleaseai/code-style",
-      "version": "0.1.9",
+      "version": "0.2.0",
       "bin": {
         "pleaseai-code-style": "./dist/index.mjs",
         "please-style": "./dist/index.mjs",
@@ -106,7 +106,7 @@
     },
     "packages/eslint-config": {
       "name": "@pleaseai/eslint-config",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@antfu/eslint-config": "^11.0.0",
         "@oxlint/plugins": "1.94.0",
