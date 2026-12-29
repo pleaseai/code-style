@@ -3,7 +3,7 @@ import type { CheckOptions, CheckResult, Finding } from './types.js'
 import { existsSync, realpathSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import process from 'node:process'
-import { runExtraction } from './ast-grep.js'
+import { BATCH_SIZE, runExtraction } from './ast-grep.js'
 import { dartFilenames, generatedDartFiles, inspectFilenames, typescriptFilenames } from './check-filenames.js'
 import { dartHelpers, inspectHelpers, jvmHelpers, typescriptHelpers } from './check-helpers.js'
 import { checkRust } from './check-rust.js'
@@ -22,9 +22,6 @@ const EXTENSIONS: Record<ExtractLanguage, RegExp> = {
   java: /\.java$/,
   rust: /\.rs$/,
 }
-
-/** Paths per ast-grep invocation, kept well under OS argv limits. */
-const BATCH_SIZE = 200
 
 /**
  * Matches in the listed files of `language`. The files are passed to ast-grep

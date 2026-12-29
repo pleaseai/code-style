@@ -70,7 +70,7 @@ export function namesInComment(text: string, isComponent: boolean): NamePosition
   }
   const start = directive[0].length
   const rest = text.slice(start, text.startsWith('/*') ? -2 : undefined)
-  const reason = rest.search(isComponent ? /--/ : /\s-{2,}(?=\s|$)/)
+  const reason = rest.search(isComponent ? /--/ : /\s-{2,}(?=\s)/)
   const list = reason === -1 ? rest : rest.slice(0, reason)
   return Array.from(list.matchAll(isComponent ? /[^\s,]+/g : /[^,]+/g), ({ 0: part, index }) => {
     const name = part.trim()
@@ -88,7 +88,7 @@ export function ignoredNames(cwd: string): IgnoredName[] | null {
   if (ruleNames === null) {
     return null
   }
-  return extractComments(cwd, blockIgnorePatterns(cwd)).flatMap(({ file, line, text }) => {
+  return extractComments(cwd, blockIgnorePatterns(cwd), /eslint-(?:disable|enable)/).flatMap(({ file, line, text }) => {
     const isComponent = COMPONENT_FILE.test(file)
     if (!isComponent && !CODE_FILE.test(file)) {
       return []

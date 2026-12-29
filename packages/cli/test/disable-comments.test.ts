@@ -72,6 +72,8 @@ const FORMS: ((name: string) => string)[] = [
   name => `// eslint-disable-next-line "${name}"\ndebugger`,
   name => `// eslint-disable-next-line \`${name}\`\ndebugger`,
   name => `// eslint-disable-next-line ${name} -- why\ndebugger`,
+  name => `// eslint-disable-next-line ${name} --\ndebugger`,
+  name => `/* eslint-disable-next-line ${name} --*/\ndebugger`,
   name => `// eslint-disable-next-line ${name} --- why\ndebugger`,
   name => `/* eslint-disable-next-line ${name}\n-- why */\ndebugger`,
   name => `// eslint-disable-next-line ${name}--why\ndebugger`,
@@ -170,6 +172,8 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       'a.astro': script,
       // `ast-grep-ignore` is for the rules of the project.
       'suppressed.ts': `// ast-grep-ignore\n\n// ast-grep-ignore\n${comment}`,
+      // The output of ast-grep for all comments of this bundle would be larger than 3 GB.
+      'bundle.js': `${'/*#__PURE__*/a();'.repeat(3000)}${'x'.repeat(1_000_000)}\n`,
       'page.html': `<script>\n${comment}</script>\n`,
       'dist/a.ts': comment,
       'src/dist/a.ts': comment,
@@ -229,5 +233,8 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
     writeFiles({ 'node_modules/@ast-grep/cli/package.json': '{ "name": "@ast-grep/cli" }', 'node_modules/@ast-grep/cli/postinstall.js': `module.exports = { resolveBinaryPath: () => ${JSON.stringify(join(root, 'broken'))} }\n` })
     writeFileSync(join(root, 'broken'), '#!/bin/sh\necho boom >&2\nexit 3\n', { mode: 0o755 })
     expect(unchecked()).toContain('ast-grep exited with 3: boom')
+    // The exit code of `ast-grep run` when nothing matches.
+    writeFileSync(join(root, 'broken'), '#!/bin/sh\necho boom >&2\nexit 1\n')
+    expect(unchecked()).toContain('ast-grep exited with 1: boom')
   }, 60_000)
 })
