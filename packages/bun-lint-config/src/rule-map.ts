@@ -4,9 +4,9 @@
  */
 export const RULE_MAP = {
   'test/consistent-test-it': 'vitest/consistent-test-it',
+  'test/no-focused-tests': 'vitest/no-focused-tests',
   'test/no-identical-title': 'vitest/no-identical-title',
   'test/no-import-node-test': 'vitest/no-import-node-test',
-  'test/no-only-tests': 'vitest/no-focused-tests',
   'test/prefer-hooks-in-order': 'vitest/prefer-hooks-in-order',
   'test/prefer-lowercase-title': 'vitest/prefer-lowercase-title',
 

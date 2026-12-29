@@ -53,13 +53,13 @@ export interface Tool {
   optIn?: boolean
 }
 
-export type ToolId
-  = | 'eslint-config'
-    | 'prettier-config'
-    | 'editorconfig'
-    | 'agents-md'
-    | 'ast-grep'
-    | 'bun-lint-config'
+export type ToolId =
+  | 'eslint-config'
+  | 'prettier-config'
+  | 'editorconfig'
+  | 'agents-md'
+  | 'ast-grep'
+  | 'bun-lint-config'
 
 export const EMPTY_RESULT: ToolApplyResult = {
   created: [],

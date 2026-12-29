@@ -2,19 +2,19 @@
 export type Language = 'typescript' | 'dart' | 'kotlin' | 'java' | 'rust'
 
 /** The three ADR-0022 slugs that layer 3 enforces. */
-export type Slug
-  = | 'code-filename-matches-primary-symbol'
-    | 'test-path-derivable-from-source'
-    | 'test-helpers-in-dedicated-location'
+export type Slug =
+  | 'code-filename-matches-primary-symbol'
+  | 'test-path-derivable-from-source'
+  | 'test-helpers-in-dedicated-location'
 
 /** What exactly went wrong, finer than the slug. */
-export type FindingKind
-  = | 'filename-mismatch'
-    | 'orphan-test'
-    | 'test-outside-root'
-    | 'undiscovered-integration-test'
-    | 'unreachable-unit-test'
-    | 'shared-helper-outside-location'
+export type FindingKind =
+  | 'filename-mismatch'
+  | 'orphan-test'
+  | 'test-outside-root'
+  | 'undiscovered-integration-test'
+  | 'unreachable-unit-test'
+  | 'shared-helper-outside-location'
 
 export interface Finding {
   slug: Slug

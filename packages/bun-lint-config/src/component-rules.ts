@@ -208,7 +208,6 @@ export const ASTRO_CLIENT_SCRIPT_DIFFERENCES = {
     'prefer-const',
     'slop/max-comment-length',
     'slop/no-chained-type-assertions',
-    'slop/no-em-dash',
     'slop/no-jargon',
     'slop/no-trivial-functions',
     'slop/no-trivial-type-aliases',
@@ -262,5 +261,7 @@ export const ASTRO_CLIENT_SCRIPT_DIFFERENCES = {
     'no-this-before-super',
     'no-unreachable',
     'no-with',
+    // ESLint reports the em dashes of these scripts when it checks the text of the whole file.
+    'slop/no-em-dash',
   ],
 }

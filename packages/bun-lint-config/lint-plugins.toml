@@ -212,6 +212,7 @@ prefer-template = "error"
 "regexp/sort-flags" = "error"
 "regexp/strict" = "error"
 "regexp/use-ignore-case" = "error"
+"slop/no-em-dash" = "error"
 symbol-description = "error"
 unicode-bom = [ "error", "never" ]
 "unicorn/prefer-array-some" = "error"
@@ -337,20 +338,6 @@ prefer-spread = "error"
 
 [[lint.overrides]]
 files = [ "**/*.{,[cm]}[jt]s{,x}" ]
-excludeFiles = [ "**/*.md/**/*.{,[cm]}[jt]s{,x}" ]
-
-[lint.overrides.rules]
-"slop/no-em-dash" = "error"
-
-[[lint.overrides]]
-files = [ "**/*.svelte.ts" ]
-excludeFiles = [ "**/*.md/**/*.{,[cm]}[jt]s{,x}" ]
-
-[lint.overrides.rules]
-"slop/no-em-dash" = "error"
-
-[[lint.overrides]]
-files = [ "**/*.{,[cm]}[jt]s{,x}" ]
 
 [lint.overrides.rules]
 no-useless-assignment = "off"
@@ -387,7 +374,7 @@ files = [ "**/__tests__/**/*.{,[cm]}[jt]s{,x}", "**/*.spec.{,[cm]}[jt]s{,x}", "*
 "n/no-top-level-await" = "off"
 no-unused-expressions = "off"
 "vitest/consistent-test-it" = [ "error", { fn = "it", withinDescribe = "it" } ]
-"vitest/no-focused-tests" = "error"
+"vitest/no-focused-tests" = [ "error", { fixable = false } ]
 "vitest/no-identical-title" = "error"
 "vitest/no-import-node-test" = "error"
 "vitest/prefer-hooks-in-order" = "error"
@@ -484,7 +471,6 @@ no-var = "off"
 no-with = "off"
 prefer-exponentiation-operator = "off"
 prefer-object-has-own = "off"
-"slop/no-em-dash" = "error"
 "unused-imports/no-unused-imports" = "off"
 use-isnan = "off"
 valid-typeof = "off"
@@ -506,7 +492,6 @@ no-unsafe-negation = "off"
 no-var = "off"
 prefer-exponentiation-operator = "off"
 prefer-object-has-own = "off"
-"slop/no-em-dash" = "error"
 "unused-imports/no-unused-imports" = "off"
 use-isnan = "off"
 valid-typeof = "off"

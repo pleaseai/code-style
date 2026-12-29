@@ -30,7 +30,7 @@ Bun's own default rules stay on even where `@pleaseai/eslint-config` does not en
 
 `src/rule-map.ts` maps a rule that `bun lint` has no native version of onto the native rule that does the same, and the generator writes it under the native name, with the same severity, options, and file scoping:
 
-- antfu's `test/*` (vitest) rules onto `vitest/*`: `consistent-test-it`, `no-identical-title`, `no-import-node-test`, `prefer-hooks-in-order`, `prefer-lowercase-title`, and `no-only-tests` as `vitest/no-focused-tests`
+- antfu's `test/*` (vitest) rules onto `vitest/*`: `consistent-test-it`, `no-focused-tests`, `no-identical-title`, `no-import-node-test`, `prefer-hooks-in-order`, and `prefer-lowercase-title`
 - `unused-imports/no-unused-vars` onto `@typescript-eslint/no-unused-vars`
 - the `style/jsx-*` rules onto `react/jsx-*`: `closing-bracket-location`, `closing-tag-location`, `curly-brace-presence`, `curly-newline`, `curly-spacing`, `equals-spacing`, `first-prop-new-line`, `indent-props`, `max-props-per-line`, `one-expression-per-line`, and `tag-spacing`
 - `antfu/no-top-level-await` onto `n/no-top-level-await`
