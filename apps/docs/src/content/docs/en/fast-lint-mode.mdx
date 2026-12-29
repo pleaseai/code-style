@@ -80,7 +80,7 @@ In a workspace package, `init` writes the paths of the packages where they are i
 | `.md`                       | the 15 rules that the ESLint config has for Markdown, such as links to a heading that does not exist, unused definitions, images without alternative text, and more than one top-level heading |
 | `.yml`, `.yaml`             | duplicate keys, empty keys, and empty list entries, also in directories such as `.github`                                                                                                      |
 
-Files that git or the mode ignores are skipped, such as lock files and `dist`. These checks do not read `.eslintignore`, and they apply `.gitignore` only inside a git repository. The JSON and Markdown check does not apply the `.gitignore` of a submodule or of another repository inside the project. JSON files may have comments. The YAML rules miss a few cases, such as `a` next to `"a"`; [their guides](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/yaml) list them.
+Files that git or the mode ignores are skipped, such as lock files and `dist`. These checks do not read `.eslintignore`, and they apply `.gitignore` only inside a git repository. The JSON and Markdown check does not apply the `.gitignore` of a submodule or of another repository inside the project. It also needs a working `git` command, and it applies no `.gitignore` in a project whose own directory git ignores. JSON files may have comments. The YAML rules miss a few cases, such as `a` next to `"a"`; [their guides](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/yaml) list them.
 
 `lint:fix` does not change these files, because most of these problems need your decision. `format` corrects their layout.
 

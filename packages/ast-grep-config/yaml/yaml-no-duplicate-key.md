@@ -70,6 +70,9 @@ Two equal keys that are or contain a block scalar, which the rule does not compa
 The rule also reports a list or a mapping that is a key twice, as in
 `{ [a]: 1, [a]: 2 }`. YAML does not allow that either, but ESLint accepts it.
 
+An alias counts as the same key each time, as in `*a : 1` and `*a : 2`. That is
+wrong when the anchor `&a` is defined again between the two.
+
 The time grows with the square of the number of keys directly in one mapping: a
 mapping with 1,000 keys takes about one second, and one with 2,000 keys about four.
 Skip such a file with `--globs '!locales/**'`, or turn the rule off with
