@@ -301,6 +301,51 @@
       "node/prefer-global/process": "n-js/prefer-global/process"
     }
   },
+  "data": {
+    "json": {
+      "jsonc/array-bracket-spacing": null,
+      "jsonc/comma-dangle": null,
+      "jsonc/comma-style": null,
+      "jsonc/indent": null,
+      "jsonc/key-spacing": null,
+      "jsonc/no-bigint-literals": null,
+      "jsonc/no-binary-expression": null,
+      "jsonc/no-binary-numeric-literals": null,
+      "jsonc/no-dupe-keys": "json/no-duplicate-keys",
+      "jsonc/no-escape-sequence-in-identifier": null,
+      "jsonc/no-floating-decimal": null,
+      "jsonc/no-hexadecimal-numeric-literals": null,
+      "jsonc/no-infinity": null,
+      "jsonc/no-multi-str": null,
+      "jsonc/no-nan": null,
+      "jsonc/no-number-props": null,
+      "jsonc/no-numeric-separators": null,
+      "jsonc/no-octal": null,
+      "jsonc/no-octal-escape": null,
+      "jsonc/no-octal-numeric-literals": null,
+      "jsonc/no-parenthesized": null,
+      "jsonc/no-plus-sign": null,
+      "jsonc/no-regexp-literals": null,
+      "jsonc/no-sparse-arrays": null,
+      "jsonc/no-template-literals": null,
+      "jsonc/no-undefined-value": null,
+      "jsonc/no-unicode-codepoint-escapes": null,
+      "jsonc/no-useless-escape": null,
+      "jsonc/object-curly-newline": null,
+      "jsonc/object-curly-spacing": null,
+      "jsonc/object-property-newline": null,
+      "jsonc/quote-props": null,
+      "jsonc/quotes": null,
+      "jsonc/sort-array-values": null,
+      "jsonc/sort-keys": null,
+      "jsonc/space-unary-ops": null,
+      "jsonc/valid-json-number": null
+    },
+    "yaml": {
+      "yaml/no-empty-key": "yaml-no-empty-key",
+      "yaml/no-empty-sequence-entry": "yaml-no-empty-sequence-entry"
+    }
+  },
   "aliases": {
     "eslint/prefer-object-has-own": "prefer-object-has-own",
     "nextjs/google-font-display": "@next/next/google-font-display",

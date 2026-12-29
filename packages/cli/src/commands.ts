@@ -404,8 +404,13 @@ function logDisableComments(cwd: string): void {
       log.info(`  ${t('doctorDisableComments')}: ${t('doctorOk')}`)
     }
     else {
-      const lines = names.map(({ file, line, name, bunName }) => `    ${file}:${line}  ${name} -> ${bunName}`)
-      log.warn([`  ${t('doctorIgnoredNames')}`, ...lines].join('\n'))
+      for (const [kind, heading] of [['renamed', 'doctorIgnoredNames'], ['useless', 'doctorUselessNames'], ['yaml', 'doctorYamlNames']] as const) {
+        const lines = names.filter(found => found.kind === kind)
+          .map(found => `    ${found.file}:${found.line}  ${found.name}${'use' in found ? ` -> ${found.use}` : ''}`)
+        if (lines.length > 0) {
+          log.warn([`  ${t(heading)}`, ...lines].join('\n'))
+        }
+      }
     }
   }
   catch (error) {

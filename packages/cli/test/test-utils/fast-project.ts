@@ -118,7 +118,7 @@ export function copyCliWithoutAstGrep(): string {
 export function problems(options: { path?: string } = {}): string[] {
   const res = run(['doctor'], options)
   expect(res.status).toBe(0)
-  return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`|disable comments\. Use|not checked|does not check/.test(line))
+  return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`|disable comments\. Use|No disable comment works|`eslint-disable` comments|not checked|does not check/.test(line))
 }
 
 export function declarePackages(): void {

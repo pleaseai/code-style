@@ -131,8 +131,11 @@ export function usesPluginRules(cwd: string): boolean {
 
 /** The `ignorePatterns` of `[lint]` in the managed block, where that table comes first. */
 export function blockIgnorePatterns(cwd: string): string[] {
-  const { block } = splitBunfig(readBunfig(cwd) ?? '')
-  const list = /^ignorePatterns = \[(.*?)\]\s*$/ms.exec(block)?.[1] ?? ''
+  return ignorePatternsOf(splitBunfig(readBunfig(cwd) ?? '').block)
+}
+
+export function ignorePatternsOf(toml: string): string[] {
+  const list = /^ignorePatterns = \[(.*?)\]\s*$/ms.exec(toml)?.[1] ?? ''
   return Array.from(list.matchAll(/"(?:[^"\\]|\\.)*"/g), ([pattern]) => JSON.parse(pattern) as string)
 }
 

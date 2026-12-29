@@ -119,7 +119,7 @@ a: 2
 <!-- eslint-enable markdown/no-multiple-h1 -->
 ```
 
-Do not use `eslint-disable-next-line` in Markdown: `bun fmt` puts a blank line after the comment, which then no longer applies. Comments with the ESLint names `jsonc/*` and `yaml/*` have no effect here, and `doctor` does not list them.
+Do not use `eslint-disable-next-line` in Markdown: `bun fmt` puts a blank line after the comment, which then no longer applies. The ESLint names `jsonc/*` and `yaml/*` do not work in these comments. See [the comments in JSON and YAML files](#comments-in-json-and-yaml-files).
 
 ## Vue, Svelte, and Astro files
 
@@ -265,11 +265,29 @@ The [plugin rules](#disable-comments-for-plugin-rules) have a few more, which `d
 - In Vue, Svelte, and Astro files, most old names still work, such as `ts/no-explicit-any`. `doctor` lists only the ones that do not.
 - A `quality/*` rule runs in ast-grep, which does not read `eslint-disable`. Use `// ast-grep-ignore: ts-quality-no-reflect-get` with the rule ID that `ast-grep scan` prints.
 
+#### Comments in JSON and YAML files
+
+`doctor` also lists the comments in JSON and YAML files that have to change:
+
+| Comment for ESLint                            | Comment in the fast lint mode                   |
+| --------------------------------------------- | ----------------------------------------------- |
+| `eslint-disable jsonc/no-dupe-keys`           | `eslint-disable json/no-duplicate-keys`         |
+| `eslint-disable` with other `jsonc/*`         | None: delete the name                           |
+| `eslint-disable yaml/no-empty-key`            | `ast-grep-ignore: yaml-no-empty-key`            |
+| `eslint-disable yaml/no-empty-sequence-entry` | `ast-grep-ignore: yaml-no-empty-sequence-entry` |
+
+- In JSON files, `bun lint` does not ignore an old name. It fails with `Definition for rule 'jsonc/no-dupe-keys' was not found`, also for the name in an `eslint-enable` comment.
+- No comment turns off the other `jsonc/*` rules. `bun fmt` replaces them, invalid JSON is a syntax error, or the mode does not have the rule.
+- In YAML files, put the `ast-grep-ignore` comment on the line above the problem, and delete the `eslint-enable` comment.
+
+#### What `doctor` does not find
+
 `doctor` needs a `@pleaseai/bun-lint-config` that has the list of names, and says so when yours is too old. It does not find:
 
 - names in `/* eslint rule: "off" */` and `oxlint-disable` comments
 - comments in the frontmatter of Astro files
-- rules that the mode does not have, such as most `style/*` rules, whose comments you can delete
+- comments in JSON files that are symlinks
+- rules that the mode does not have, such as most `style/*` and `yaml/*` rules, whose comments you can delete
 
 ## Change a rule
 

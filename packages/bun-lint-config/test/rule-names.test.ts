@@ -3,6 +3,7 @@ import type { PluginCases } from './plugin-cases/types'
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS, COMPONENT_TYPES } from '../src/component-rules'
+import { DATA_RULES, groupOf } from '../src/data-rules'
 import { generateRuleNames } from '../src/rule-names'
 import { loadBuiltinRules, loadEslintConfigs } from '../src/sources'
 import { COMPONENT_CASES } from './component-cases'
@@ -11,7 +12,7 @@ import { bunIn, useBunProjects } from './test-utils/bun-project'
 
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf-8')
 
-const { code, components, aliases } = JSON.parse(read('rule-names.json')) as RuleNames
+const { code, components, data, aliases } = JSON.parse(read('rule-names.json')) as RuleNames
 
 describe('rule-names.json', () => {
   test('is up to date with @pleaseai/eslint-config and builtin-rules.json (run `bun run generate`)', async () => {
@@ -41,6 +42,14 @@ describe('rule-names.json', () => {
 
   test('has the other names that Bun has for the new ones', () => {
     expect(aliases).toMatchObject({ 'typescript/no-explicit-any': '@typescript-eslint/no-explicit-any', 'node/no-top-level-await': 'n/no-top-level-await' })
+  })
+
+  test('has every ESLint rule for JSON files, and the checked ones for YAML files', () => {
+    const { json, yaml } = data
+    expect(Object.keys(json)).toEqual(Object.keys(DATA_RULES).filter(name => /^jsonc\/(?!vue-custom-block)/.test(name)).sort())
+    expect(Object.entries(json).filter(([, name]) => name !== null)).toEqual([['jsonc/no-dupe-keys', 'json/no-duplicate-keys']])
+    expect(yaml).toEqual({ 'yaml/no-empty-key': 'yaml-no-empty-key', 'yaml/no-empty-sequence-entry': 'yaml-no-empty-sequence-entry' })
+    expect(Object.keys(yaml).map(groupOf)).toEqual(['check', 'check'])
   })
 
   test('leaves out names that Bun knows, and rules that Bun lacks or the mode leaves to the formatter', () => {
