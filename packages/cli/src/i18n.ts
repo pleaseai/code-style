@@ -35,8 +35,7 @@ interface Messages {
   fastLintConflict: (path: string) => string
   fastFormatConflict: (path: string) => string
   fastOwnLintSettings: string
-  fastOutdatedConfig: string
-  fastFilesMissing: string
+  fastOutdatedPackage: (name: string, files: string) => string
   fastNoComponentSettings: string
   fastStoppedAfterInstall: (problem: string) => string
   fastFormatFailed: (reason: string) => string
@@ -54,6 +53,7 @@ interface Messages {
   doctorConflict: (conflict: string) => string
   doctorComponentsUnchecked: (scripts: string) => string
   doctorComponentsGone: (scripts: string) => string
+  doctorDataUnchecked: (files: string, command: string) => string
   doctorPluginsOn: string
   doctorPluginsOff: string
   doctorPluginsUnknown: string
@@ -138,8 +138,7 @@ const messages: Record<Locale, Messages> = {
     fastLintConflict: path => `${path}: \`bun lint\` reads this config too. Remove it.`,
     fastFormatConflict: path => `${path}: \`bun fmt\` reads this config too. Remove it.`,
     fastOwnLintSettings: 'bunfig.toml has its own lint settings. Remove its [lint] tables and lint.* keys. After the setup, add your own rules as [[lint.overrides]] tables after the managed block.',
-    fastOutdatedConfig: 'The installed @pleaseai/bun-lint-config is missing lint-fmt.toml or fmt.toml. Upgrade it to the latest version.',
-    fastFilesMissing: 'The packages were installed, but @pleaseai/bun-lint-config is missing lint-fmt.toml or fmt.toml, so no settings were written. Upgrade it to the latest version and run init again.',
+    fastOutdatedPackage: (name, files) => `The installed ${name} is missing ${files}. Upgrade it to the latest version and run init again.`,
     fastNoComponentSettings: 'The installed @pleaseai/bun-lint-config has no settings for the scripts of Vue, Svelte, and Astro files, which this project has. Upgrade it to the latest version and run init again.',
     fastStoppedAfterInstall: problem => `The packages were installed, but no settings were written. ${problem}`,
     fastFormatFailed: reason => `\`bun fmt\` could not format the bunfig.toml settings: ${reason}`,
@@ -157,6 +156,7 @@ const messages: Record<Locale, Messages> = {
     doctorConflict: conflict => `Conflict: ${conflict}`,
     doctorComponentsUnchecked: scripts => `This project has Vue, Svelte, or Astro files, but these package scripts do not check them: ${scripts}. Run \`please-style init\` to update the scripts.`,
     doctorComponentsGone: scripts => `These package scripts check Vue, Svelte, and Astro files: ${scripts}, but this project has none. Run \`please-style init\` to update the scripts.`,
+    doctorDataUnchecked: (files, command) => `The lint script does not check these files: ${files}. Add \`${command}\` to it, or run \`please-style init\` to update the scripts.`,
     doctorPluginsOn: 'Plugin rules: on',
     doctorPluginsOff: 'Plugin rules: off',
     doctorPluginsUnknown: 'The installed @pleaseai/bun-lint-config does not list the packages of the plugin rules. Upgrade it to the latest version.',
@@ -258,8 +258,7 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     fastLintConflict: path => `${path}: \`bun lint\`가 이 설정도 읽습니다. 지우세요.`,
     fastFormatConflict: path => `${path}: \`bun fmt\`가 이 설정도 읽습니다. 지우세요.`,
     fastOwnLintSettings: 'bunfig.toml에 직접 추가한 lint 설정이 있습니다. [lint] 테이블과 lint.* 키를 지우세요. 설정이 끝나면 관리 블록 뒤에 [[lint.overrides]] 테이블로 원하는 규칙을 추가하세요.',
-    fastOutdatedConfig: '설치된 @pleaseai/bun-lint-config에 lint-fmt.toml이나 fmt.toml이 없습니다. 최신 버전으로 올리세요.',
-    fastFilesMissing: '패키지는 설치했지만 @pleaseai/bun-lint-config에 lint-fmt.toml이나 fmt.toml이 없어 설정을 쓰지 않았습니다. 최신 버전으로 올린 뒤 init을 다시 실행하세요.',
+    fastOutdatedPackage: (name, files) => `설치된 ${name}에 다음 파일이 없습니다: ${files}. 최신 버전으로 올린 뒤 init을 다시 실행하세요.`,
     fastNoComponentSettings: '이 프로젝트에는 Vue, Svelte, Astro 파일이 있는데 설치된 @pleaseai/bun-lint-config에 이 파일들의 스크립트 설정이 없습니다. 최신 버전으로 올린 뒤 init을 다시 실행하세요.',
     fastStoppedAfterInstall: problem => `패키지는 설치했지만 설정을 쓰지 않았습니다. ${problem}`,
     fastFormatFailed: reason => `\`bun fmt\`가 bunfig.toml 설정을 포맷하지 못했습니다: ${reason}`,
@@ -277,6 +276,7 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     doctorConflict: conflict => `충돌: ${conflict}`,
     doctorComponentsUnchecked: scripts => `이 프로젝트에는 Vue, Svelte, Astro 파일이 있지만 다음 package 스크립트가 검사하지 않습니다: ${scripts}. \`please-style init\`을 실행해 스크립트를 업데이트하세요.`,
     doctorComponentsGone: scripts => `다음 package 스크립트가 Vue, Svelte, Astro 파일을 검사하지만 이 프로젝트에는 해당 파일이 없습니다: ${scripts}. \`please-style init\`을 실행해 스크립트를 업데이트하세요.`,
+    doctorDataUnchecked: (files, command) => `lint 스크립트가 다음 파일을 검사하지 않습니다: ${files}. 스크립트에 \`${command}\`를 추가하거나 \`please-style init\`을 실행해 스크립트를 업데이트하세요.`,
     doctorPluginsOn: '플러그인 규칙: 켜짐',
     doctorPluginsOff: '플러그인 규칙: 꺼짐',
     doctorPluginsUnknown: '설치된 @pleaseai/bun-lint-config에 플러그인 규칙의 패키지 목록이 없습니다. 최신 버전으로 올리세요.',

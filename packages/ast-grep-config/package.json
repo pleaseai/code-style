@@ -20,6 +20,7 @@
   ],
   "exports": {
     "./sgconfig.yml": "./sgconfig.yml",
+    "./yaml.sgconfig.yml": "./yaml.sgconfig.yml",
     "./package.json": "./package.json"
   },
   "files": [
@@ -27,7 +28,9 @@
     "quality",
     "rule-tests",
     "rules",
-    "sgconfig.yml"
+    "sgconfig.yml",
+    "yaml",
+    "yaml.sgconfig.yml"
   ],
   "engines": {
     "node": ">=22.0.0"

@@ -1,0 +1,53 @@
+id: yaml-no-duplicate-key
+language: yaml
+severity: error
+message: This key is already in the mapping. Most readers keep only the last value or fail.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/yaml/yaml-no-duplicate-key.md
+# The ignored directories of `fmt.toml` in `@pleaseai/bun-lint-config`.
+ignores:
+  - '**/.git/**'
+  - '**/node_modules/**'
+  - '**/dist/**'
+  - '**/pnpm-lock.yaml'
+  - '**/output/**'
+  - '**/coverage/**'
+  - '**/temp/**'
+  - '**/.temp/**'
+  - '**/tmp/**'
+  - '**/.tmp/**'
+  - '**/.history/**'
+  - '**/.vitepress/cache/**'
+  - '**/.nuxt/**'
+  - '**/.next/**'
+  - '**/.svelte-kit/**'
+  - '**/.vercel/**'
+  - '**/.changeset/**'
+  - '**/.idea/**'
+  - '**/.cache/**'
+  - '**/.output/**'
+  - '**/.vite-inspect/**'
+  - '**/.yarn/**'
+  - '**/LICENSE*'
+  - '**/*.min.*'
+  - '**/__snapshots__/**'
+  - '**/.context/**'
+  - '**/.claude/**'
+  - '**/.agents/**'
+  - '**/.*/skills/**'
+rule:
+  any:
+    - kind: block_mapping_pair
+    # Not the single pairs of a flow sequence, as in `[a: 1, a: 2]`.
+    - kind: flow_pair
+      inside: {kind: flow_mapping}
+  has:
+    field: key
+    pattern: $KEY
+    # The text of a block scalar leaves out trailing white space that is a part of the key.
+    not:
+      any:
+        - kind: block_scalar
+        - has: {kind: block_scalar, stopBy: end}
+  follows:
+    stopBy: end
+    has: {field: key, pattern: $KEY}

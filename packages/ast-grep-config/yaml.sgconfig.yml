@@ -1,0 +1,7 @@
+# ast-grep config for the YAML files of a project in the fast lint mode:
+#   ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden
+#
+# It is not part of sgconfig.yml, because only this scan reads hidden
+# directories, such as `.github`.
+ruleDirs:
+  - yaml

@@ -1,0 +1,44 @@
+id: yaml-no-empty-key
+language: yaml
+severity: error
+message: This key is empty, so it reads as null.
+url: https://github.com/pleaseai/code-style/blob/main/packages/ast-grep-config/yaml/yaml-no-empty-key.md
+# The ignored directories of `fmt.toml` in `@pleaseai/bun-lint-config`.
+ignores:
+  - '**/.git/**'
+  - '**/node_modules/**'
+  - '**/dist/**'
+  - '**/pnpm-lock.yaml'
+  - '**/output/**'
+  - '**/coverage/**'
+  - '**/temp/**'
+  - '**/.temp/**'
+  - '**/tmp/**'
+  - '**/.tmp/**'
+  - '**/.history/**'
+  - '**/.vitepress/cache/**'
+  - '**/.nuxt/**'
+  - '**/.next/**'
+  - '**/.svelte-kit/**'
+  - '**/.vercel/**'
+  - '**/.changeset/**'
+  - '**/.idea/**'
+  - '**/.cache/**'
+  - '**/.output/**'
+  - '**/.vite-inspect/**'
+  - '**/.yarn/**'
+  - '**/LICENSE*'
+  - '**/*.min.*'
+  - '**/__snapshots__/**'
+  - '**/.context/**'
+  - '**/.claude/**'
+  - '**/.agents/**'
+  - '**/.*/skills/**'
+rule:
+  any:
+    - kind: block_mapping_pair
+    - kind: flow_pair
+  # ast-grep needs a positive matcher next to `not`.
+  regex: .
+  not:
+    has: {field: key, regex: .}

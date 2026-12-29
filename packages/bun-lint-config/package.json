@@ -20,6 +20,8 @@
     "pleaseai"
   ],
   "exports": {
+    "./data.config.mjs": "./data.config.mjs",
+    "./data.toml": "./data.toml",
     "./fmt.toml": "./fmt.toml",
     "./lint-fmt.toml": "./lint-fmt.toml",
     "./lint-plugins.toml": "./lint-plugins.toml",
@@ -29,6 +31,8 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "data.config.mjs",
+    "data.toml",
     "fmt.toml",
     "lint-fmt.toml",
     "lint-plugins.toml",

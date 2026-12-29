@@ -7,7 +7,7 @@ sidebar:
 
 `@pleaseai/ast-grep-config` is a set of [ast-grep](https://ast-grep.github.io/) rules that keep a codebase navigable for coding agents: public symbols you can find by name, error types in a designated file, and no tests inside source files. It enforces layer 2 (structural rules) of [ADR-0022](https://github.com/chatbot-pf/engineering-standards/blob/main/docs/adr/0022-agent-navigable-code-organization-standard.md) for TypeScript, Dart, Kotlin, Java, and Rust.
 
-Every rule ships as a **warning**. Nothing here fails a build unless you raise a rule's severity in your own config.
+Every rule on this page ships as a **warning**. Nothing here fails a build unless you raise a rule's severity in your own config. The package also has three rules for YAML files, which are errors and have their own config file, `yaml.sgconfig.yml`. The [fast lint mode](/en/fast-lint-mode#json-markdown-and-yaml-files) runs them.
 
 ## Installation
 

@@ -12,6 +12,7 @@ bracketSpacing = true
 arrowParens = "avoid"
 experimentalOperatorPosition = "start"
 sortImports = true
+sortPackageJson = true
 ignorePatterns = [
   "**/node_modules",
   "**/dist",
