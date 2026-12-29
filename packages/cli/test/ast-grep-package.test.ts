@@ -45,7 +45,7 @@ describe('the supported @ast-grep/cli range', () => {
     const commands = readFileSync(join(REPO, file), 'utf-8').split(/\r?\n/).filter(line => /(?:add|install) -D .*@ast-grep\/cli/.test(line))
     expect(commands).not.toBeEmpty()
     for (const command of commands) {
-      expect(command).toEndWith(`"@ast-grep/cli@${RANGE}"`)
+      expect(command.trimEnd()).toEndWith(`"@ast-grep/cli@${RANGE}"`)
     }
   })
 })
