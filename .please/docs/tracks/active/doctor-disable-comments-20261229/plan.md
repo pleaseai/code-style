@@ -52,20 +52,20 @@ ast-grep reports the line where a comment starts, so the line of each name is co
 
 ## Tasks
 
-- [ ] T001 Publish the old and new rule names (file: packages/bun-lint-config/src/rule-names.ts) [FR-3, FR-4, FR-6, NFR-3, AC-007, AC-009]
+- [x] T001 Publish the old and new rule names (file: packages/bun-lint-config/src/rule-names.ts) [FR-3, FR-4, FR-6, NFR-3, AC-007, AC-009]
       Validation: the package exports `rule-names.json` with `base` and `plugins` for both kinds of files; for JS and TS files, `ts/no-explicit-any` and `style/jsx-curly-brace-presence` are in `base`, and `node/no-path-concat`, `style/jsx-indent-props`, and `style/semi` are in neither; the tests fail when the file is out of date, when `bun lint` accepts an old name, or when it ignores a new one, with and without the plugins and in both kinds of files.
       Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and `bun run generate` without a diff
       STOP: `bun lint` accepts an old name in one mode and ignores it in the other, or treats Vue, Svelte, and Astro files differently. The maps are then not enough.
-- [ ] T002 List the old names in `doctor` (depends on T001, file: packages/cli/src/disable-comments.ts) [FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-008, AC-010, AC-011, AC-018]
+- [x] T002 List the old names in `doctor` (depends on T001, file: packages/cli/src/disable-comments.ts) [FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-008, AC-010, AC-011, AC-018]
       Validation: `doctor` prints the exact line of AC-001; for each comment form in the spec, it reports an old name exactly when `bun lint` reads the comment and ignores that name; plugin names appear only with the plugin rules; a project without old names gets an OK line; a file with CRLF line endings gives the right lines and names; no file changes, and the output outside the fast mode stays the same.
       Method: `bun run test` in `packages/cli` on Bun 1.5.0, with a test that compares the comment forms with `bun lint`
-- [ ] T003 Check the same files as the lint commands (depends on T002, file: packages/ast-grep-config/extract/disable-comments.yml) [FR-5, AC-012, AC-013, AC-014, AC-020]
+- [x] T003 Check the same files as the lint commands (depends on T002, file: packages/ast-grep-config/extract/disable-comments.yml) [FR-5, AC-012, AC-013, AC-014, AC-020]
       Validation: comments in Vue, Svelte, and Astro scripts are listed with their line in the file when `bun lint` ignores the name there, `ts/no-explicit-any` is not listed there, and neither are comments in templates; a file in `.storybook` or in a path with spaces is checked; files in `node_modules` and `dist`, other files that `ignorePatterns` or git exclude are not, also without a git repository for the patterns; a file that only the user's global git ignore file excludes is checked; `please-style check` gives the same results as before.
       Method: `bun run test` in `packages/cli` and `packages/ast-grep-config`
-- [ ] T004 Say when the comments were not checked (depends on T002, file: packages/cli/src/commands.ts) [FR-6, FR-7, NFR-2, AC-015, AC-016, AC-017, AC-019]
+- [x] T004 Say when the comments were not checked (depends on T002, file: packages/cli/src/commands.ts) [FR-6, FR-7, NFR-2, AC-015, AC-016, AC-017, AC-019]
       Validation: without the names in the nearest installed package, with unreadable data, without ast-grep, and when ast-grep fails, `doctor` prints one message with the reason and what to do, never an OK line for this check, and then finishes with the same exit code as before; a copy of the package in a parent directory is not used in place of the nearest one.
       Method: `bun run test` in `packages/cli`, plus the built CLI with packed workspace packages in an empty project, once with the published `@pleaseai/bun-lint-config@2.3.0`
-- [ ] T005 Document the check (depends on T003, T004, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-8, FR-9]
+- [x] T005 Document the check (depends on T003, T004, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-8, FR-9]
       Validation: the guide in both languages and the package README have the old and new names including `ts/*` and `test/*`, `eslint-enable`, `ast-grep-ignore` for `quality/*`, that most old names work in component files, and the limits (inline config, `oxlint-disable`, Astro frontmatter); the step about disable comments in "Move from ESLint" points to `doctor`; the row in the research document says that `doctor` reports the comments, and `AGENTS.md` names the generated file.
       Method: `bun run typecheck`, `bun run lint:docs`, and `bun run build` in `apps/docs`; a browser check of both pages with `Skill("please:test-browser")`
 
@@ -117,7 +117,7 @@ graph LR
 
 ### Automated Tests
 
-- [ ] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
+- [x] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
 
 ### Observable Outcomes
 
@@ -125,7 +125,7 @@ graph LR
 
 ### Manual Testing
 
-- [ ] `doctor` in a new project outside this repository, with the packed packages, in English and Korean
+- [x] `doctor` in a new project outside this repository, with the packed packages, in English and Korean
 
 ## Review Focus
 
@@ -134,3 +134,29 @@ graph LR
 - A user's global git ignore file excludes a file that `bun lint` checks → the file is checked (T003)
 - `@pleaseai/bun-lint-config` from before this change → one message that names the package to update (T004)
 - ast-grep exits with an error → `doctor` finishes and does not print OK for this check (T004)
+
+## Progress
+
+- [x] (2026-12-29 KST) T001 Publish the old and new rule names (SHA: `14dcb85`)
+      Evidence: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0 -> 237 pass, 0 fail; `bun run generate` gives no diff; four wrong entries put into `rule-names.json` each made the tests fail
+- [x] (2026-12-29 KST) T002 List the old names in `doctor` (SHA: `f6fdfcc`)
+      Evidence: `bun run test` in `packages/cli` on Bun 1.5.0 -> 442 pass, 0 fail; one test compares 33 comment forms with both lint commands
+- [x] (2026-12-29 KST) T003 Check the same files as the lint commands (SHA: `f6fdfcc`)
+      Evidence: `bun run test` in `packages/cli` as above, in `packages/ast-grep-config` -> 51 pass, 0 fail, and 11 rule tests pass
+- [x] (2026-12-29 KST) T004 Say when the comments were not checked (SHA: `f6fdfcc`)
+      Evidence: the packed CLI in an empty project, in English and Korean: it lists the old names in `.ts`, `.vue`, and `.storybook` files and is OK after they are renamed; without ast-grep, and with the published `@pleaseai/bun-lint-config@2.3.0`, it says that the comments were not checked and what to install
+- [x] (2026-12-29 KST) T005 Document the check (SHA: `01a425b`)
+      Evidence: in `apps/docs`, `bun run typecheck` -> 0 errors, `bun run lint:docs` -> 26 files without problems, `bun run build` -> 27 pages; browser check of the guide and the CLI page in both languages -> the new section, table, and anchors are there, without console errors
+
+## Decision Log
+
+- 2026-12-29: The lead implemented all tasks in one session. They depend on each other and share most files.
+- 2026-12-29: T002, T003, and T004 are one commit, because they change the same functions.
+- 2026-12-29: The parser of the comments has one mode for each lint command, because the two commands read some comments differently.
+
+## Surprises & Discoveries
+
+- Observation: The command for component files reads some comments in another way than the one for JS and TS files. It also separates names at spaces, starts the reason at any `--`, accepts `eslint-disable-line` over several lines, and does not accept names in quotes.
+  Evidence: the comparison of comment forms in `packages/cli/test/disable-comments.test.ts`, for `.ts` and `.vue` files
+- Observation: `init` writes `ignorePatterns` over several lines, although `lint-fmt.toml` has them on one. Reading only the one-line form listed comments in `node_modules` and `dist`.
+  Evidence: the test of the checked files failed until the reader accepted both forms
