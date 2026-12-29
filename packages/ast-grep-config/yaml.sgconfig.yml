@@ -2,6 +2,8 @@
 #   ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden
 #
 # It is not part of sgconfig.yml, because only this scan reads hidden
-# directories, such as `.github`.
+# directories, such as `.github`. The option is not set here as `noIgnore`, because
+# ast-grep before 0.51.1 skips an unknown setting, and so those directories,
+# without a message.
 ruleDirs:
   - yaml

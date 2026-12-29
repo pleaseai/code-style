@@ -14,15 +14,15 @@ Every rule on this page ships as a **warning**. Nothing here fails a build unles
 <CodeGroup titles={["bun", "pnpm", "npm"]}>
 
 ```bash
-bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.45.3"
+bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.51.4"
 ```
 
 ```bash
-pnpm add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.45.3"
+pnpm add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.51.4"
 ```
 
 ```bash
-npm install -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.45.3"
+npm install -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.51.4"
 ```
 
 </CodeGroup>
@@ -181,5 +181,7 @@ Do not add `ast-grep-ignore` comments to silence a rule. Code review flags these
 
 ## Compatibility
 
-- `@ast-grep/cli` `^0.45.3`
+- `@ast-grep/cli` `^0.51.4`
 - Node.js `>=22.0.0`
+
+To upgrade from a version that used `@ast-grep/cli` `^0.45.3`, run the [install command](#installation) again, so that both packages change together. npm stops with an `ERESOLVE` error when only one of them does. Two changes in ast-grep can affect your own rules: an unknown top-level key in a rule file is now an error, and a custom language library needs the `--allow-custom-languages` option.

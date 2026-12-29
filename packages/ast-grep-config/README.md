@@ -19,7 +19,7 @@ fast lint mode uses, are errors.
 ## Install
 
 ```sh
-bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.45.3"
+bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.51.4"
 ```
 
 `bunx @pleaseai/code-style init` does this for you and writes `sgconfig.yml`

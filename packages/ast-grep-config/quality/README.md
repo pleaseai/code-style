@@ -92,18 +92,18 @@ even in a comment or a string.
 
 A rule that looks up a name searches the whole file for each candidate, so its
 time grows at least with the square of the file size. The table has one measured
-run of a single rule on one thread with ast-grep 0.45.3, on files of generated
-one-line statements. The machine was busy, so compare the rows rather than the
-absolute times. `no-widen-then-assert` is the slowest.
+run of a single rule on one thread with ast-grep 0.51.4, on files of generated
+one-line statements. The machine was busy and ran several rows at once, so compare
+the rows rather than the absolute times. `no-widen-then-assert` is the slowest.
 
 | File content                                 | Rule                        | 500 lines | 1000 lines | 2000 lines |
 | -------------------------------------------- | --------------------------- | --------- | ---------- | ---------- |
-| `type R = Record<string, Foo>`               | `no-unsafe-dictionary-type` | 0.09 s    | 0.30 s     | 1.6 s      |
-| `function f(v: Foo): Bar`                    | `no-unknown-returns`        | 0.08 s    | 0.28 s     | 1.5 s      |
-| `type R = Record<string, any>`               | `no-unsafe-dictionary-type` | 1.5 s     | 7.2 s      | 24 s       |
-| `const x: Record<string, number> = { a: 1 }` | `no-known-value-widening`   | 2.3 s     | 8.5 s      | 30 s       |
-| `const a = [x]; a.filter(f).map(g)`          | `no-array-filter-map`       | 2.3 s     | 9.1 s      | 35 s       |
-| `const p = v as User` (`v: unknown`)         | `no-widen-then-assert`      | 6.1 s     | 25 s       | 137 s      |
+| `type R = Record<string, Foo>`               | `no-unsafe-dictionary-type` | 0.11 s    | 0.54 s     | 2.1 s      |
+| `function f(v: Foo): Bar`                    | `no-unknown-returns`        | 0.09 s    | 0.35 s     | 2.6 s      |
+| `type R = Record<string, any>`               | `no-unsafe-dictionary-type` | 2.8 s     | 9.4 s      | 40 s       |
+| `const x: Record<string, number> = { a: 1 }` | `no-known-value-widening`   | 3.4 s     | 12 s       | 51 s       |
+| `const a = [x]; a.filter(f).map(g)`          | `no-array-filter-map`       | 3.9 s     | 12 s       | 52 s       |
+| `const p = v as User` (`v: unknown`)         | `no-widen-then-assert`      | 8.4 s     | 34 s       | 94 s       |
 
 `no-reflect-get` and `no-reflect-apply` skip the search, and stay under 0.5 s on
 2000 calls, when a dot follows every `Reflect` in the file.
