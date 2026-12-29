@@ -1,0 +1,136 @@
+# Plan: Report eslint-disable comments that do not work in the fast lint mode
+
+> Track: doctor-disable-comments-20261229
+> Spec: [spec.md](./spec.md)
+
+## Overview
+
+- **Source**: /please:plan
+- **Track**: doctor-disable-comments-20261229
+- **Issue**: #140
+- **Created**: 2026-12-29
+- **Approach**: Publish a generated map of old and new rule names in `@pleaseai/bun-lint-config`, and let `doctor` find the disable comments with ast-grep and look their names up in it
+- **Plan Depth**: standard
+- **Planned At**: d8e4c9d
+
+## Purpose
+
+After moving to the fast lint mode, a user runs `please-style doctor` and sees which `eslint-disable` comments no longer work, where they are, and which name to write instead.
+
+## Context
+
+### Problem
+
+`bun lint` ignores a rule name it does not know without a message. Facts checked on Bun 1.5.0 and ast-grep 0.45.3 that the implementation depends on:
+
+- `bun lint` warns about an unused disable comment only when it knows the name and the rule is on. With every new name turned on, one run over clean code therefore tells which names work. For 218 old names it accepted none, and it accepted all 216 new ones, in under a second.
+- It reads a disable comment only when the directive is the first word of a `//` or `/*` comment. Names are separated by commas and may be in quotes. The reason starts at `--`, with two or more dashes. `eslint-disable-line` in a block comment over several lines does nothing.
+- ast-grep finds comments, and not strings or JSX text, in JS, TS, and JSX files. With `languageGlobs` that read `.vue`, `.svelte`, and `.astro` as HTML, it also finds them in `<script>` blocks, with the line in the file, for `lang="ts"` and `lang="tsx"` too. It does not read Astro frontmatter.
+- The second command, for component files, compares only the last part of a built-in rule's name: `ts/no-explicit-any` works there, while `test/no-only-tests` and `jsdoc/check-types` do not. Its output has another format, `file:line: error plugin(rule)`, and its warnings about unused comments do not name the rule.
+- By default ast-grep skips hidden directories and applies the global git ignore file, and `bun lint` does neither.
+
+### Non-Goals
+
+- Everything under Out of Scope in the spec.
+
+Considered and not built:
+
+- A version number in the data file. Data without the expected shape counts as unreadable. Reconsider when the shape has to change.
+- A limit on the number of listed comments. The list is what the user works through. Reconsider if users report that it hides other results.
+- Following symlinked directories, which ast-grep does not do by default. Reconsider if a user reports a missed comment.
+- `.eslintignore`, and `.gitignore` outside a git repository. `doctor` can list a comment in a file that Bun ignores there, which does no harm.
+
+## Architecture Decision
+
+`bun run generate` writes `rule-names.json` next to the TOML files, with maps from old to new name: `base` for every fast mode project, and `plugins` for the names that only the plugin rules bring. It has this pair twice, for JavaScript and TypeScript files and for component files, because the two lint commands accept different names. The maps for component files leave out each `base` name whose last part stays the same. Exact names are published, not prefixes, so the CLI needs no rule knowledge. The `base` map has every rule that Bun has under `@typescript-eslint/` as `ts/`, every one under `vitest/` as `test/`, and `RULE_MAP`. A name that Bun accepts, and a new name in `FORMATTER_RULES`, stay out; of the `style/jsx-*` rules that leaves only `style/jsx-curly-brace-presence`. The `plugins` map comes from `toPluginRule`, without the rules in `LEFT_OUT_PLUGIN_RULES` and the names already in `base`.
+
+`doctor` first finds the nearest installed `@pleaseai/bun-lint-config` and reads the file only from that copy. `readBunLintFile` cannot do this: it goes on to a parent directory when a file is missing, and could return the names of another version. A map bundled into the CLI was rejected, because it would work without an update but could name rules that the installed settings do not know.
+
+The comments come from one ast-grep run with a new rule file and its own project config in `packages/ast-grep-config/extract/`, next to the rules of `please-style check`, so a project's `sgconfig.yml` cannot change the result. A separate config file is needed because `languageGlobs` must not affect `check`. The run gets the `ignorePatterns` of the managed block in `bunfig.toml` as exclusions, so it follows the settings in the project, and options that make it read hidden directories and skip the global git ignore file. `runExtraction` accepts only its own languages and options today; the part that starts ast-grep and reads its output is shared, not copied. Finding comments with regular expressions was rejected, because it cannot tell them from strings, and a parser in the CLI would be a new dependency.
+
+ast-grep reports the line where a comment starts, so the line of each name is counted inside the comment text.
+
+## Tasks
+
+- [ ] T001 Publish the old and new rule names (file: packages/bun-lint-config/src/rule-names.ts) [FR-3, FR-4, FR-6, NFR-3, AC-007, AC-009]
+      Validation: the package exports `rule-names.json` with `base` and `plugins` for both kinds of files; for JS and TS files, `ts/no-explicit-any` and `style/jsx-curly-brace-presence` are in `base`, and `node/no-path-concat`, `style/jsx-indent-props`, and `style/semi` are in neither; the tests fail when the file is out of date, when `bun lint` accepts an old name, or when it ignores a new one, with and without the plugins and in both kinds of files.
+      Method: `bun run test` in `packages/bun-lint-config` on Bun 1.5.0, and `bun run generate` without a diff
+      STOP: `bun lint` accepts an old name in one mode and ignores it in the other, or treats Vue, Svelte, and Astro files differently. The maps are then not enough.
+- [ ] T002 List the old names in `doctor` (depends on T001, file: packages/cli/src/disable-comments.ts) [FR-1, FR-2, FR-3, FR-4, NFR-1, NFR-2, AC-001, AC-002, AC-003, AC-004, AC-005, AC-006, AC-008, AC-010, AC-011, AC-018]
+      Validation: `doctor` prints the exact line of AC-001; for each comment form in the spec, it reports an old name exactly when `bun lint` reads the comment and ignores that name; plugin names appear only with the plugin rules; a project without old names gets an OK line; a file with CRLF line endings gives the right lines and names; no file changes, and the output outside the fast mode stays the same.
+      Method: `bun run test` in `packages/cli` on Bun 1.5.0, with a test that compares the comment forms with `bun lint`
+- [ ] T003 Check the same files as the lint commands (depends on T002, file: packages/ast-grep-config/extract/disable-comments.yml) [FR-5, AC-012, AC-013, AC-014, AC-020]
+      Validation: comments in Vue, Svelte, and Astro scripts are listed with their line in the file when `bun lint` ignores the name there, `ts/no-explicit-any` is not listed there, and neither are comments in templates; a file in `.storybook` or in a path with spaces is checked; files in `node_modules` and `dist`, other files that `ignorePatterns` or git exclude are not, also without a git repository for the patterns; a file that only the user's global git ignore file excludes is checked; `please-style check` gives the same results as before.
+      Method: `bun run test` in `packages/cli` and `packages/ast-grep-config`
+- [ ] T004 Say when the comments were not checked (depends on T002, file: packages/cli/src/commands.ts) [FR-6, FR-7, NFR-2, AC-015, AC-016, AC-017, AC-019]
+      Validation: without the names in the nearest installed package, with unreadable data, without ast-grep, and when ast-grep fails, `doctor` prints one message with the reason and what to do, never an OK line for this check, and then finishes with the same exit code as before; a copy of the package in a parent directory is not used in place of the nearest one.
+      Method: `bun run test` in `packages/cli`, plus the built CLI with packed workspace packages in an empty project, once with the published `@pleaseai/bun-lint-config@2.3.0`
+- [ ] T005 Document the check (depends on T003, T004, file: apps/docs/src/content/docs/en/fast-lint-mode.mdx) [FR-8, FR-9]
+      Validation: the guide in both languages and the package README have the old and new names including `ts/*` and `test/*`, `eslint-enable`, `ast-grep-ignore` for `quality/*`, that most old names work in component files, and the limits (inline config, `oxlint-disable`, Astro frontmatter); the step about disable comments in "Move from ESLint" points to `doctor`; the row in the research document says that `doctor` reports the comments, and `AGENTS.md` names the generated file.
+      Method: `bun run typecheck`, `bun run lint:docs`, and `bun run build` in `apps/docs`; a browser check of both pages with `Skill("please:test-browser")`
+
+## Dependencies
+
+```mermaid
+graph LR
+    T001 --> T002
+    T002 --> T003
+    T002 --> T004
+    T003 --> T005
+    T004 --> T005
+```
+
+## Key Files
+
+### Create
+
+- `packages/bun-lint-config/src/rule-names.ts`
+- `packages/bun-lint-config/rule-names.json`
+- `packages/bun-lint-config/test/rule-names.test.ts`
+- `packages/ast-grep-config/extract/disable-comments.yml`
+- `packages/cli/src/disable-comments.ts`
+- `packages/cli/test/disable-comments.test.ts`
+
+### Modify
+
+- `packages/bun-lint-config/scripts/generate.ts`
+- `packages/bun-lint-config/package.json`
+- `packages/bun-lint-config/README.md`
+- `packages/bun-lint-config/README.ko.md`
+- `packages/cli/src/commands.ts` (`logFastMode()`)
+- `packages/cli/src/bunfig.ts`
+- `packages/cli/src/check/ast-grep.ts` (`runExtraction()`)
+- `packages/cli/src/i18n.ts`
+- `apps/docs/src/content/docs/en/fast-lint-mode.mdx`
+- `apps/docs/src/content/docs/ko/fast-lint-mode.mdx`
+- `docs/research/eslint-replacement.md`
+- `AGENTS.md`
+
+### Reuse
+
+- `packages/bun-lint-config/src/plugin-rules.ts` → `toPluginRule()`: the plugin names
+- `packages/bun-lint-config/src/formatter-rules.ts` → `withoutFormatterRules()`: the rules the mode keeps
+- `packages/cli/src/check/ast-grep.ts` → `resolveToolchain()`: finds ast-grep in the project first
+- `packages/cli/test/test-utils/fast-project.ts`: a fast mode project for tests
+
+## Verification
+
+### Automated Tests
+
+- [ ] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
+
+### Observable Outcomes
+
+- In a project set up with `init --fast`, following every line that `doctor` prints and running it again gives an OK line, and `bun lint` no longer reports those problems
+
+### Manual Testing
+
+- [ ] `doctor` in a new project outside this repository, with the packed packages, in English and Korean
+
+## Review Focus
+
+- A file with CRLF line endings → the reported lines and names are right (T002)
+- A path with spaces → the file is checked and printed as it is (T003)
+- A user's global git ignore file excludes a file that `bun lint` checks → the file is checked (T003)
+- `@pleaseai/bun-lint-config` from before this change → one message that names the package to update (T004)
+- ast-grep exits with an error → `doctor` finishes and does not print OK for this check (T004)
