@@ -59,6 +59,8 @@ interface Messages {
   doctorPluginsUnknown: string
   doctorDisableComments: string
   doctorIgnoredNames: string
+  doctorUselessNames: string
+  doctorYamlNames: string
   doctorCommentsUnchecked: (reason: string) => string
   doctorNoRuleNames: (cmd: string) => string
   doctorNoAstGrep: (cmd: string) => string
@@ -162,6 +164,8 @@ const messages: Record<Locale, Messages> = {
     doctorPluginsUnknown: 'The installed @pleaseai/bun-lint-config does not list the packages of the plugin rules. Upgrade it to the latest version.',
     doctorDisableComments: 'Rule names in disable comments',
     doctorIgnoredNames: '`bun lint` ignores these rule names in disable comments. Use the new names:',
+    doctorUselessNames: 'No disable comment works for these rules in JSON files, and `bun lint` reports the names as unknown. Delete them:',
+    doctorYamlNames: 'ast-grep checks YAML files and does not read `eslint-disable` comments. Put the new comment on the line above the problem:',
     doctorCommentsUnchecked: reason => `The rule names in disable comments were not checked: ${reason}`,
     doctorNoRuleNames: cmd => `the installed @pleaseai/bun-lint-config does not have the names, or they cannot be read. Update it: ${cmd}`,
     doctorNoAstGrep: cmd => `ast-grep, which finds the comments, is not installed. Install it: ${cmd}`,
@@ -282,6 +286,8 @@ Exit codes: 0 ok or warnings only, 1 findings with --strict, 2 usage or config e
     doctorPluginsUnknown: '설치된 @pleaseai/bun-lint-config에 플러그인 규칙의 패키지 목록이 없습니다. 최신 버전으로 올리세요.',
     doctorDisableComments: '비활성화 주석의 규칙 이름',
     doctorIgnoredNames: '`bun lint`가 비활성화 주석에서 다음 규칙 이름을 무시합니다. 새 이름을 사용하세요:',
+    doctorUselessNames: 'JSON 파일에서는 다음 규칙을 주석으로 끌 수 없고, `bun lint`가 모르는 이름이라고 보고합니다. 이름을 지우세요:',
+    doctorYamlNames: 'YAML 파일은 ast-grep이 검사하며, ast-grep은 `eslint-disable` 주석을 읽지 않습니다. 문제가 있는 줄 바로 위에 새 주석을 쓰세요:',
     doctorCommentsUnchecked: reason => `비활성화 주석의 규칙 이름을 검사하지 않았습니다. ${reason}`,
     doctorNoRuleNames: cmd => `설치된 @pleaseai/bun-lint-config에 규칙 이름 목록이 없거나 읽을 수 없습니다. 업데이트하세요: ${cmd}`,
     doctorNoAstGrep: cmd => `주석을 찾는 ast-grep이 설치되어 있지 않습니다. 설치하세요: ${cmd}`,

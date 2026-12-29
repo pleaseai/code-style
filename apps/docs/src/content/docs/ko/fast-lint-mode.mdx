@@ -119,7 +119,7 @@ a: 2
 <!-- eslint-enable markdown/no-multiple-h1 -->
 ```
 
-Markdown에서는 `eslint-disable-next-line`을 쓰지 마세요. `bun fmt`가 주석 뒤에 빈 줄을 넣어 주석이 더는 적용되지 않습니다. ESLint에서 쓰던 `jsonc/*`, `yaml/*` 이름을 적은 주석은 여기서 효과가 없고, `doctor`도 이런 주석은 보여 주지 않습니다.
+Markdown에서는 `eslint-disable-next-line`을 쓰지 마세요. `bun fmt`가 주석 뒤에 빈 줄을 넣어 주석이 더는 적용되지 않습니다. ESLint에서 쓰던 `jsonc/*`, `yaml/*` 이름은 이 주석에서 동작하지 않습니다. [JSON과 YAML 파일의 주석](#json과-yaml-파일의-주석)을 참고하세요.
 
 ## Vue, Svelte, Astro 파일
 
@@ -265,11 +265,29 @@ src/a.ts:12  ts/no-explicit-any -> @typescript-eslint/no-explicit-any
 - Vue, Svelte, Astro 파일에서는 `ts/no-explicit-any` 같은 예전 이름이 대부분 그대로 동작합니다. `doctor`는 동작하지 않는 이름만 보여 줍니다.
 - `quality/*` 규칙은 ast-grep이 실행하며, ast-grep은 `eslint-disable`을 읽지 않습니다. `ast-grep scan`이 출력하는 규칙 ID로 `// ast-grep-ignore: ts-quality-no-reflect-get`처럼 쓰세요.
 
+#### JSON과 YAML 파일의 주석
+
+`doctor`는 JSON과 YAML 파일에서 바꿔야 하는 주석도 보여 줍니다.
+
+| ESLint에서 쓰던 주석                          | 빠른 린트 모드의 주석                           |
+| --------------------------------------------- | ----------------------------------------------- |
+| `eslint-disable jsonc/no-dupe-keys`           | `eslint-disable json/no-duplicate-keys`         |
+| 다른 `jsonc/*`를 적은 `eslint-disable`        | 없음. 이름을 지우세요                           |
+| `eslint-disable yaml/no-empty-key`            | `ast-grep-ignore: yaml-no-empty-key`            |
+| `eslint-disable yaml/no-empty-sequence-entry` | `ast-grep-ignore: yaml-no-empty-sequence-entry` |
+
+- JSON 파일에서는 `bun lint`가 예전 이름을 무시하지 않습니다. `Definition for rule 'jsonc/no-dupe-keys' was not found` 오류를 내며 실패하고, `eslint-enable` 주석의 이름도 마찬가지입니다.
+- 다른 `jsonc/*` 규칙은 주석으로 끌 수 없습니다. `bun fmt`가 대신하거나, 잘못된 JSON이라 구문 오류가 나거나, 이 모드에 없는 규칙입니다.
+- YAML 파일에서는 문제가 있는 줄 바로 위에 `ast-grep-ignore` 주석을 쓰고, `eslint-enable` 주석은 지우세요.
+
+#### `doctor`가 찾지 못하는 것
+
 `doctor`에는 이름 목록이 들어 있는 `@pleaseai/bun-lint-config`가 필요하며, 설치된 버전이 오래되었으면 알려 줍니다. 다음은 찾지 못합니다.
 
 - `/* eslint rule: "off" */` 주석과 `oxlint-disable` 주석의 이름
 - Astro 파일의 프런트매터에 있는 주석
-- 대부분의 `style/*` 규칙처럼 이 모드에 없는 규칙. 이런 주석은 지워도 됩니다.
+- 심볼릭 링크인 JSON 파일의 주석
+- 대부분의 `style/*`, `yaml/*` 규칙처럼 이 모드에 없는 규칙. 이런 주석은 지워도 됩니다.
 
 ## 규칙 바꾸기
 

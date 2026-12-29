@@ -153,6 +153,10 @@ function runAstGrep(root: string, bin: string, args: string[]): string {
   return res.stdout
 }
 
+function toRelativePath(path: string): string {
+  return path.split('\\').join('/').replace(/^\.\//, '')
+}
+
 function parseMatches(stdout: string): ExtractMatch[] {
   const matches: ExtractMatch[] = []
   for (const line of stdout.split('\n')) {
@@ -166,7 +170,7 @@ function parseMatches(stdout: string): ExtractMatch[] {
     }
     matches.push({
       ruleId: raw.ruleId,
-      file: raw.file.split('\\').join('/').replace(/^\.\//, ''),
+      file: toRelativePath(raw.file),
       line: raw.range.start.line + 1,
       text: raw.text,
       vars,
@@ -187,28 +191,52 @@ export function runExtraction(root: string, language: ExtractLanguage, paths: st
 /** Paths per ast-grep invocation, kept well under OS argv limits. */
 export const BATCH_SIZE = 200
 
+type CommentLanguage = 'ts' | 'tsx' | 'js' | 'json' | 'yaml'
+
+function runKind(root: string, language: CommentLanguage, kind: string, args: string[]): string {
+  const { bin, extractDir } = resolveToolchain(resolutionAnchors(root))
+  return runAstGrep(root, bin, ['run', '-c', join(extractDir, 'components.sgconfig.yml'), '--kind', kind, '--lang', language, ...args])
+}
+
+function findFiles(root: string, language: CommentLanguage, kind: string, options: string[], text: RegExp): string[] {
+  // ast-grep prints a path once for each script in the file.
+  const matched = new Set(runKind(root, language, kind, ['--files-with-matches', ...options, '.']).split(/\r?\n/))
+  return [...matched].filter(path => path !== '' && text.test(readFileOrNull(join(root, path)) ?? ''))
+}
+
+function findComments(root: string, language: CommentLanguage, options: string[], text: RegExp): ExtractMatch[] {
+  // A match has the whole line of the comment, so the matches of a bundle on one line can be too large to read.
+  const paths = findFiles(root, language, 'comment', options, text)
+  const batches = Array.from({ length: Math.ceil(paths.length / BATCH_SIZE) }, (_, index) => paths.slice(index * BATCH_SIZE, (index + 1) * BATCH_SIZE))
+  return batches.flatMap(batch => parseMatches(runKind(root, language, 'comment', ['--json=stream', '--', ...batch])))
+}
+
+// Bun does not read the global ignore file of the user, nor `.ignore`.
+const BUN_FILES = ['hidden', 'global', 'dot'].flatMap(kind => ['--no-ignore', kind])
+
+function exclude(ignorePatterns: string[]): string[] {
+  return ['**/.git', ...ignorePatterns].flatMap(pattern => ['--globs', `!${pattern}`])
+}
+
 /**
  * The comments in the scripts below `root`, of the files that contain `text`. These are files `bun lint` checks: also in
- * hidden directories and behind symlinks, but not what git or `ignorePatterns` exclude. Bun does not read the global
- * ignore file of the user, nor `.ignore`. HTML files are included, which `bun lint` does not check. A symlink to a
- * directory above `root` is not followed, although `bun lint` does.
+ * hidden directories and behind symlinks, but not what git or `ignorePatterns` exclude. HTML files are included, which
+ * `bun lint` does not check. A symlink to a directory above `root` is not followed, although `bun lint` does.
  *
  * This is `ast-grep run`, because an `ast-grep-ignore` comment of the project would hide matches of `ast-grep scan`.
  */
 export function extractComments(root: string, ignorePatterns: string[], text: RegExp): Array<Pick<ExtractMatch, 'file' | 'line' | 'text'>> {
-  const { bin, extractDir } = resolveToolchain(resolutionAnchors(root))
-  const files = ['--follow', ...['hidden', 'global', 'dot'].flatMap(kind => ['--no-ignore', kind])]
-  const excluded = ['**/.git', ...ignorePatterns].flatMap(pattern => ['--globs', `!${pattern}`])
-  const comments = ['ts', 'tsx', 'js'].flatMap((language) => {
-    const run = (...args: string[]): string =>
-      runAstGrep(root, bin, ['run', '-c', join(extractDir, 'components.sgconfig.yml'), '--kind', 'comment', '--lang', language, ...args])
-    // A match has the whole line of the comment, so the matches of a bundle on one line can be too large to read.
-    // The first run prints a path once for each script in the file.
-    const matched = new Set(run('--files-with-matches', ...files, ...excluded, '.').split(/\r?\n/))
-    const paths = [...matched].filter(path => path !== '' && text.test(readFileOrNull(join(root, path)) ?? ''))
-    const batches = Array.from({ length: Math.ceil(paths.length / BATCH_SIZE) }, (_, index) => paths.slice(index * BATCH_SIZE, (index + 1) * BATCH_SIZE))
-    return batches.flatMap(batch => parseMatches(run('--json=stream', '--', ...batch)))
-  })
+  const options = ['--follow', ...BUN_FILES, ...exclude(ignorePatterns)]
+  const comments = (['ts', 'tsx', 'js'] as const).flatMap(language => findComments(root, language, options, text))
   // The config has some scripts read in two languages.
   return [...new Map(comments.map(comment => [`${comment.file}:${comment.line}:${comment.text}`, comment])).values()]
+}
+
+export function extractYamlComments(root: string, ignorePatterns: string[], text: RegExp): Array<Pick<ExtractMatch, 'file' | 'line' | 'text'>> {
+  return findComments(root, 'yaml', ['--no-ignore', 'hidden', ...exclude(ignorePatterns)], text)
+}
+
+/** A symlink to a file is left out, although `bun lint` checks it: `--follow` would follow directories too, which it does not. */
+export function findJsonFiles(root: string, ignorePatterns: string[], text: RegExp): string[] {
+  return findFiles(root, 'json', 'document', [...BUN_FILES, ...exclude(ignorePatterns)], text).map(toRelativePath)
 }

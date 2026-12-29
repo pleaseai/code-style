@@ -4,12 +4,14 @@ import { dirname, join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.js'
 import { peerDependencies } from '../package.json'
-import { bun, copyCliWithoutAstGrep, dir, hasBunFmt, installPluginPackages, read, root, run, setUp, snapshot, useFastProject, write } from './test-utils/fast-project.js'
+import { bun, copyCliWithoutAstGrep, DATA_LINT, dir, hasBunFmt, installPluginPackages, read, root, run, setUp, snapshot, useFastProject, write, YAML_LINT } from './test-utils/fast-project.js'
 
 const OLD = 'ts/no-explicit-any'
 const NEW = '@typescript-eslint/no-explicit-any'
 const OK = 'Rule names in disable comments: OK'
 const HEADING = '`bun lint` ignores these rule names in disable comments. Use the new names:'
+const USELESS_HEADING = 'No disable comment works for these rules in JSON files, and `bun lint` reports the names as unknown. Delete them:'
+const YAML_HEADING = 'ast-grep checks YAML files and does not read `eslint-disable` comments. Put the new comment on the line above the problem:'
 const NAMES_FILE = 'node_modules/@pleaseai/bun-lint-config/rule-names.json'
 
 useFastProject()
@@ -28,13 +30,22 @@ function doctor(options: Parameters<typeof run>[1] = {}): string {
   return res.stdout
 }
 
-/** The listed names, as `file:line  old -> new`. */
 function listed(options?: Parameters<typeof run>[1]): string[] {
   const output = doctor(options)
-  const lines = output.split('\n').flatMap(line => line.includes(' -> ') ? [line.replace(/^[│▲\s]+/, '')] : [])
+  const lines = output.split('\n').flatMap(line => /^│ {6}\S.*:\d+ {2}\S/.test(line) ? [line.replace(/^[│\s]+/, '')] : [])
   expect(output.includes(OK)).toBe(lines.length === 0)
-  expect(output.includes(HEADING)).toBe(lines.length > 0)
+  expect(output.includes(HEADING)).toBe(lines.some(line => line.includes(' -> ') && !line.includes('ast-grep-ignore')))
+  expect(output.includes(USELESS_HEADING)).toBe(lines.some(line => !line.includes(' -> ')))
+  expect(output.includes(YAML_HEADING)).toBe(lines.some(line => line.includes('ast-grep-ignore')))
   return lines
+}
+
+function lint(command: string, ...args: string[]) {
+  const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
+  expect(scripts.lint!.split(' && ')).toContain(command)
+  write('package.json', JSON.stringify({ scripts: { ...scripts, one: command } }))
+  const { status, stdout, stderr } = bun('run', 'one', ...args)
+  return { status, stdout, output: `${stdout}${stderr}` }
 }
 
 function usePlugins(): void {
@@ -209,6 +220,83 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
     expect(listed(options)).toEqual([...expected, ...rest])
   }, 30_000)
 
+  test('lists the names in JSON and YAML files, and the new comments work', () => {
+    setUp()
+    writeFiles({
+      'a.jsonc': '{\n  "a": 1,\n  // eslint-disable-next-line jsonc/no-dupe-keys\n  "a": 2\n}\n',
+      'b.json': '/* eslint-disable\n  jsonc/sort-keys */\n{ "b": 1, "a": 2 }\n/* eslint-enable jsonc/sort-keys */\n',
+      'c.json5': '// eslint-disable jsonc/no-dupe-keys, json/no-duplicate-keys\n{ a: \'\', a: \'it\\\'s\' }\n',
+      'd.json5': '// eslint-disable json/no-empty-keys -- not jsonc/quotes\n{ a: \'// eslint-disable jsonc/quotes\', b: "/* eslint-disable jsonc/quotes */" }\n',
+      'crlf.json5': '{ a: \'x\\\r\n// eslint-disable jsonc/quotes -- why\', b: "x\\\r\n// eslint-disable jsonc/quotes -- why" }\r\n',
+      'e.yml': '# eslint-disable-next-line yaml/no-empty-key\n: 1\n',
+      'f.yaml': 'a:\n  # eslint-disable-next-line yaml/no-empty-sequence-entry -- until eslint-enable\n  -\n# eslint-enable yaml/no-empty-sequence-entry -- after eslint-disable\n',
+      'g.yml': 'a: "# eslint-disable yaml/no-empty-key"\nb: |\n  # eslint-disable yaml/no-empty-key\n# eslint-disable yaml/quotes\n',
+    })
+    const before = snapshot()
+    expect(listed()).toEqual([
+      'a.jsonc:3  jsonc/no-dupe-keys -> json/no-duplicate-keys',
+      'c.json5:1  jsonc/no-dupe-keys -> json/no-duplicate-keys',
+      'b.json:2  jsonc/sort-keys',
+      'b.json:4  jsonc/sort-keys',
+      'e.yml:1  yaml/no-empty-key -> ast-grep-ignore: yaml-no-empty-key',
+      'f.yaml:2  yaml/no-empty-sequence-entry -> ast-grep-ignore: yaml-no-empty-sequence-entry',
+    ])
+    const korean = doctor({ env: { LC_ALL: 'ko_KR.UTF-8' } })
+    expect(korean).toContain('이름을 지우세요:')
+    expect(korean).toContain('바로 위에 새 주석을 쓰세요:')
+    expect(snapshot()).toEqual(before)
+    const json = lint(DATA_LINT, '--format=json')
+    expect(json.status).toBe(1)
+    expect(json.stdout.match(/Definition for rule 'jsonc\/[^']+' was not found/g)).toHaveLength(4)
+    expect(lint(YAML_LINT).status).toBe(1)
+
+    writeFiles({
+      'a.jsonc': read('a.jsonc').replace('jsonc/no-dupe-keys', 'json/no-duplicate-keys'),
+      'b.json': '{ "b": 1, "a": 2 }\n',
+      'c.json5': read('c.json5').replace('jsonc/no-dupe-keys, ', ''),
+      'e.yml': '# ast-grep-ignore: yaml-no-empty-key\n: 1\n',
+      'f.yaml': 'a:\n  # ast-grep-ignore: yaml-no-empty-sequence-entry\n  -\n',
+    })
+    expect(listed()).toEqual([])
+    expect(lint(DATA_LINT)).toMatchObject({ status: 0 })
+    expect(lint(YAML_LINT)).toMatchObject({ status: 0 })
+  }, 60_000)
+
+  test('reads each form of a comment as `bun lint` does in JSON files', () => {
+    setUp()
+    const name = 'jsonc/no-dupe-keys'
+    const fileOf = (index: number): string => `form-${index}.jsonc`
+    writeFiles(Object.fromEntries(FORMS.map((form, index) => [fileOf(index), `${form(name).replace('debugger', '{}')}\n`])))
+    const { stdout } = lint(DATA_LINT, '--format=json')
+    const report = JSON.parse(stdout) as { filePath: string, messages: { message: string }[] }[]
+    const indexes = (matches: (file: string) => boolean): number[] => FORMS.flatMap((_, index) => matches(fileOf(index)) ? [index] : [])
+    const unknown = indexes(file => report.some(({ filePath, messages }) => filePath.endsWith(`/${file}`) && messages.some(({ message }) => message.includes(`'${name}' was not found`))))
+    expect(unknown.length).toBeGreaterThan(10)
+    expect(unknown.length).toBeLessThan(FORMS.length)
+
+    const reported = new Set(listed().map(line => line.split(':')[0]))
+    expect(indexes(file => reported.has(file))).toEqual(unknown)
+  }, 30_000)
+
+  test('checks the JSON and YAML files that the lint commands check', () => {
+    setUp()
+    spawnSync('git', ['init', '-q'], { cwd: dir })
+    write('.gitignore', 'node_modules\nignored\n')
+    const json = '// eslint-disable jsonc/quotes\n{}\n'
+    const yaml = '# eslint-disable-next-line yaml/no-empty-key\n: 1\n'
+    const paths = ['', '.github/', 'my dir/', 'dist/', 'ignored/', 'node_modules/a/']
+    writeFiles(Object.fromEntries(paths.flatMap(path => [[`${path}a.jsonc`, json], [`${path}a.yml`, yaml]])))
+    const names = listed().map(line => line.split(':')[0]!)
+    const checked = (command: string, extension: string): string[] => {
+      const { output } = lint(command, command === DATA_LINT ? '--format=json' : '--json=compact')
+      const files = Array.from(output.matchAll(/"(?:filePath|file)":\s*"([^"]+)"/g), match => match[1]!.replace(/^.*\/app\//, ''))
+      return [...new Set(files)].filter(file => file.endsWith(extension)).sort()
+    }
+    expect(names.filter(file => file.endsWith('.jsonc'))).toEqual(['.github/a.jsonc', 'a.jsonc', 'my dir/a.jsonc'])
+    expect(checked(DATA_LINT, '.jsonc')).toEqual(['.github/a.jsonc', 'a.jsonc', 'my dir/a.jsonc'])
+    expect(names.filter(file => file.endsWith('.yml'))).toEqual(checked(YAML_LINT, '.yml'))
+  }, 30_000)
+
   test('says why it did not check the comments, and finishes', () => {
     setUp()
     write('index.ts', `// eslint-disable-next-line ${OLD}\n`)
@@ -221,7 +309,7 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       return output
     }
 
-    for (const data of ['{', 'null', '{"code":{"base":{},"plugins":{}}}', '{"code":{"base":{"a":1},"plugins":{}},"components":{"base":{},"plugins":{}}}']) {
+    for (const data of ['{', 'null', '{"code":{"base":{},"plugins":{}}}', '{"code":{"base":{"a":1},"plugins":{}},"components":{"base":{},"plugins":{}}}', JSON.stringify({ ...JSON.parse(names) as object, data: undefined })]) {
       write(NAMES_FILE, data)
       expect(unchecked()).toContain('Update it: pnpm add -D @pleaseai/bun-lint-config@latest')
     }

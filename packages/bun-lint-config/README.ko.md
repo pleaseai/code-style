@@ -36,6 +36,10 @@ Bun에서 쓰는 이름이 `@pleaseai/eslint-config`와 다른 규칙이 있습�
 `antfu/no-top-level-await`가 `n/no-top-level-await`로 바뀐 것처럼 개별 규칙도 몇 개
 있습니다. 전체 목록은 `rule-names.json`에 있습니다.
 
+JSON 파일에서는 `bun lint`가 모르는 이름을 오류로 보고합니다. `jsonc/no-dupe-keys`는
+`json/no-duplicate-keys`로 바꾸고, 다른 `jsonc/*` 규칙은 주석으로 끌 수 없으므로 이름을
+지우세요. YAML 파일은 ast-grep이 검사하며 `# ast-grep-ignore`를 읽습니다.
+
 빠른 린트 모드 프로젝트에서는 `please-style doctor`가 예전 이름을 파일, 줄, 새
 이름과 함께 보여 줍니다. 이름 표와 `doctor`가 찾지 못하는 것은
 [가이드](https://code-style.pages.dev/ko/fast-lint-mode#주석의-규칙-이름-바꾸기)에

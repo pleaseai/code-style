@@ -36,6 +36,10 @@ it does not know, without a message. Some rules have another name in Bun than in
 as `antfu/no-top-level-await` to `n/no-top-level-await`. `rule-names.json` has all
 of them.
 
+In JSON files, `bun lint` reports an unknown name as an error instead. There,
+`jsonc/no-dupe-keys` is `json/no-duplicate-keys`, and no comment turns off the
+other `jsonc/*` rules. ast-grep checks YAML files and reads `# ast-grep-ignore`.
+
 In a project of the fast lint mode, `please-style doctor` lists the old names with
 their file, line, and new name. The
 [guide](https://code-style.pages.dev/en/fast-lint-mode#rename-rules-in-disable-comments)

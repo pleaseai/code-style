@@ -1,5 +1,6 @@
 import type { Linter } from 'eslint'
 import type { BuiltinRules } from './generate'
+import { DATA_RULES, groupOf } from './data-rules'
 import { FORMATTER_RULES } from './formatter-rules'
 import { compareIds } from './generate'
 import { LEFT_OUT_PLUGIN_RULES, toPluginRule } from './plugin-rules'
@@ -16,12 +17,22 @@ export interface IgnoredNames {
   plugins: NameMap
 }
 
+/** The ESLint names of rules for data files that have no effect in a disable comment. */
+export interface DataNames {
+  /** Null for a rule that no comment turns off: the parser or `bun fmt` replaces it, or nothing does. */
+  json: Record<string, string | null>
+  /** ESLint name -> ID of the ast-grep rule, for an `ast-grep-ignore` comment. */
+  yaml: NameMap
+}
+
 /** The content of rule-names.json, which the `doctor` command of `@pleaseai/code-style` reads. */
 export interface RuleNames {
   /** For JavaScript and TypeScript files. */
   code: IgnoredNames
   /** For Vue, Svelte, and Astro files. */
   components: IgnoredNames
+  /** For the files that are not code. */
+  data: DataNames
   /** Other names that `bun lint` reads for the built-in rules in the lists -> the name in the lists. */
   aliases: NameMap
 }
@@ -39,8 +50,19 @@ const FORMER_NAMES = {
   'test/no-only-tests': 'vitest/no-focused-tests',
 }
 
-function toNameMap(names: Array<readonly [string, string]>): NameMap {
+function toNameMap<T extends string | null>(names: Array<readonly [string, T]>): Record<string, T> {
   return Object.fromEntries([...names].sort(([a], [b]) => compareIds(a, b)))
+}
+
+/** `bun lint` reports every `jsonc/*` name in a comment as unknown. */
+function dataNames(): DataNames {
+  const names = Object.keys(DATA_RULES).filter(name => !name.includes('/vue-custom-block/'))
+  return {
+    json: toNameMap(names.filter(name => name.startsWith('jsonc/'))
+      .map(name => [name, name === 'jsonc/no-dupe-keys' ? 'json/no-duplicate-keys' : null] as const)),
+    yaml: toNameMap(names.filter(name => name.startsWith('yaml/') && groupOf(name) === 'check')
+      .map(name => [name, name.replace('/', '-')] as const)),
+  }
 }
 
 function lastPart(id: string): string {
@@ -73,6 +95,7 @@ export function ruleNames(configs: Linter.Config[], builtinRules: BuiltinRules):
       base: toNameMap(base.filter(([name, bunId]) => lastPart(name) !== lastPart(bunId))),
       plugins: toNameMap(plugins),
     },
+    data: dataNames(),
     aliases: toNameMap(builtinRules.rules
       .filter(({ id }) => base.some(([, bunId]) => bunId === id))
       .flatMap(({ id, aliases }) => aliases.map(alias => [alias, id] as const))),
