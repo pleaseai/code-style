@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/pleaseai/code-style/compare/code-style-v0.2.2...code-style-v0.3.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* @ast-grep/cli 0.45 is no longer supported. Install @pleaseai/ast-grep-config and "@ast-grep/cli@^0.51.4" together, because npm fails with ERESOLVE when only one of them changes. ast-grep now rejects unknown top-level keys in rule files, and needs --allow-custom-languages for custom language libraries.
+
+### Features
+
+* support @ast-grep/cli 0.51 instead of 0.45 ([#165](https://github.com/pleaseai/code-style/issues/165)) ([44e84bc](https://github.com/pleaseai/code-style/commit/44e84bcabe3dd38c91f6418c6fc6a4f1f800f362))
+
 ## [0.2.2](https://github.com/pleaseai/code-style/compare/code-style-v0.2.1...code-style-v0.2.2) (2026-12-29)
 
 
