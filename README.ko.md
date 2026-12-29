@@ -63,7 +63,7 @@ export default pleaseai(
 ### ast-grep-config 설치
 
 ```sh
-bun add -D @pleaseai/ast-grep-config @ast-grep/cli
+bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.45.3"
 ```
 
 ### ast-grep-config 사용법

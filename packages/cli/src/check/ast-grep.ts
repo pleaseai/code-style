@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { AST_GREP_SPEC } from '../ast-grep-package.js'
 import { readFileOrNull } from '../fs-utils.js'
 import { AstGrepError, MissingDependencyError } from './errors.js'
 
@@ -32,7 +33,7 @@ interface RawMatch {
 }
 
 const MISSING_BINARY = 'cannot resolve @ast-grep/cli from the checked project or this CLI. '
-  + 'Install it as a devDependency of the checked project: bun add -D @ast-grep/cli'
+  + `Install it as a devDependency of the checked project: bun add -D "${AST_GREP_SPEC}"`
 const MISSING_CONFIG = 'cannot resolve @pleaseai/ast-grep-config from this CLI or the checked project. '
   + 'It ships with @pleaseai/code-style; reinstall the CLI'
 

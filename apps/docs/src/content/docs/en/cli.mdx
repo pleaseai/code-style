@@ -77,7 +77,7 @@ Check file names, test paths, and shared test helpers against the [ADR-0022](htt
 `check` runs the extraction rules from the CLI's bundled `@pleaseai/ast-grep-config` with the `ast-grep` binary from `@ast-grep/cli`; the binary resolves from the checked project first (the project's copy of the extraction rules is only a last-resort fallback). Install both as dev dependencies: the binary for `check`, the package for the `ast-grep scan` rules (the **ast-grep** tool in `init` does this):
 
 ```bash
-bun add -D @pleaseai/ast-grep-config @ast-grep/cli
+bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.45.3"
 ```
 
 ```bash

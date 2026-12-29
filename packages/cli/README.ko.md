@@ -150,7 +150,7 @@ Plug'n'Play에서는 파일을 건너뜁니다. `.yarnrc.yml`에 `nodeLinker: no
 설치하세요. `init`의 **ast-grep** 도구가 설치해 줍니다.
 
 ```bash
-bun add -D @pleaseai/ast-grep-config @ast-grep/cli
+bun add -D @pleaseai/ast-grep-config "@ast-grep/cli@^0.45.3"
 ```
 
 ```bash
