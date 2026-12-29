@@ -24,8 +24,13 @@ export interface RuleNames {
   components: IgnoredNames
 }
 
-/** What `@pleaseai/eslint-config` calls plugins whose rules `bun lint` has under the original prefix. */
-const RENAMED_PREFIXES = { '@typescript-eslint/': 'ts/', 'vitest/': 'test/' }
+/** What `@pleaseai/eslint-config` calls plugins, and one rule, that `bun lint` has under another name. */
+const RENAMED_PREFIXES = {
+  '@next/next/': 'next/',
+  '@typescript-eslint/': 'ts/',
+  'react/only-export-components': 'react-refresh/only-export-components',
+  'vitest/': 'test/',
+}
 
 function toNameMap(names: Array<readonly [string, string]>): NameMap {
   return Object.fromEntries([...names].sort(([a], [b]) => compareIds(a, b)))

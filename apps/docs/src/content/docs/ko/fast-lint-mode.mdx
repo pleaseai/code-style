@@ -190,17 +190,19 @@ jobs:
 src/a.ts:12  ts/no-explicit-any -> @typescript-eslint/no-explicit-any
 ```
 
-| ESLint 설정의 이름               | `bun lint`의 이름                                                |
-| -------------------------------- | ---------------------------------------------------------------- |
-| `ts/*`                           | `@typescript-eslint/*`                                           |
-| `test/*`                         | `vitest/*`. 단, `test/no-only-tests`는 `vitest/no-focused-tests` |
-| `antfu/no-top-level-await`       | `n/no-top-level-await`                                           |
-| `e18e/prefer-array-some`         | `unicorn/prefer-array-some`                                      |
-| `e18e/prefer-date-now`           | `unicorn/prefer-date-now`                                        |
-| `e18e/prefer-object-has-own`     | `prefer-object-has-own`                                          |
-| `e18e/prefer-regex-test`         | `unicorn/prefer-regexp-test`                                     |
-| `style/jsx-curly-brace-presence` | `react/jsx-curly-brace-presence`                                 |
-| `unused-imports/no-unused-vars`  | `@typescript-eslint/no-unused-vars`                              |
+| ESLint 설정의 이름                     | `bun lint`의 이름                                                |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| `ts/*`                                 | `@typescript-eslint/*`                                           |
+| `test/*`                               | `vitest/*`. 단, `test/no-only-tests`는 `vitest/no-focused-tests` |
+| `next/*`                               | `@next/next/*`                                                   |
+| `react-refresh/only-export-components` | `react/only-export-components`                                   |
+| `antfu/no-top-level-await`             | `n/no-top-level-await`                                           |
+| `e18e/prefer-array-some`               | `unicorn/prefer-array-some`                                      |
+| `e18e/prefer-date-now`                 | `unicorn/prefer-date-now`                                        |
+| `e18e/prefer-object-has-own`           | `prefer-object-has-own`                                          |
+| `e18e/prefer-regex-test`               | `unicorn/prefer-regexp-test`                                     |
+| `style/jsx-curly-brace-presence`       | `react/jsx-curly-brace-presence`                                 |
+| `unused-imports/no-unused-vars`        | `@typescript-eslint/no-unused-vars`                              |
 
 [플러그인 규칙](#플러그인-규칙을-끄는-주석)에도 이름이 바뀐 것이 있습니다. 프로젝트가 이 규칙을 쓰면 `doctor`가 함께 보여 줍니다.
 

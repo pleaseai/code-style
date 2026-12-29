@@ -21,6 +21,8 @@ describe('rule-names.json', () => {
 
   test('has the names that Bun does not know, with the names to use', () => {
     expect(code.base).toMatchObject({
+      'next/no-img-element': '@next/next/no-img-element',
+      'react-refresh/only-export-components': 'react/only-export-components',
       'ts/no-explicit-any': '@typescript-eslint/no-explicit-any',
       'antfu/no-top-level-await': 'n/no-top-level-await',
       'e18e/prefer-object-has-own': 'prefer-object-has-own',

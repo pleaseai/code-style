@@ -28,9 +28,9 @@
 `bun lint`는 `eslint-disable`, `eslint-disable-line`, `eslint-disable-next-line`,
 `eslint-enable` 주석을 읽지만, 모르는 규칙 이름은 아무 메시지 없이 무시합니다.
 Bun에서 쓰는 이름이 `@pleaseai/eslint-config`와 다른 규칙이 있습니다. `ts/*`는
-`@typescript-eslint/*`, `test/*`는 `vitest/*`이고, `antfu/no-top-level-await`가
-`n/no-top-level-await`로 바뀐 것처럼 개별 규칙도 몇 개 있습니다. 전체 목록은
-`rule-names.json`에 있습니다.
+`@typescript-eslint/*`, `test/*`는 `vitest/*`, `next/*`는 `@next/next/*`이고,
+`antfu/no-top-level-await`가 `n/no-top-level-await`로 바뀐 것처럼 개별 규칙도 몇 개
+있습니다. 전체 목록은 `rule-names.json`에 있습니다.
 
 빠른 린트 모드 프로젝트에서는 `please-style doctor`가 예전 이름을 파일, 줄, 새
 이름과 함께 보여 줍니다. 이름 표와 `doctor`가 찾지 못하는 것은

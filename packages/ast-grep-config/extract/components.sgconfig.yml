@@ -1,5 +1,5 @@
-# Like sgconfig.yml, for `disable-comments.yml`. It reads Vue, Svelte, and Astro files as HTML, whose scripts ast-grep
-# parses as JavaScript or TypeScript. The other extraction rules must not see those files.
+# The config with which `please-style doctor` finds the comments in Vue, Svelte, and Astro files. ast-grep reads the
+# files as HTML and parses their scripts as JavaScript or TypeScript. The extraction rules must not see those files.
 ruleDirs: []
 languageGlobs:
   html: ['*.vue', '*.svelte', '*.astro']

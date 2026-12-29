@@ -1,5 +1,5 @@
 import { blockIgnorePatterns, readNearestBunLintFile, usesPluginRules } from './bunfig.js'
-import { extractDisableComments } from './check/ast-grep.js'
+import { extractComments } from './check/ast-grep.js'
 import { isJsonObject } from './fs-utils.js'
 
 /** A rule name in a disable comment that `bun lint` ignores. */
@@ -69,7 +69,7 @@ export function namesInComment(text: string, isComponent: boolean): NamePosition
     return []
   }
   const start = directive[0].length
-  const rest = text.slice(start).replace(/\*\/$/, '')
+  const rest = text.slice(start, text.startsWith('/*') ? -2 : undefined)
   const reason = rest.search(isComponent ? /--/ : /\s-{2,}(?=\s|$)/)
   const list = reason === -1 ? rest : rest.slice(0, reason)
   return Array.from(list.matchAll(isComponent ? /[^\s,]+/g : /[^,]+/g), ({ 0: part, index }) => {
@@ -88,7 +88,7 @@ export function ignoredNames(cwd: string): IgnoredName[] | null {
   if (ruleNames === null) {
     return null
   }
-  return extractDisableComments(cwd, blockIgnorePatterns(cwd)).flatMap(({ file, line, text }) => {
+  return extractComments(cwd, blockIgnorePatterns(cwd)).flatMap(({ file, line, text }) => {
     const isComponent = COMPONENT_FILE.test(file)
     if (!isComponent && !CODE_FILE.test(file)) {
       return []

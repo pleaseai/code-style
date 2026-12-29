@@ -37,7 +37,6 @@ Considered and not built:
 
 - A version number in the data file. Data without the expected shape counts as unreadable. Reconsider when the shape has to change.
 - A limit on the number of listed comments. The list is what the user works through. Reconsider if users report that it hides other results.
-- Following symlinked directories, which ast-grep does not do by default. Reconsider if a user reports a missed comment.
 - `.eslintignore`, and `.gitignore` outside a git repository. `doctor` can list a comment in a file that Bun ignores there, which does no harm.
 
 ## Architecture Decision
@@ -87,7 +86,7 @@ graph LR
 - `packages/bun-lint-config/src/rule-names.ts`
 - `packages/bun-lint-config/rule-names.json`
 - `packages/bun-lint-config/test/rule-names.test.ts`
-- `packages/ast-grep-config/extract/disable-comments.yml`
+- `packages/ast-grep-config/extract/components.sgconfig.yml`
 - `packages/cli/src/disable-comments.ts`
 - `packages/cli/test/disable-comments.test.ts`
 
@@ -153,6 +152,8 @@ graph LR
 - 2026-12-29: The lead implemented all tasks in one session. They depend on each other and share most files.
 - 2026-12-29: T002, T003, and T004 are one commit, because they change the same functions.
 - 2026-12-29: The parser of the comments has one mode for each lint command, because the two commands read some comments differently.
+- 2026-12-29: `doctor` finds the comments with `ast-grep run --kind comment`, once for each language, in place of `ast-grep scan` with the rule file `extract/disable-comments.yml`, which is gone. The review found that an `ast-grep-ignore` comment in a file hides matches of `scan`.
+- 2026-12-29: `doctor` follows symlinks, because `bun lint` does. The plan had left this out.
 
 ## Surprises & Discoveries
 

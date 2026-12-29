@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { COMPONENT_LINT_ARGS } from '../../bun-lint-config/src/component-rules.js'
@@ -83,6 +83,7 @@ const FORMS: ((name: string) => string)[] = [
   name => `/* eslint-disable-next-line\n * ${name}\n */\ndebugger`,
   name => `/** eslint-disable-next-line ${name} */\ndebugger`,
   name => `/// eslint-disable-next-line ${name}\ndebugger`,
+  name => `// eslint-disable-next-line no-alert, ${name} */\ndebugger`,
   name => `// eslint-disable-next-line: ${name}\ndebugger`,
   name => `// see eslint-disable-next-line ${name}\ndebugger`,
   name => `// ESLINT-DISABLE-NEXT-LINE ${name}\ndebugger`,
@@ -167,12 +168,17 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       'a.vue': `<template>\n  <!-- eslint-disable-next-line test/no-only-tests -->\n  <p>Hi</p>\n</template>\n${script}`,
       'a.svelte': script,
       'a.astro': script,
+      // `ast-grep-ignore` is for the rules of the project.
+      'suppressed.ts': `// ast-grep-ignore\n\n// ast-grep-ignore\n${comment}`,
       'page.html': `<script>\n${comment}</script>\n`,
       'dist/a.ts': comment,
       'src/dist/a.ts': comment,
       'node_modules/a/a.ts': comment,
       'ignored.ts': comment,
     })
+    writeFileSync(join(root, 'linked.ts'), comment)
+    symlinkSync(join(root, 'linked.ts'), join(dir, 'linked.ts'))
+    symlinkSync('.', join(dir, 'loop'))
     write('.gitignore', 'node_modules\nignored.ts\n')
     writeFileSync(join(root, 'ignore'), 'global.ts\n')
     writeFileSync(join(root, 'gitconfig'), `[core]\n\texcludesFile = ${join(root, 'ignore')}\n`)
@@ -187,10 +193,12 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       `a.vue:7  ${TEST_NAME}`,
       ...both('global.ts'),
     ]
+    const rest = [...both('linked.ts'), ...both('my dir/a.ts'), ...both('suppressed.ts').map(line => line.replace(':1', ':4'))]
     // Without a repository, the patterns of the settings still apply.
-    expect(listed(options)).toEqual([...expected, ...both('ignored.ts'), ...both('my dir/a.ts')])
+    expect(listed(options)).toEqual([...expected, ...both('ignored.ts'), ...rest])
     spawnSync('git', ['init', '-q'], { cwd: dir })
-    expect(listed(options)).toEqual([...expected, ...both('my dir/a.ts')])
+    write('.git/a.ts', comment)
+    expect(listed(options)).toEqual([...expected, ...rest])
   }, 30_000)
 
   test('says why it did not check the comments, and finishes', () => {

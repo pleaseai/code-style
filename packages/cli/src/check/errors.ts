@@ -24,7 +24,7 @@ export class CargoUnavailableError extends Error {
 
 /** `@ast-grep/cli` (project or this CLI) or `@pleaseai/ast-grep-config` (this CLI, then the project) cannot be resolved. */
 export class MissingDependencyError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly dependency: '@ast-grep/cli' | '@pleaseai/ast-grep-config') {
     super(message)
     this.name = 'MissingDependencyError'
   }

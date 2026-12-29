@@ -104,11 +104,11 @@ function firstResolved(anchors: string[], resolve: (anchor: string) => string | 
 export function resolveToolchain(anchors: string[]): Toolchain {
   const bin = firstResolved(anchors, astGrepBinary)
   if (bin === null) {
-    throw new MissingDependencyError(MISSING_BINARY)
+    throw new MissingDependencyError(MISSING_BINARY, '@ast-grep/cli')
   }
   const configDir = firstResolved([...anchors].reverse(), anchor => packageDir('@pleaseai/ast-grep-config', anchor))
   if (configDir === null) {
-    throw new MissingDependencyError(MISSING_CONFIG)
+    throw new MissingDependencyError(MISSING_CONFIG, '@pleaseai/ast-grep-config')
   }
   return { bin, extractDir: join(configDir, 'extract') }
 }
@@ -127,9 +127,9 @@ function parseMatchLine(line: string): RawMatch {
   }
 }
 
-/** Runs one rule file of `extract/` with one of the configs there. `args` are more options and the paths to scan. */
-function scan(root: string, { bin, extractDir }: Toolchain, config: string, ruleFile: string, args: string[]): ExtractMatch[] {
-  const res = spawnSync(bin, ['scan', '-c', join(extractDir, config), '--rule', join(extractDir, ruleFile), '--json=stream', ...args], {
+/** Runs ast-grep in `root`. Its `run` command exits with 1 when nothing matches, like `grep`. */
+function runAstGrep(root: string, bin: string, args: string[]): ExtractMatch[] {
+  const res = spawnSync(bin, args, {
     cwd: root,
     encoding: 'utf-8',
     maxBuffer: 512 * 1024 * 1024,
@@ -137,7 +137,8 @@ function scan(root: string, { bin, extractDir }: Toolchain, config: string, rule
   if (res.error !== null && res.error !== undefined) {
     throw new AstGrepError(`failed to run ast-grep (${bin}): ${res.error.message}`)
   }
-  if (res.status !== 0) {
+  const foundNothing = args[0] === 'run' && res.status === 1 && res.stdout === ''
+  if (res.status !== 0 && !foundNothing) {
     throw new AstGrepError(`ast-grep exited with ${res.status}: ${res.stderr.trim()}`)
   }
   const matches: ExtractMatch[] = []
@@ -166,16 +167,21 @@ function scan(root: string, { bin, extractDir }: Toolchain, config: string, rule
  * toolchain resolves from `anchorRoots` (default: `root`) before this CLI's install.
  */
 export function runExtraction(root: string, language: ExtractLanguage, paths: string[] = ['.'], anchorRoots: string[] = [root]): ExtractMatch[] {
-  return scan(root, resolveToolchain(resolutionAnchors(...anchorRoots)), 'sgconfig.yml', `${language}.yml`, paths)
+  const { bin, extractDir } = resolveToolchain(resolutionAnchors(...anchorRoots))
+  return runAstGrep(root, bin, ['scan', '-c', join(extractDir, 'sgconfig.yml'), '--rule', join(extractDir, `${language}.yml`), '--json=stream', ...paths])
 }
 
 /**
- * The comments below `root` that start with an ESLint disable or enable directive, in the files `bun lint` checks:
- * also in hidden directories, but not in what git or `ignorePatterns` exclude. Bun does not read the global ignore file
- * of the user, nor `.ignore`. HTML files are included, which `bun lint` does not check.
+ * The comments in the scripts below `root`, in the files `bun lint` checks: also in hidden directories and behind
+ * symlinks, but not in what git or `ignorePatterns` exclude. Bun does not read the global ignore file of the user, nor
+ * `.ignore`. HTML files are included, which `bun lint` does not check.
+ *
+ * This is `ast-grep run`, because an `ast-grep-ignore` comment of the project would hide matches of `ast-grep scan`.
  */
-export function extractDisableComments(root: string, ignorePatterns: string[]): ExtractMatch[] {
-  const files = ['hidden', 'global', 'dot'].flatMap(kind => ['--no-ignore', kind])
-  const excluded = ignorePatterns.flatMap(pattern => ['--globs', `!${pattern}`])
-  return scan(root, resolveToolchain(resolutionAnchors(root)), 'components.sgconfig.yml', 'disable-comments.yml', [...files, ...excluded, '.'])
+export function extractComments(root: string, ignorePatterns: string[]): Array<Pick<ExtractMatch, 'file' | 'line' | 'text'>> {
+  const { bin, extractDir } = resolveToolchain(resolutionAnchors(root))
+  const files = ['--follow', ...['hidden', 'global', 'dot'].flatMap(kind => ['--no-ignore', kind])]
+  const excluded = ['**/.git', ...ignorePatterns].flatMap(pattern => ['--globs', `!${pattern}`])
+  return ['ts', 'tsx', 'js'].flatMap(language =>
+    runAstGrep(root, bin, ['run', '-c', join(extractDir, 'components.sgconfig.yml'), '--kind', 'comment', '--lang', language, '--json=stream', ...files, ...excluded, '.']))
 }

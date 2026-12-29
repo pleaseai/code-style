@@ -29,9 +29,9 @@ so the tables are copied into your project's `bunfig.toml`.
 `eslint-disable-next-line`, and `eslint-enable` comments, but ignores a rule name
 it does not know, without a message. Some rules have another name in Bun than in
 `@pleaseai/eslint-config`: `ts/*` is `@typescript-eslint/*`, `test/*` is
-`vitest/*`, and a few single rules changed too, such as
-`antfu/no-top-level-await` to `n/no-top-level-await`. `rule-names.json` has all of
-them.
+`vitest/*`, `next/*` is `@next/next/*`, and a few single rules changed too, such
+as `antfu/no-top-level-await` to `n/no-top-level-await`. `rule-names.json` has all
+of them.
 
 In a project of the fast lint mode, `please-style doctor` lists the old names with
 their file, line, and new name. The

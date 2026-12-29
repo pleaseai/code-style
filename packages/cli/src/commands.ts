@@ -401,7 +401,7 @@ function logDisableComments(cwd: string): void {
   }
   catch (error) {
     // Whatever went wrong, `doctor` goes on with its other checks.
-    logUnchecked(error instanceof MissingDependencyError ? t('doctorNoAstGrep')(install('@ast-grep/cli')) : (error as Error).message)
+    logUnchecked(error instanceof MissingDependencyError && error.dependency === '@ast-grep/cli' ? t('doctorNoAstGrep')(install('@ast-grep/cli')) : (error as Error).message)
   }
 }
 
