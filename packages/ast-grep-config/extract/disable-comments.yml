@@ -1,0 +1,25 @@
+# Extraction rules for `please-style doctor`, which looks up the rule names in ESLint disable comments. Run with
+# `components.sgconfig.yml`; never part of the consumer-facing rule set.
+id: disable-comment-javascript
+language: JavaScript
+severity: hint
+message: ESLint disable comment
+rule:
+  kind: comment
+  regex: ^/[/*]\s*eslint-(?:disable|enable)
+---
+id: disable-comment-typescript
+language: TypeScript
+severity: hint
+message: ESLint disable comment
+rule:
+  kind: comment
+  regex: ^/[/*]\s*eslint-(?:disable|enable)
+---
+id: disable-comment-tsx
+language: Tsx
+severity: hint
+message: ESLint disable comment
+rule:
+  kind: comment
+  regex: ^/[/*]\s*eslint-(?:disable|enable)

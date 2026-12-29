@@ -127,14 +127,9 @@ function parseMatchLine(line: string): RawMatch {
   }
 }
 
-/**
- * Runs `extract/<language>.yml` over `root` and returns every match. The
- * toolchain resolves from `anchorRoots` (default: `root`) before this CLI's install.
- */
-export function runExtraction(root: string, language: ExtractLanguage, paths: string[] = ['.'], anchorRoots: string[] = [root]): ExtractMatch[] {
-  const { bin, extractDir } = resolveToolchain(resolutionAnchors(...anchorRoots))
-  const ruleFile = join(extractDir, `${language}.yml`)
-  const res = spawnSync(bin, ['scan', '-c', join(extractDir, 'sgconfig.yml'), '--rule', ruleFile, '--json=stream', ...paths], {
+/** Runs one rule file of `extract/` with one of the configs there. `args` are more options and the paths to scan. */
+function scan(root: string, { bin, extractDir }: Toolchain, config: string, ruleFile: string, args: string[]): ExtractMatch[] {
+  const res = spawnSync(bin, ['scan', '-c', join(extractDir, config), '--rule', join(extractDir, ruleFile), '--json=stream', ...args], {
     cwd: root,
     encoding: 'utf-8',
     maxBuffer: 512 * 1024 * 1024,
@@ -164,4 +159,23 @@ export function runExtraction(root: string, language: ExtractLanguage, paths: st
     })
   }
   return matches
+}
+
+/**
+ * Runs `extract/<language>.yml` over `root` and returns every match. The
+ * toolchain resolves from `anchorRoots` (default: `root`) before this CLI's install.
+ */
+export function runExtraction(root: string, language: ExtractLanguage, paths: string[] = ['.'], anchorRoots: string[] = [root]): ExtractMatch[] {
+  return scan(root, resolveToolchain(resolutionAnchors(...anchorRoots)), 'sgconfig.yml', `${language}.yml`, paths)
+}
+
+/**
+ * The comments below `root` that start with an ESLint disable or enable directive, in the files `bun lint` checks:
+ * also in hidden directories, but not in what git or `ignorePatterns` exclude. Bun does not read the global ignore file
+ * of the user, nor `.ignore`. HTML files are included, which `bun lint` does not check.
+ */
+export function extractDisableComments(root: string, ignorePatterns: string[]): ExtractMatch[] {
+  const files = ['hidden', 'global', 'dot'].flatMap(kind => ['--no-ignore', kind])
+  const excluded = ignorePatterns.flatMap(pattern => ['--globs', `!${pattern}`])
+  return scan(root, resolveToolchain(resolutionAnchors(root)), 'components.sgconfig.yml', 'disable-comments.yml', [...files, ...excluded, '.'])
 }

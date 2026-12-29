@@ -9,6 +9,8 @@ import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spin
 import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
 import { hasBunLintBlock, hasFormatSettings, usesFastMode, usesPluginRules } from './bunfig.js'
+import { MissingDependencyError } from './check/errors.js'
+import { ignoredNames } from './disable-comments.js'
 import { hasComponentFiles } from './fast-files.js'
 import {
   assertFastModeBun,
@@ -381,6 +383,28 @@ function logComponentChecks(cwd: string, needed: boolean): void {
   }
 }
 
+function logDisableComments(cwd: string): void {
+  const install = (name: string): string => formatInstallCommand(detectPackageManager(cwd), [name], cwd)
+  const logUnchecked = (reason: string): void => log.warn(`  ${t('doctorCommentsUnchecked')(reason)}`)
+  try {
+    const names = ignoredNames(cwd)
+    if (names === null) {
+      logUnchecked(t('doctorNoRuleNames')(install('@pleaseai/bun-lint-config@latest')))
+    }
+    else if (names.length === 0) {
+      log.info(`  ${t('doctorDisableComments')}: ${t('doctorOk')}`)
+    }
+    else {
+      const lines = names.map(({ file, line, name, bunName }) => `    ${file}:${line}  ${name} -> ${bunName}`)
+      log.warn([`  ${t('doctorIgnoredNames')}`, ...lines].join('\n'))
+    }
+  }
+  catch (error) {
+    // Whatever went wrong, `doctor` goes on with its other checks.
+    logUnchecked(error instanceof MissingDependencyError ? t('doctorNoAstGrep')(install('@ast-grep/cli')) : (error as Error).message)
+  }
+}
+
 function logFastMode(cwd: string): void {
   log.info(`${t('doctorFastHeading')}:`)
   const bun = bunStatus(cwd)
@@ -395,6 +419,7 @@ function logFastMode(cwd: string): void {
     log.info(`  package.json#scripts.${name}: ${scriptStatus(scripts[name], command)}`)
   }
   logComponentChecks(cwd, hasComponents)
+  logDisableComments(cwd)
   for (const conflict of fastModeConflicts(cwd)) {
     log.warn(`  ${t('doctorConflict')(conflict)}`)
   }

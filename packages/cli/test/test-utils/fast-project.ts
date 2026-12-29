@@ -43,7 +43,7 @@ export function read(name: string): string {
 }
 
 export function installPackages(): void {
-  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'bun-lint-config/lint-plugins.toml', 'bun-lint-config/package.json', 'editorconfig/.editorconfig', 'ast-grep-config/rules']
+  const files = ['bun-lint-config/lint.toml', 'bun-lint-config/lint-fmt.toml', 'bun-lint-config/fmt.toml', 'bun-lint-config/lint-plugins.toml', 'bun-lint-config/rule-names.json', 'bun-lint-config/package.json', 'editorconfig/.editorconfig', 'ast-grep-config/rules']
   for (const file of files) {
     cpSync(join(PACKAGES, file), join(dir, 'node_modules/@pleaseai', file), { recursive: true })
   }
@@ -65,9 +65,9 @@ export function stubBun(version: string, into = bin): void {
   writeFileSync(join(into, 'bun'), `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
 }
 
-export function run(args: string[], options: { cwd?: string, path?: string, bunArgs?: string[] } = {}) {
-  const env = { ...process.env, LC_ALL: 'en_US.UTF-8', PATH: options.path ?? `${bin}:${process.env.PATH}` }
-  const res = spawnSync(process.execPath, [...options.bunArgs ?? [], CLI, ...args], { cwd: options.cwd ?? dir, encoding: 'utf-8', env, stdio: ['ignore', 'pipe', 'pipe'] })
+export function run(args: string[], options: { cwd?: string, path?: string, bunArgs?: string[], env?: Record<string, string>, cli?: string } = {}) {
+  const env = { ...process.env, LC_ALL: 'en_US.UTF-8', PATH: options.path ?? `${bin}:${process.env.PATH}`, ...options.env }
+  const res = spawnSync(process.execPath, [...options.bunArgs ?? [], options.cli ?? CLI, ...args], { cwd: options.cwd ?? dir, encoding: 'utf-8', env, stdio: ['ignore', 'pipe', 'pipe'] })
   return { status: res.status, stdout: res.stdout, stderr: res.stderr }
 }
 
@@ -95,11 +95,26 @@ export function setUp(): void {
   expect(res.status).toBe(0)
 }
 
+/** Copies this CLI to where it does not find the `ast-grep` of this repository, and returns its entry point. */
+export function copyCliWithoutAstGrep(): string {
+  const source = join(PACKAGES, 'cli')
+  const copy = join(root, 'cli')
+  cpSync(join(source, 'src'), join(copy, 'src'), { recursive: true })
+  cpSync(join(source, 'package.json'), join(copy, 'package.json'))
+  const { dependencies } = JSON.parse(readFileSync(join(source, 'package.json'), 'utf-8')) as { dependencies: Record<string, string> }
+  for (const name of Object.keys(dependencies)) {
+    const link = join(copy, 'node_modules', name)
+    mkdirSync(dirname(link), { recursive: true })
+    symlinkSync(join(PACKAGES, '../node_modules', name), link)
+  }
+  return join(copy, 'src/index.ts')
+}
+
 /** The `doctor` lines that are not OK. */
 export function problems(options: { path?: string } = {}): string[] {
   const res = run(['doctor'], options)
   expect(res.status).toBe(0)
-  return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`/.test(line))
+  return res.stdout.split('\n').filter(line => /missing|Conflict|differs|not selected|too old|no `bun`|disable comments\. Use|not checked/.test(line))
 }
 
 export function declarePackages(): void {

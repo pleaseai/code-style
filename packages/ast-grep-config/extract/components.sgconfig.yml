@@ -1,0 +1,5 @@
+# Like sgconfig.yml, for `disable-comments.yml`. It reads Vue, Svelte, and Astro files as HTML, whose scripts ast-grep
+# parses as JavaScript or TypeScript. The other extraction rules must not see those files.
+ruleDirs: []
+languageGlobs:
+  html: ['*.vue', '*.svelte', '*.astro']
