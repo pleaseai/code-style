@@ -1,16 +1,16 @@
 ---
 title: "ESLint Config"
-description: "Opinionated ESLint flat config for PleaseAI projects — built on @antfu/eslint-config."
+description: "Opinionated ESLint flat config for PleaseAI projects, built on @antfu/eslint-config."
 sidebar:
   order: 1
 ---
 
-`@pleaseai/eslint-config` is an opinionated ESLint flat config built on top of [`@antfu/eslint-config`](https://github.com/antfu/eslint-config). It gives you a single `pleaseai()` function that wires up linting **and formatting** for JS/TS/JSX/Vue/JSON/YAML/Markdown out of the box — no Prettier required.
+`@pleaseai/eslint-config` is an opinionated ESLint flat config built on top of [`@antfu/eslint-config`](https://github.com/antfu/eslint-config). It gives you a single `pleaseai()` function that wires up linting **and formatting** for JS/TS/JSX/Vue/JSON/YAML/Markdown out of the box, with no Prettier required.
 
 ## Features
 
 - [ESLint flat config](https://eslint.org/docs/latest/use/configure/configuration-files-new) format, composable and future-proof
-- Auto-fix for formatting — **use standalone without Prettier**
+- Auto-fix for formatting: **use standalone without Prettier**
 - TypeScript, JSX, Vue, JSON, YAML, Markdown, TOML, XML, GraphQL, Svelte, Astro, CSS support
 - Optional [React, Next.js, Svelte, UnoCSS, Astro, Solid, Angular](/en/eslint-config/frameworks) integrations
 - Optional [formatters](#formatters) for CSS / HTML / Markdown via `eslint-plugin-format`
@@ -38,7 +38,7 @@ npm install -D @pleaseai/eslint-config eslint
 
 <Aside type="tip" href="/en/cli">
 
-Prefer not to set this up by hand? Run `bunx @pleaseai/code-style` — the CLI installs the packages, writes `eslint.config.mjs`, and can also manage a rules block in `AGENTS.md` for AI coding assistants.
+Prefer not to set this up by hand? Run `bunx @pleaseai/code-style`. The CLI installs the packages, writes `eslint.config.mjs`, and can also manage a rules block in `AGENTS.md` for AI coding assistants.
 
 </Aside>
 
@@ -82,7 +82,7 @@ See [Framework Integrations](/en/eslint-config/frameworks) for the full list of 
 
 ### With Additional Configs
 
-Pass additional flat config items as rest arguments — they're merged after the PleaseAI preset:
+Pass additional flat config items as rest arguments. They're merged after the PleaseAI preset:
 
 ```ts title="eslint.config.ts"
 import pleaseai from '@pleaseai/eslint-config'
@@ -125,7 +125,7 @@ For overrides that don't fit a specific integration, pass a second argument with
 
 <Aside type="note" href="/en/eslint-config/advanced#plugins-renaming">
 
-Plugin prefixes are renamed for ergonomics — use `ts/*`, `style/*`, `test/*`, `import/*`, etc. See the full mapping in Advanced Usage.
+Plugin prefixes are renamed for ergonomics: use `ts/*`, `style/*`, `test/*`, `import/*`, etc. See the full mapping in Advanced Usage.
 
 </Aside>
 
@@ -243,7 +243,7 @@ Read more in [Advanced Usage → Type Aware Rules](/en/eslint-config/advanced#ty
 <CardGrid>
   <Card title="Framework Integrations" icon="ph:package" href="/en/eslint-config/frameworks">
 
-React, Next.js, Vue, Svelte, Astro, Solid, UnoCSS, and Angular — with peer deps.
+React, Next.js, Vue, Svelte, Astro, Solid, UnoCSS, and Angular, with peer deps.
 
   </Card>
 
@@ -272,15 +272,15 @@ Compose with `@nuxt/eslint` for auto-import-aware linting.
 
 This config uses ESLint for both linting **and** formatting, so Prettier isn't needed. See [Why I don't use Prettier](https://antfu.me/posts/why-not-prettier) by Anthony Fu for the reasoning.
 
-If you need to format files ESLint can't handle yet (`.css`, `.html`, etc.), use the [formatters](#formatters) option — it wraps Prettier/dprint under the hood without adding a separate tool to your workflow.
+If you need to format files ESLint can't handle yet (`.css`, `.html`, etc.), use the [formatters](#formatters) option. It wraps Prettier/dprint under the hood without adding a separate tool to your workflow.
 
 ### How do I format CSS?
 
-Opt in to the [`formatters`](#formatters) feature. It formats but does not lint — for proper CSS linting pair it with [Stylelint](https://stylelint.io/).
+Opt in to the [`formatters`](#formatters) feature. It formats but does not lint. For proper CSS linting, pair it with [Stylelint](https://stylelint.io/).
 
 ### Curly braces style?
 
-PleaseAI enforces `curly: ['error', 'all']` — always wrap control-flow bodies in braces:
+PleaseAI enforces `curly: ['error', 'all']`: always wrap control-flow bodies in braces:
 
 ```ts
 // ✓ required
@@ -296,7 +296,7 @@ function example() {
 }
 ```
 
-This diverges from antfu's default (which allows brace-less single-line `if`). We made this choice because brace-less bodies interact badly with our other rules like `style/max-statements-per-line` — mixing them produces hard-to-read one-liners.
+This diverges from antfu's default (which allows brace-less single-line `if`). We made this choice because brace-less bodies interact badly with our other rules like `style/max-statements-per-line`: mixing them produces hard-to-read one-liners.
 
 ### Top-level function style?
 
@@ -312,7 +312,7 @@ export function greet(name: string) {
 export const greet = (name: string) => `Hello, ${name}`
 ```
 
-Arrow functions are still fine inside function bodies, as callbacks, or for inline JSX handlers — the rule only targets top-level declarations. If you disagree, override it:
+Arrow functions are still fine inside function bodies, as callbacks, or for inline JSX handlers; the rule only targets top-level declarations. If you disagree, override it:
 
 ```ts title="eslint.config.ts"
 import pleaseai from '@pleaseai/eslint-config'

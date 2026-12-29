@@ -74,8 +74,8 @@ bunx ast-grep scan -c node_modules/@pleaseai/ast-grep-config/sgconfig.yml
 
 검사는 두 층으로 나뉩니다.
 
-- **2층** — 이 패키지의 ast-grep 규칙으로, `ast-grep scan`으로 실행합니다.
-- **3층** — ast-grep이 보지 못하는 것(파일 이름, 테스트 경로, 헬퍼 공유 여부)을 맡는 경로 검사기 [`please-style check`](/ko/cli#check)입니다. 이 패키지의 `extract/` 디렉터리에 있는 추출 규칙을 실행합니다. `extract/`는 `ruleDirs`에 들어 있지 않으므로 `ast-grep scan` 출력에는 나타나지 않습니다.
+- **2층**: 이 패키지의 ast-grep 규칙으로, `ast-grep scan`으로 실행합니다.
+- **3층**: ast-grep이 보지 못하는 것(파일 이름, 테스트 경로, 헬퍼 공유 여부)을 맡는 경로 검사기 [`please-style check`](/ko/cli#check)입니다. 이 패키지의 `extract/` 디렉터리에 있는 추출 규칙을 실행합니다. `extract/`는 `ruleDirs`에 들어 있지 않으므로 `ast-grep scan` 출력에는 나타나지 않습니다.
 
 ## 규칙
 

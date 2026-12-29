@@ -1,16 +1,16 @@
 ---
 title: "ESLint Config"
-description: "PleaseAI 프로젝트를 위한 의견이 반영된 ESLint flat config — @antfu/eslint-config 기반."
+description: "PleaseAI 프로젝트를 위한 의견이 반영된 ESLint flat config. @antfu/eslint-config를 기반으로 합니다."
 sidebar:
   order: 1
 ---
 
-`@pleaseai/eslint-config`는 [`@antfu/eslint-config`](https://github.com/antfu/eslint-config) 위에 구축된 의견이 반영된 ESLint flat config입니다. 단일 `pleaseai()` 함수만으로 JS/TS/JSX/Vue/JSON/YAML/Markdown에 대한 린팅 **과 포매팅**을 기본 제공 — Prettier가 필요하지 않습니다.
+`@pleaseai/eslint-config`는 [`@antfu/eslint-config`](https://github.com/antfu/eslint-config) 위에 구축된 의견이 반영된 ESLint flat config입니다. 단일 `pleaseai()` 함수만으로 JS/TS/JSX/Vue/JSON/YAML/Markdown에 대한 린팅 **과 포매팅**을 기본 제공하므로 Prettier가 필요하지 않습니다.
 
 ## 주요 기능
 
 - [ESLint flat config](https://eslint.org/docs/latest/use/configure/configuration-files-new) 형식, 조합 가능하고 미래 지향적
-- 포매팅 자동 수정 — **Prettier 없이 독립적으로 사용**
+- 포매팅 자동 수정: **Prettier 없이 독립적으로 사용**
 - TypeScript, JSX, Vue, JSON, YAML, Markdown, TOML, XML, GraphQL, Svelte, Astro, CSS 지원
 - 선택적 [React, Nextjs, Svelte, UnoCSS, Astro, Solid, Angular](/ko/eslint-config/frameworks) 통합
 - `eslint-plugin-format`을 통한 CSS / HTML / Markdown의 선택적 [포매터](#포매터)
@@ -38,7 +38,7 @@ npm install -D @pleaseai/eslint-config eslint
 
 <Aside type="tip" href="/ko/cli">
 
-직접 설정하고 싶지 않다면? `bunx @pleaseai/code-style`을 실행하세요 — CLI가 패키지를 설치하고 `eslint.config.mjs`를 작성해 주며, AI 코딩 어시스턴트를 위한 `AGENTS.md` 규칙 블록도 관리할 수 있습니다.
+직접 설정하고 싶지 않다면? `bunx @pleaseai/code-style`을 실행하세요. CLI가 패키지를 설치하고 `eslint.config.mjs`를 작성해 주며, AI 코딩 어시스턴트를 위한 `AGENTS.md` 규칙 블록도 관리할 수 있습니다.
 
 </Aside>
 
@@ -82,7 +82,7 @@ export default pleaseai({
 
 ### 추가 설정과 함께
 
-추가 flat config 항목을 나머지 인자로 전달할 수 있습니다 — PleaseAI 프리셋 뒤에 병합됩니다:
+추가 flat config 항목을 나머지 인자로 전달할 수 있습니다. 이 항목은 PleaseAI 프리셋 뒤에 병합됩니다:
 
 ```ts title="eslint.config.ts"
 import pleaseai from '@pleaseai/eslint-config'
@@ -125,7 +125,7 @@ export default pleaseai({
 
 <Aside type="note" href="/ko/eslint-config/advanced#플러그인-이름-변경">
 
-플러그인 prefix는 편의를 위해 이름이 변경되어 있습니다 — `ts/*`, `style/*`, `test/*`, `import/*` 등을 사용하세요. 전체 매핑은 고급 사용법에서 확인할 수 있습니다.
+플러그인 prefix는 편의를 위해 이름이 변경되어 있습니다. `ts/*`, `style/*`, `test/*`, `import/*` 등을 사용하세요. 전체 매핑은 고급 사용법에서 확인할 수 있습니다.
 
 </Aside>
 
@@ -243,7 +243,7 @@ export default pleaseai({
 <CardGrid>
   <Card title="프레임워크 통합" icon="ph:package" href="/ko/eslint-config/frameworks">
 
-React, Nextjs, Vue, Svelte, Astro, Solid, UnoCSS, Angular — peer dependency 포함.
+React, Nextjs, Vue, Svelte, Astro, Solid, UnoCSS, Angular와 각각에 필요한 peer dependency.
 
   </Card>
 
@@ -272,15 +272,15 @@ VS Code, Neovim, 에디터 전용 비활성화, lint-staged.
 
 이 설정은 린트 **와** 포매팅 모두에 ESLint를 사용하므로 Prettier가 필요하지 않습니다. 이유는 Anthony Fu의 [Why I don't use Prettier](https://antfu.me/posts/why-not-prettier)를 참고하세요.
 
-ESLint가 아직 처리하지 못하는 파일(`.css`, `.html` 등)을 포매팅해야 한다면 [포매터](#포매터) 옵션을 사용하세요 — 내부적으로 Prettier/dprint를 감싸므로 별도의 도구를 워크플로우에 추가할 필요가 없습니다.
+ESLint가 아직 처리하지 못하는 파일(`.css`, `.html` 등)을 포매팅해야 한다면 [포매터](#포매터) 옵션을 사용하세요. 내부적으로 Prettier/dprint를 감싸므로 별도의 도구를 워크플로우에 추가할 필요가 없습니다.
 
 ### CSS를 어떻게 포매팅하나요?
 
-[`formatters`](#포매터) 기능을 opt-in 하세요. 포매팅만 수행하며 린트는 하지 않습니다 — 제대로 된 CSS 린트를 원한다면 [Stylelint](https://stylelint.io/)와 함께 사용하세요.
+[`formatters`](#포매터) 기능을 opt-in 하세요. 포매팅만 수행하며 린트는 하지 않습니다. 제대로 된 CSS 린트를 원한다면 [Stylelint](https://stylelint.io/)와 함께 사용하세요.
 
 ### 중괄호 스타일?
 
-PleaseAI는 `curly: ['error', 'all']`을 강제합니다 — 제어문 본문은 항상 중괄호로 감싸야 합니다:
+PleaseAI는 `curly: ['error', 'all']`을 강제합니다. 제어문 본문은 항상 중괄호로 감싸야 합니다:
 
 ```ts
 // ✓ 필수
@@ -312,7 +312,7 @@ export function greet(name: string) {
 export const greet = (name: string) => `Hello, ${name}`
 ```
 
-함수 본문 내부, 콜백, 인라인 JSX 핸들러의 arrow function은 여전히 문제없습니다 — 이 규칙은 최상위 선언만 대상으로 합니다. 동의하지 않는다면 오버라이드하세요:
+함수 본문 내부, 콜백, 인라인 JSX 핸들러의 arrow function은 여전히 문제없습니다. 이 규칙은 최상위 선언만 대상으로 합니다. 동의하지 않는다면 오버라이드하세요:
 
 ```ts title="eslint.config.ts"
 import pleaseai from '@pleaseai/eslint-config'

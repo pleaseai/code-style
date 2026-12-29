@@ -7,7 +7,7 @@ sidebar:
 
 ## Type Aware Rules
 
-Some of the strongest TypeScript lint rules require type information — they need to resolve what a value actually is at runtime, not just what its local syntax looks like. Opt into [type-aware linting](https://typescript-eslint.io/linting/typed-linting/) by pointing at your `tsconfig.json`:
+Some of the strongest TypeScript lint rules require type information: they need to resolve what a value actually is at runtime, not just what its local syntax looks like. Opt into [type-aware linting](https://typescript-eslint.io/linting/typed-linting/) by pointing at your `tsconfig.json`:
 
 ```ts title="eslint.config.ts"
 import pleaseai from '@pleaseai/eslint-config'
@@ -53,19 +53,19 @@ Reach for this API when:
 
 ## `command` Codemods
 
-`@pleaseai/eslint-config` ships [`eslint-plugin-command`](https://github.com/antfu/eslint-plugin-command) — an on-demand micro-codemod system triggered by triple-slash comments. It's not a typical lint rule; you explicitly opt in per-site.
+`@pleaseai/eslint-config` ships [`eslint-plugin-command`](https://github.com/antfu/eslint-plugin-command), an on-demand micro-codemod system triggered by triple-slash comments. It's not a typical lint rule; you explicitly opt in per-site.
 
 Built-in triggers include:
 
-- `/// to-function` — arrow function → `function` declaration
-- `/// to-arrow` — `function` declaration → arrow function
-- `/// to-for-each` — `for` loop → `.forEach()`
-- `/// to-for-of` — `.forEach()` → `for-of`
-- `/// keep-sorted` — sort the next object/array/interface
+- `/// to-function`: converts an arrow function to a `function` declaration
+- `/// to-arrow`: converts a `function` declaration to an arrow function
+- `/// to-for-each`: converts a `for` loop to `.forEach()`
+- `/// to-for-of`: converts `.forEach()` to `for-of`
+- `/// keep-sorted`: sorts the next object/array/interface
 
 See the [plugin docs](https://github.com/antfu/eslint-plugin-command#built-in-commands) for the full catalogue.
 
-Usage — place the trigger one line above the code:
+Place the trigger one line above the code:
 
 ```ts title="before.ts"
 /// to-function
@@ -82,7 +82,7 @@ async function greet(name: string): Promise<void> {
 }
 ```
 
-The trigger comment is one-off — it's removed along with the transformation.
+The trigger comment is one-off: the transformation removes it.
 
 ## Anti-slop Rules
 
@@ -189,7 +189,7 @@ export default pleaseai({
 
 ## View Enabled Rules
 
-Use [`@eslint/config-inspector`](https://github.com/eslint/config-inspector) to visualise the fully-resolved config in a browser — every enabled rule, every plugin, every file glob:
+Use [`@eslint/config-inspector`](https://github.com/eslint/config-inspector) to visualise the fully-resolved config in a browser, with every enabled rule, plugin, and file glob:
 
 ```bash title="Terminal"
 npx @eslint/config-inspector
