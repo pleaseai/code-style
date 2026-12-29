@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-`@pleaseai/eslint-config` inherits the full matrix of optional framework configs from `@antfu/eslint-config`. Each one is **opt-in** — pass the corresponding flag to `pleaseai()` and install any peer dependencies the integration needs.
+`@pleaseai/eslint-config` inherits the full matrix of optional framework configs from `@antfu/eslint-config`. Each one is **opt-in**: pass the corresponding flag to `pleaseai()` and install any peer dependencies the integration needs.
 
 ## React
 
@@ -75,7 +75,7 @@ export default pleaseai({
 })
 ```
 
-For Nuxt projects, see the dedicated [Nuxt Integration](/en/eslint-config/nuxt) guide — it pairs this config with `@nuxt/eslint` so the Nuxt module provides auto-import awareness on top.
+For Nuxt projects, see the dedicated [Nuxt Integration](/en/eslint-config/nuxt) guide. It pairs this config with `@nuxt/eslint` so the Nuxt module provides auto-import awareness on top.
 
 ## Svelte
 
@@ -228,4 +228,4 @@ export default pleaseai({
 })
 ```
 
-This is the preferred extension point — reach for the [Config Composer](/en/eslint-config/advanced#config-composer) only when `overrides` isn't granular enough.
+This is the preferred extension point. Reach for the [Config Composer](/en/eslint-config/advanced#config-composer) only when `overrides` isn't granular enough.

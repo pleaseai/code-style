@@ -1,6 +1,6 @@
 ---
 title: "CLI"
-description: "One-command setup for PleaseAI code style — installs packages and writes config files."
+description: "One-command setup for PleaseAI code style: installs packages and writes config files."
 sidebar:
   order: 4
 ---
@@ -41,7 +41,7 @@ The CLI will:
 
 ### `init`
 
-Interactive setup — the default when no subcommand is given.
+Interactive setup, the default when no subcommand is given.
 
 ```bash
 pleaseai-code-style init
@@ -64,7 +64,7 @@ pleaseai-code-style update
 
 ### `doctor`
 
-Report the current project configuration status — which packages are installed, which config files exist, and whether the antislop plugins are present. In a [fast lint mode](/en/fast-lint-mode) project, it replaces the ESLint and Prettier items with the Bun version, the plugin rules and their missing packages, the scripts, conflicting configs, and rule names in disable comments that `bun lint` ignores.
+Report the current project configuration status: which packages are installed, which config files exist, and whether the antislop plugins are present. In a [fast lint mode](/en/fast-lint-mode) project, it replaces the ESLint and Prettier items with the Bun version, the plugin rules and their missing packages, the scripts, conflicting configs, and rule names in disable comments that `bun lint` ignores.
 
 ```bash
 pleaseai-code-style doctor
@@ -74,7 +74,7 @@ pleaseai-code-style doctor
 
 Check file names, test paths, and shared test helpers against the [ADR-0022](https://github.com/chatbot-pf/engineering-standards/blob/main/docs/adr/0022-agent-navigable-code-organization-standard.md) code-organization standard (layer 3). The structural rules (layer 2) run separately with `ast-grep scan` and the `@pleaseai/ast-grep-config` rules that the **ast-grep** tool wires into `sgconfig.yml`.
 
-`check` runs the extraction rules from the CLI's bundled `@pleaseai/ast-grep-config` with the `ast-grep` binary from `@ast-grep/cli`; the binary resolves from the checked project first (the project's copy of the extraction rules is only a last-resort fallback). Install both as dev dependencies — the binary for `check`, the package for the `ast-grep scan` rules (the **ast-grep** tool in `init` does this):
+`check` runs the extraction rules from the CLI's bundled `@pleaseai/ast-grep-config` with the `ast-grep` binary from `@ast-grep/cli`; the binary resolves from the checked project first (the project's copy of the extraction rules is only a last-resort fallback). Install both as dev dependencies: the binary for `check`, the package for the `ast-grep scan` rules (the **ast-grep** tool in `init` does this):
 
 ```bash
 bun add -D @pleaseai/ast-grep-config @ast-grep/cli
@@ -96,7 +96,7 @@ please-style check --strict     # exit 1 on any finding (for CI once clean)
 
 Exit codes: `0` no findings or warnings only, `1` findings with `--strict`, `2` usage or config error, or `@ast-grep/cli` cannot be resolved while a file needs extraction.
 
-An optional `code-organization.json` can only **add** names — extra TypeScript `sourceRoots` and extra test `envSegments`. There is no option to move tests next to sources or to turn a check off. See the [CLI README](https://github.com/pleaseai/code-style/tree/main/packages/cli#please-style-check) for every check.
+An optional `code-organization.json` can only **add** names: extra TypeScript `sourceRoots` and extra test `envSegments`. There is no option to move tests next to sources or to turn a check off. See the [CLI README](https://github.com/pleaseai/code-style/tree/main/packages/cli#please-style-check) for every check.
 
 ## Supported Tools
 
@@ -105,7 +105,7 @@ An optional `code-organization.json` can only **add** names — extra TypeScript
 | eslint-config   | `@pleaseai/eslint-config`, `eslint`          | `eslint.config.mjs`                           |
 | prettier-config | `@pleaseai/prettier-config`, `prettier`      | `package.json#prettier`                       |
 | editorconfig    | `@pleaseai/editorconfig`                     | `.editorconfig`                               |
-| agents-md       | —                                            | `AGENTS.md` (marker-managed block)            |
+| agents-md       | none                                         | `AGENTS.md` (marker-managed block)            |
 | ast-grep        | `@pleaseai/ast-grep-config`, `@ast-grep/cli` | `sgconfig.yml`                                |
 | bun-lint-config | `@pleaseai/bun-lint-config`                  | `bunfig.toml` `[lint]` (marker-managed block) |
 
@@ -126,14 +126,14 @@ These rules are managed by `@pleaseai/code-style`. Run
 
 - Formatter: `@pleaseai/eslint-config` (wraps `@antfu/eslint-config`)
 - No semicolons, single quotes, 2-space indent, trailing commas, LF line endings
-- ESM only — never emit `require`/`module.exports`
+- ESM only: never emit `require`/`module.exports`
 - ...
 <!-- pleaseai-code-style:end -->
 
 My own content stays here untouched.
 ```
 
-In `AGENTS.md`, the CLI **only** owns the content between the two marker comments — everything else is preserved verbatim. Running `update` twice in a row is a no-op; the block never duplicates.
+In `AGENTS.md`, the CLI **only** owns the content between the two marker comments and preserves everything else verbatim. Running `update` twice in a row is a no-op; the block never duplicates.
 
 The full canonical rules are copied into your project per language for AI assistants that prefer to read the long version, so they resolve without `node_modules`: start with `.agents/code-style/general.md` (every language), then the guide of your language (for example, `.agents/code-style/typescript.md` for TypeScript and JavaScript). `NOTICE.md` and `LICENSE-Apache-2.0.txt` in the same directory carry the attribution for the adapted guides. Commit `.agents/code-style/`: `init` and `update` rewrite it, overwrite its files and remove the guide of a language that is no longer selected (other files there are never touched). `doctor` checks that every guide the block links exists.
 
@@ -199,7 +199,7 @@ This applies every tool except the opt-in bun-lint-config, overwrites any existi
 
 ## Binaries
 
-The package exposes two bin entries — use whichever you prefer:
+The package exposes two bin entries. Use whichever you prefer:
 
 - `pleaseai-code-style`
 - `please-style` (short alias)
