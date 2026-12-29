@@ -202,7 +202,9 @@ export function extractComments(root: string, ignorePatterns: string[], text: Re
     const run = (...args: string[]): string =>
       runAstGrep(root, bin, ['run', '-c', join(extractDir, 'components.sgconfig.yml'), '--kind', 'comment', '--lang', language, ...args])
     // A match has the whole line of the comment, so the matches of a bundle on one line can be too large to read.
-    const paths = run('--files-with-matches', ...files, ...excluded, '.').split(/\r?\n/).filter(path => path !== '' && text.test(readFileOrNull(join(root, path)) ?? ''))
+    // The first run prints a path once for each script in the file.
+    const matched = new Set(run('--files-with-matches', ...files, ...excluded, '.').split(/\r?\n/))
+    const paths = [...matched].filter(path => path !== '' && text.test(readFileOrNull(join(root, path)) ?? ''))
     const batches = Array.from({ length: Math.ceil(paths.length / BATCH_SIZE) }, (_, index) => paths.slice(index * BATCH_SIZE, (index + 1) * BATCH_SIZE))
     return batches.flatMap(batch => parseMatches(run('--json=stream', '--', ...batch)))
   })

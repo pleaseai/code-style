@@ -168,6 +168,7 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       'my dir/a.ts': comment,
       'global.ts': comment,
       'a.vue': `<template>\n  <!-- eslint-disable-next-line test/no-only-tests -->\n  <p>Hi</p>\n</template>\n${script}`,
+      'two.vue': `<script lang="ts">\n${comment}</script>\n<script setup lang="ts">\n${comment}</script>\n`,
       'a.svelte': script,
       'a.astro': script,
       // `ast-grep-ignore` is for the rules of the project.
@@ -197,7 +198,7 @@ describe.skipIf(!hasBunFmt)('doctor: disable comments', () => {
       `a.vue:7  ${TEST_NAME}`,
       ...both('global.ts'),
     ]
-    const rest = [...both('linked.ts'), ...both('my dir/a.ts'), ...both('suppressed.ts').map(line => line.replace(':1', ':4'))]
+    const rest = [...both('linked.ts'), ...both('my dir/a.ts'), ...both('suppressed.ts').map(line => line.replace(':1', ':4')), `two.vue:2  ${TEST_NAME}`, `two.vue:5  ${TEST_NAME}`]
     // Without a repository, the patterns of the settings still apply.
     expect(listed(options)).toEqual([...expected, ...both('ignored.ts'), ...rest])
     spawnSync('git', ['init', '-q'], { cwd: dir })
