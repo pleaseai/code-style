@@ -56,6 +56,17 @@ A key without a value in braces:
 { a, a }
 ```
 
+Two equal keys that are or contain a block scalar, which the rule does not compare:
+
+```txt
+? |-
+  a
+: 1
+? |-
+  a
+: 2
+```
+
 The rule also reports a list or a mapping that is a key twice, as in
 `{ [a]: 1, [a]: 2 }`. YAML does not allow that either, but ESLint accepts it.
 

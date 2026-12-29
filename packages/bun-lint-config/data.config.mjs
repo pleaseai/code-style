@@ -2,6 +2,7 @@
 // project in the fast lint mode. Bun runs its own version of these rules when a
 // plugin has the name of the ESLint package, which does not have to be installed.
 import { spawnSync } from 'node:child_process'
+import process from 'node:process'
 import settings from './fmt.toml'
 
 const json = {
@@ -34,10 +35,20 @@ const markdown = {
   languages: { gfm: {} },
 }
 
-/** Paths in the current directory that git ignores. Bun reads no .gitignore next to a `--config` file. */
+// git sets GIT_DIR without GIT_WORK_TREE for hooks in a linked worktree, and then takes the current directory as the top.
+const gitEnv = { ...process.env }
+if (gitEnv.GIT_WORK_TREE === undefined) {
+  delete gitEnv.GIT_DIR
+  delete gitEnv.GIT_INDEX_FILE
+}
+
+/**
+ * Paths in the current directory that git ignores. Bun reads no .gitignore next to a `--config` file.
+ * Empty outside a repository, and git does not look into submodules or other repositories inside this one.
+ */
 function gitIgnored(...args) {
   // Like Bun for code, leave out the global ignore file of the user.
-  const { status, stdout } = spawnSync('git', ['-c', 'core.excludesFile=', 'ls-files', '-iz', '--exclude-standard', ...args], { encoding: 'utf-8', maxBuffer: Infinity })
+  const { status, stdout } = spawnSync('git', ['-c', 'core.excludesFile=', 'ls-files', '-iz', '--exclude-standard', ...args], { env: gitEnv, encoding: 'utf-8', maxBuffer: Infinity })
   // In a project that is an ignored directory itself, git lists `./`. Nothing counts as ignored there.
   return status === 0 ? stdout.split('\0').filter(path => path !== '' && path !== './') : []
 }

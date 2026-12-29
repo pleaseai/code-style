@@ -1,9 +1,9 @@
 import type { JsonValue, PackageJson } from './fs-utils.js'
-import { relative, sep } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { BUN_LINT_PACKAGE } from './bunfig.js'
 import { findInstalled, readPackageJson, readPackageJsonOrNull } from './fs-utils.js'
 
-const YAML_CONFIG = 'node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml'
+const AST_GREP_PACKAGE = 'node_modules/@pleaseai/ast-grep-config'
 
 // `bun lint` reads component files only with the rule set of Oxlint, whose own default rules `--allow` turns off, so
 // that the rules of bunfig.toml remain. Without `--no-error-on-unmatched-pattern`, a run that finds no file fails.
@@ -20,27 +20,27 @@ interface DataCheck {
 
 /** The checks of the JSON, Markdown, and YAML files, with the paths of the installed packages as seen from the project. */
 function dataChecks(cwd: string): DataCheck[] {
-  const path = (file: string): string => relative(cwd, findInstalled(cwd, file)).split(sep).join('/')
+  // The files of one copy of each package, the nearest one.
+  const path = (name: string, file: string): string => relative(cwd, join(findInstalled(cwd, name), file)).split(sep).join('/')
   return [
     {
       files: 'JSON, Markdown',
       config: 'data.config.mjs',
       // An empty bunfig.toml, because Bun 1.5.0 cannot use the `[lint]` settings of the project and `--config` together.
-      command: `bun -c=${path(`${BUN_LINT_PACKAGE}/data.toml`)} lint --no-script --flavor eslint --config ${path(`${BUN_LINT_PACKAGE}/data.config.mjs`)} --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}"`,
+      command: `bun -c=${path(BUN_LINT_PACKAGE, 'data.toml')} lint --no-script --flavor eslint --config ${path(BUN_LINT_PACKAGE, 'data.config.mjs')} --no-error-on-unmatched-pattern "**/*.{json,jsonc,json5,md}"`,
     },
     // `--no-ignore hidden` includes directories such as `.github`.
-    { files: 'YAML', config: 'yaml.sgconfig.yml', command: `ast-grep scan -c ${path(YAML_CONFIG)} --no-ignore hidden` },
+    { files: 'YAML', config: 'yaml.sgconfig.yml', command: `ast-grep scan -c ${path(AST_GREP_PACKAGE, 'yaml.sgconfig.yml')} --no-ignore hidden` },
   ]
 }
 
 /** The scripts of the mode for a project with or without component files. */
 export function fastModeScripts(cwd: string, hasComponents: boolean) {
   const [data, yaml] = dataChecks(cwd).map(({ command }) => command)
-  const lint = hasComponents
-    ? ['bun lint --no-script --no-error-on-unmatched-pattern', `${COMPONENT_LINT} ${COMPONENT_FILES}`]
-    : ['bun lint --no-script']
+  const components = hasComponents ? [`${COMPONENT_LINT} ${COMPONENT_FILES}`] : []
   return {
-    'lint': [...lint, data, 'ast-grep scan', yaml].join(' && '),
+    // A project without JS and TS files still runs the other checks.
+    'lint': ['bun lint --no-script --no-error-on-unmatched-pattern', ...components, data, 'ast-grep scan', yaml].join(' && '),
     'lint:fix': hasComponents
       ? `bun lint --no-script --fix --no-error-on-unmatched-pattern && ${COMPONENT_LINT} --fix ${COMPONENT_FILES}`
       : 'bun lint --no-script --fix',

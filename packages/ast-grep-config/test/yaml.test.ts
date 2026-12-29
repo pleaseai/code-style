@@ -26,6 +26,8 @@ const RULES = {
       'a: 1\n---\na: 2\n',
       'a: { b: 1 }\nc: { b: 1 }\n',
       'a:\n  a:\n    a: 1\n',
+      // The keys differ in the trailing space.
+      '? |-\n  a\n: 1\n? |-\n  a \n: 2\n',
     ],
   },
   'yaml-no-empty-key': {
@@ -109,7 +111,9 @@ describe('yaml.sgconfig.yml', () => {
     const names = fmt.ignorePatterns.map(pattern => pattern.replace('**/', '').replaceAll('*', 'x'))
     const directories = names.filter(name => !/(?:\.(?:json|lock|lockb|yaml|md|ts|x)|timestamp-x|LICENSEx)$/.test(name))
     expect(directories).toContain('.vitepress/cache')
-    const files = ['pnpm-lock.yaml', ...directories.map(name => `${name}/a.yml`)]
+    // `LICENSE*` and `*.min.*` name files and directories. git keeps its own files in `.git`.
+    const others = ['LICENSE.yml', 'a.min.yml', 'LICENSE-x/a.yml', 'a.min.x/a.yml', '.git/a.yml']
+    const files = ['pnpm-lock.yaml', ...others, ...directories.map(name => `${name}/a.yml`)]
     const paths = [...files, ...files.map(name => `packages/b/${name}`)]
     expect(scan(Object.fromEntries(paths.map(path => [path, broken]))).map(({ file }) => file)).toEqual([])
   })

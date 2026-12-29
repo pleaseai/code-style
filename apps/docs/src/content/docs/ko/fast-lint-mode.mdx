@@ -56,7 +56,7 @@ bun run format
 ```json title="package.json"
 {
   "scripts": {
-    "lint": "bun lint --no-script && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
+    "lint": "bun lint --no-script --no-error-on-unmatched-pattern && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
     "lint:fix": "bun lint --no-script --fix",
     "format": "bun fmt --no-script",
     "format:check": "bun fmt --no-script --check"
@@ -76,11 +76,11 @@ bun run format
 
 | 파일                        | 찾는 문제                                                                                                                               |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `.json`, `.jsonc`, `.json5` | 중복 키, 그리고 `0xff`, `NaN`, `undefined`처럼 JSON에 쓸 수 없는 값                                                                     |
-| `.md`                       | ESLint 설정에 있는 Markdown 규칙 15개. 없는 제목으로 가는 링크, 정의하지 않은 참조, 대체 텍스트가 없는 이미지, 둘 이상의 최상위 제목 등 |
+| `.json`, `.jsonc`, `.json5` | 중복 키. `.json`과 `.jsonc`에서는 `0xff`, `NaN`, `undefined`처럼 JSON에 쓸 수 없는 값도 찾습니다                                        |
+| `.md`                       | ESLint 설정에 있는 Markdown 규칙 15개. 없는 제목으로 가는 링크, 사용하지 않는 정의, 대체 텍스트가 없는 이미지, 둘 이상의 최상위 제목 등 |
 | `.yml`, `.yaml`             | 중복 키, 빈 키, 빈 목록 항목. `.github` 같은 디렉터리도 검사합니다                                                                      |
 
-잠금 파일과 `dist`처럼 git이나 이 모드가 무시하는 파일은 건너뜁니다. JSON 파일에는 주석이 있어도 됩니다. YAML 규칙은 `a`와 `"a"`를 함께 쓴 경우처럼 놓치는 것이 몇 가지 있으며, [규칙별 가이드](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/yaml)(영문)에 적어 두었습니다.
+잠금 파일과 `dist`처럼 git이나 이 모드가 무시하는 파일은 건너뜁니다. 이 검사는 `.eslintignore`를 읽지 않고, `.gitignore`는 git 저장소 안에서만 적용합니다. JSON·Markdown 검사는 프로젝트 안에 있는 서브모듈이나 다른 저장소의 `.gitignore`를 적용하지 않습니다. JSON 파일에는 주석이 있어도 됩니다. YAML 규칙은 `a`와 `"a"`를 함께 쓴 경우처럼 놓치는 것이 몇 가지 있으며, [규칙별 가이드](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/yaml)(영문)에 적어 두었습니다.
 
 `lint:fix`는 이 파일들을 바꾸지 않습니다. 대부분 어떻게 고칠지 직접 정해야 하는 문제이기 때문입니다. 레이아웃은 `format`이 고칩니다.
 

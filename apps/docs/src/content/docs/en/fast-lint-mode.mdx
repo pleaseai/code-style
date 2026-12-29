@@ -56,7 +56,7 @@ With Bun as the package manager, `ast-grep` prints a warning on every run until 
 ```json title="package.json"
 {
   "scripts": {
-    "lint": "bun lint --no-script && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
+    "lint": "bun lint --no-script --no-error-on-unmatched-pattern && bun -c=node_modules/@pleaseai/bun-lint-config/data.toml lint --no-script --flavor eslint --config node_modules/@pleaseai/bun-lint-config/data.config.mjs --no-error-on-unmatched-pattern \"**/*.{json,jsonc,json5,md}\" && ast-grep scan && ast-grep scan -c node_modules/@pleaseai/ast-grep-config/yaml.sgconfig.yml --no-ignore hidden",
     "lint:fix": "bun lint --no-script --fix",
     "format": "bun fmt --no-script",
     "format:check": "bun fmt --no-script --check"
@@ -74,13 +74,13 @@ In a workspace package, `init` writes the paths of the packages where they are i
 
 `lint` finds mistakes in these files that `bun fmt` leaves as they are. This needs no package besides the ones that `init --fast` installs:
 
-| Files                       | Problems                                                                                                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `.json`, `.jsonc`, `.json5` | duplicate keys, and values that are not valid JSON, such as `0xff`, `NaN`, or `undefined`                                                                                                        |
-| `.md`                       | the 15 rules that the ESLint config has for Markdown, such as links to a heading that does not exist, undefined references, images without alternative text, and more than one top-level heading |
-| `.yml`, `.yaml`             | duplicate keys, empty keys, and empty list entries, also in directories such as `.github`                                                                                                        |
+| Files                       | Problems                                                                                                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.json`, `.jsonc`, `.json5` | duplicate keys; in `.json` and `.jsonc`, also values that are not valid JSON, such as `0xff`, `NaN`, or `undefined`                                                                            |
+| `.md`                       | the 15 rules that the ESLint config has for Markdown, such as links to a heading that does not exist, unused definitions, images without alternative text, and more than one top-level heading |
+| `.yml`, `.yaml`             | duplicate keys, empty keys, and empty list entries, also in directories such as `.github`                                                                                                      |
 
-Files that git or the mode ignores are skipped, such as lock files and `dist`. JSON files may have comments. The YAML rules miss a few cases, such as `a` next to `"a"`; [their guides](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/yaml) list them.
+Files that git or the mode ignores are skipped, such as lock files and `dist`. These checks do not read `.eslintignore`, and they apply `.gitignore` only inside a git repository. The JSON and Markdown check does not apply the `.gitignore` of a submodule or of another repository inside the project. JSON files may have comments. The YAML rules miss a few cases, such as `a` next to `"a"`; [their guides](https://github.com/pleaseai/code-style/tree/main/packages/ast-grep-config/yaml) list them.
 
 `lint:fix` does not change these files, because most of these problems need your decision. `format` corrects their layout.
 

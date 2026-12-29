@@ -1,6 +1,7 @@
 import type { Linter } from 'eslint'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import process from 'node:process'
 import { describe, expect, test } from 'bun:test'
 import { ESLint } from 'eslint'
 import { DATA_PATHS, DATA_RULES, groupOf } from '../src/data-rules'
@@ -129,6 +130,27 @@ describe.skipIf(!Bun.semver.satisfies(Bun.version, '>=1.5.0'))('with the Bun tha
       expect(Bun.spawnSync(['git', ...args], { cwd: dir }).exitCode).toBe(0)
     }
     expect(Object.keys(lintData(dir).found).sort()).toEqual([...kept].sort())
+  })
+
+  test('data.config.mjs reads the root .gitignore in a subdirectory with GIT_DIR set, as in a hook', () => {
+    const dir = project({ '.gitignore': 'local.json\n', 'packages/b/local.json': broken, 'packages/b/a.json': broken })
+    expect(Bun.spawnSync(['git', 'init', '-q'], { cwd: dir }).exitCode).toBe(0)
+    const args = LINT_DATA.map(arg => arg.replace(PACKAGE, `../../${PACKAGE}`))
+    const previous = process.env.GIT_DIR
+    process.env.GIT_DIR = join(dir, '.git')
+    try {
+      const { output } = bunIn(join(dir, 'packages/b'), ...args, PATTERN)
+      expect(output).toContain('a.json')
+      expect(output).not.toContain('local.json')
+    }
+    finally {
+      if (previous === undefined) {
+        delete process.env.GIT_DIR
+      }
+      else {
+        process.env.GIT_DIR = previous
+      }
+    }
   })
 
   test('bun fmt sorts package.json, and changes nothing on a second run', () => {

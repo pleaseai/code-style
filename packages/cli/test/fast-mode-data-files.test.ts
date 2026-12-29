@@ -45,9 +45,21 @@ function expectDataChecks(path = '.'): void {
 describe.skipIf(!hasBunFmt)('the lint script of init --fast', () => {
   test('reports problems in JSON, Markdown, and YAML files', () => {
     setUp()
-    expect(readScripts(dir).lint).toBe(`bun lint --no-script && ${DATA_LINT} && ast-grep scan && ${YAML_LINT}`)
+    expect(readScripts(dir).lint).toBe(`bun lint --no-script --no-error-on-unmatched-pattern && ${DATA_LINT} && ast-grep scan && ${YAML_LINT}`)
     expect(readScripts(dir)['lint:fix']).toBe('bun lint --no-script --fix')
     expectDataChecks()
+  })
+
+  test('reports them in a project without code files', () => {
+    rmSync(join(dir, 'index.ts'))
+    write('README.md', '# App\n')
+    setUp()
+    const passing = bun('run', 'lint')
+    expect(passing.status, passing.stdout + passing.stderr).toBe(0)
+    write('README.md', '# App\n\n[Setup](#setup)\n')
+    const res = bun('run', 'lint')
+    expect(res.stdout + res.stderr).toContain('no-missing-link-fragments')
+    expect(res.status).not.toBe(0)
   })
 
   test('reports them next to component files', () => {
@@ -153,6 +165,21 @@ describe.skipIf(!hasBunFmt)('an installed package from before the data file chec
       expect(snapshot(dir)).toEqual(before)
     })
   }
+
+  test('stops init for an outdated copy in a workspace package below a complete one', () => {
+    installPackages()
+    const lib = join(dir, 'packages/lib')
+    const installed = 'node_modules/@pleaseai/bun-lint-config'
+    mkdirSync(join(lib, installed), { recursive: true })
+    write('packages/lib/package.json', '{}\n')
+    write('packages/lib/pnpm-lock.yaml', '')
+    write(join('packages/lib', installed, 'lint.toml'), read(join(installed, 'lint.toml')))
+    const before = snapshot()
+    const res = run(['init', '--fast', '--yes'], { cwd: lib })
+    expect(res.stderr).toContain('The installed @pleaseai/bun-lint-config is missing ')
+    expect(res.status).toBe(1)
+    expect(snapshot()).toEqual(before)
+  })
 })
 
 test('init without the fast mode writes no data file check', () => {

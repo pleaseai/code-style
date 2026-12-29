@@ -106,7 +106,8 @@ const MODE_FILES = [
 
 /** A problem for each package without all files of the mode, by default also when it is not installed. */
 function missingModeFiles(cwd: string, { onlyInstalled = false } = {}): string[] {
-  const isMissing = (name: string, file: string): boolean => !existsSync(findInstalled(cwd, `${name}/${file}`))
+  // Only the nearest copy of a package counts: an older one there hides a complete one above it.
+  const isMissing = (name: string, file: string): boolean => !existsSync(join(findInstalled(cwd, name), file))
   return MODE_FILES.flatMap(({ name, known, files }) => {
     const missing = onlyInstalled && isMissing(name, known) ? [] : files.filter(file => isMissing(name, file))
     return missing.length > 0 ? [t('fastOutdatedPackage')(name.replace('node_modules/', ''), missing.join(', '))] : []
