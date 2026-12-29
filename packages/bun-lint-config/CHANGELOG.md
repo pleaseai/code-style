@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.3.0...bun-lint-config-v2.4.0) (2026-12-29)
+
+
+### Features
+
+* report eslint-disable comments that do not work in the fast lint mode ([#147](https://github.com/pleaseai/code-style/issues/147)) ([efae98b](https://github.com/pleaseai/code-style/commit/efae98b464e5516b04b596d45c5fca19fac5aa34))
+
 ## [2.3.0](https://github.com/pleaseai/code-style/compare/bun-lint-config-v2.2.0...bun-lint-config-v2.3.0) (2026-12-28)
 
 
