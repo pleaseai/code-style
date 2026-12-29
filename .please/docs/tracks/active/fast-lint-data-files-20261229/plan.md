@@ -131,13 +131,13 @@ graph LR
 
 ### Automated Tests
 
-- [ ] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
-- [ ] `bun run generate` leaves no diff
+- [x] `bun run test`, `bun run lint`, and `bun run build` pass at the root on Bun 1.5.0
+- [x] `bun run generate` leaves no diff
 
 ### Manual Testing
 
-- [ ] The documented steps work in a new project outside this repository
-- [ ] The new commands on a copy of this repository report no false positive
+- [x] The documented steps work in a new project outside this repository
+- [x] The new commands on a copy of this repository report no false positive
 
 ## Review Focus
 
@@ -170,6 +170,9 @@ graph LR
   Date/Author: 2026-12-29 / Claude
 - Decision: `yaml/flow-mapping-curly-spacing` is lost, not replaced by the formatter
   Rationale: the rule wants `{b: 1}` and `bun fmt` writes `{ b: 1 }`
+  Date/Author: 2026-12-29 / Claude
+- Decision: move `findInstalled` and `usesPlugNPlay` from `packages/cli/src/appliers.ts` to `packages/cli/src/fs-utils.ts`, which the key files do not list
+  Rationale: `fast-scripts.ts` needs them for hoisted packages, and `appliers.ts` imports `fast-scripts.ts`
   Date/Author: 2026-12-29 / Claude
 
 ## Surprises & Discoveries
