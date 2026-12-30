@@ -5,8 +5,8 @@ Tracks whether a project can drop ESLint and lint and format with `bun lint`, `a
 [`bun-lint-compatibility.md`](./bun-lint-compatibility.md) answers a different question: how the ESLint config behaves when `bun lint` runs it. Here, no ESLint config is loaded at all; the opt-in plugin rules load ESLint plugins, without an ESLint config.
 
 - **Status:** not a full replacement. It works as a fast mode for JS/TS projects that accept the losses below. With the opt-in plugin rules, one JS/TS check is lost. [JSON, Markdown, and YAML files](#data-files) and the scripts of [Vue, Svelte, and Astro files](#component-scripts) are checked too; templates and framework rules are not.
-- **Released in:** `@pleaseai/code-style` 0.2.1 with `@pleaseai/bun-lint-config` 3.1.0 and `@pleaseai/ast-grep-config` 0.1.4, compared with `@pleaseai/eslint-config` 0.4.0. A project that set up the mode with an older version upgrades the packages and runs `init` again to get the current settings and lint commands.
-- **Last measured:** rule coverage, component rule counts, file types, and data files on 2026-12-29, the other component script results on 2026-12-28, speed on 2026-12-27, the rest on 2026-12-26, with Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 11.0.0 for the rule coverage and component rule counts and 10.0.0 for the rest, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
+- **Released in:** `@pleaseai/code-style` 0.3.0 with `@pleaseai/bun-lint-config` 3.1.1 and `@pleaseai/ast-grep-config` 0.2.0, compared with `@pleaseai/eslint-config` 0.4.0. A project that set up the mode with an older version upgrades the packages and runs `init` again to get the current settings and lint commands. Since 0.3.0, the mode needs `@ast-grep/cli` `^0.51.4` instead of `^0.45.3` ([#159](https://github.com/pleaseai/code-style/issues/159)). Upgrade it in the same command as the two packages that list it as a peer dependency, `@pleaseai/code-style` and `@pleaseai/ast-grep-config`, because npm stops with `ERESOLVE` otherwise.
+- **Last measured:** rule coverage and file types on 2026-12-30, component rule counts and data files on 2026-12-29, the other component script results on 2026-12-28, speed on 2026-12-27, the rest on 2026-12-26, with Bun `1.5.0+9749a871a`, `@antfu/eslint-config` 11.0.0 for the rule coverage and component rule counts and 10.0.0 for the rest, ESLint 10.12.0, on macOS x64; the [speed](#speed) on Linux x64.
 - **Exit condition:** every row under [Open gaps](#open-gaps) is either covered or accepted as a loss. Then decide whether `@pleaseai/eslint-config` stays the default.
 
 ## Current results
@@ -75,7 +75,7 @@ Of the 16 JSON rules, `jsonc/no-dupe-keys` has a rule of its own, and the parser
 
 - Nine of the 20 rules without a replacement are only about style, and three check custom blocks of Vue files, which no tool of the mode reads.
 - The other eight are `jsonc/sort-keys` for `tsconfig.json`, `jsonc/sort-array-values` for `files` in `package.json`, `yaml/no-irregular-whitespace`, and five TOML rules. No tool of the mode checks TOML files; `bun fmt` stops on one that it cannot parse.
-- The YAML rules miss some cases that ESLint reports, such as `a` next to `"a"`. [Their guides](../../packages/ast-grep-config/yaml/README.md) list them. The time of `yaml-no-duplicate-key` grows with the square of the keys that are directly in one mapping: about 1 s for 1,000 keys and 4 s for 2,000.
+- The YAML rules miss some cases that ESLint reports, such as `a` next to `"a"`. [Their guides](../../packages/ast-grep-config/yaml/README.md) list them. The time of `yaml-no-duplicate-key` grows with the square of the keys that are directly in one mapping: 1.3 s for 1,000 keys and 4.6 s for 2,000 with ast-grep 0.51.4, and 1.0 s and 3.9 s with 0.45.3.
 - `lint:fix` does not change these files.
 - `bun fmt` puts a blank line after an HTML comment, so `eslint-disable-next-line` has no effect in formatted Markdown. A pair of `eslint-disable` and `eslint-enable` comments works.
 - `sortPackageJson` in `fmt.toml` sorts `package.json` in the order of `bun fmt`, not of the ESLint config.
@@ -88,7 +88,7 @@ Of the 16 JSON rules, `jsonc/no-dupe-keys` has a rule of its own, and the parser
 | YAML                                | 84    | 143 ms | 132 – 168 ms |
 | `bun lint` for code, for comparison | –     | 41 ms  | 35 – 45 ms   |
 
-Neither command reported a problem there. ast-grep was the 0.45.3 of the lockfile, started through its Node.js wrapper.
+Neither command reported a problem there. ast-grep was the 0.45.3 that the lockfile had then, started through its Node.js wrapper. On 2026-12-30, the YAML command took as long with 0.51.4 as with 0.45.3, within the variation between runs.
 
 ### Component scripts
 
@@ -197,7 +197,7 @@ On each runner, `bun lint` with the plugin rules was 4.6 to 5.2 times as fast as
   hyperfine -i -N -w 3 -r 30 'bun lint --no-script' 'node_modules/.bin/ast-grep scan' 'bun fmt --no-script --check'
   ```
 
-- **Versions:** Bun 1.5.0, ESLint 10.12.0, ast-grep 0.51.4, Node.js 24.20.0, hyperfine 1.19.0. ast-grep is the version that `init --fast` installed, not the older one in this repository's lockfile.
+- **Versions:** Bun 1.5.0, ESLint 10.12.0, ast-grep 0.51.4, Node.js 24.20.0, hyperfine 1.19.0. ast-grep is the version that `init --fast` installed, not the 0.45.3 that this repository's lockfile had then.
 - **Revision:** this repository at `a46a183`, a commit of [#137](https://github.com/pleaseai/code-style/pull/137). The [script that prepared the copies and ran the commands](https://github.com/pleaseai/code-style/blob/7f5d37198966797958853df57a3d3866dbddf3b2/bench/run.sh) is in a temporary commit on top of it, which is not part of `main`.
 - **Files:** ESLint linted 323 files here (107 JS/TS) and 1192 in VueUse (651 JS/TS). `bun lint` linted 106 and 650; the difference is the ESLint config file, which the fast mode copies do not have.
 - **Setup:** the fast mode copies use the files that `init --fast` and `init --plugins` write, from packed packages, and were formatted with `bun fmt` first. Files that this repository's ESLint config ignores were left out of its copy. VueUse is commit `84d6a53b`, without `patches`, `playgrounds`, `skills`, and the SVG files, with `pleaseai({ vue: true })`.
@@ -233,7 +233,7 @@ Until the open rows close, a project that needs one of their checks keeps `@plea
 
 ## Re-check procedure
 
-Run this when Bun releases a new version, when `@antfu/eslint-config` is upgraded, or when `lint.toml` or `quality/` changes.
+Run this when Bun releases a new version, when `@antfu/eslint-config` or `@ast-grep/cli` is upgraded, or when `lint.toml` or `quality/` changes.
 
 1. After a Bun release, update the native rule list and the config. `update-rules` reads the rules from the Bun on `PATH`, or from the one in `BUN_LINT_BIN`:
 
@@ -287,3 +287,4 @@ Run this when Bun releases a new version, when `@antfu/eslint-config` is upgrade
 | 2026-12-29 | `1.5.0+9749a871a` | 7 of 358              | #151: upgraded to `@antfu/eslint-config` 11.0.0. `style/list-style` replaces two layout rules, and `slop/no-em-dash` is now on for Astro files. Speed and formatting not measured again                                                            |
 | 2026-12-29 | `1.5.0+9749a871a` | 7 of 358              | #139: `init --fast` checks JSON, Markdown, and YAML files. Sorted the 91 rules for data files: 38 to `bun fmt`, 33 checked, 20 lost                                                                                                                |
 | 2026-12-29 | `1.5.0+9749a871a` | 7 of 358              | Release 0.2.1. Counted again, no change. Checked the published packages with `init --fast` in an empty project: file types, component scripts, data files, and disable comments. `init` installed ast-grep 0.51.4, and the YAML rules work with it |
+| 2026-12-30 | `1.5.0+9749a871a` | 7 of 358              | Release 0.3.0. Counted again, no change. Checked the published packages with `init --fast` in an empty project, as for 0.2.1, and upgraded a 0.2.2 project. The YAML rules report the same with ast-grep 0.51.4 as with 0.45.3                     |
