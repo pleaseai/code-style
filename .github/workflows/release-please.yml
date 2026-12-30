@@ -208,11 +208,11 @@ jobs:
             echo "⚠ @pleaseai/code-style@$VERSION already published, skipping"
           else
             CONFIG_VERSION=$(node -p "require('../ast-grep-config/package.json').version")
-            # npm needs a minute or so to show a version that the step above just published.
+            # npm can take more than 5 minutes to show a version that the step above just published.
             ATTEMPT=1
             until [ -n "$(npm view "@pleaseai/ast-grep-config@$CONFIG_VERSION" version --prefer-online 2>/dev/null)" ]; do
-              if [ "$ATTEMPT" -ge 30 ]; then
-                echo "::error::@pleaseai/ast-grep-config@$CONFIG_VERSION is not on the registry after 5 minutes; not publishing a CLI that depends on it"
+              if [ "$ATTEMPT" -ge 90 ]; then
+                echo "::error::@pleaseai/ast-grep-config@$CONFIG_VERSION is not on the registry after 15 minutes; not publishing a CLI that depends on it"
                 exit 1
               fi
               echo "Waiting for @pleaseai/ast-grep-config@$CONFIG_VERSION on the registry (attempt $ATTEMPT)"
