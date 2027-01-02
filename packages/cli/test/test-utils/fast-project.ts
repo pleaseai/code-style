@@ -147,7 +147,7 @@ export function recordDependencies(): void {
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf-8'))
 for (const spec of process.argv.slice(2)) {
   const at = spec.indexOf('@', 1)
-  if (at > 0 && !spec.startsWith('@ast-grep/cli@')) pkg.devDependencies = { ...pkg.devDependencies, [spec.slice(0, at)]: spec.slice(at + 1) }
+  if (at > 0 && !['@ast-grep/cli', '@pleaseai/ast-grep-config'].includes(spec.slice(0, at))) pkg.devDependencies = { ...pkg.devDependencies, [spec.slice(0, at)]: spec.slice(at + 1) }
   if (spec.startsWith('typescript@') && !fs.existsSync('node_modules/typescript')) {
     fs.symlinkSync(${JSON.stringify(join(PACKAGES, '../node_modules/typescript'))}, 'node_modules/typescript')
   }

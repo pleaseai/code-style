@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import { describe, expect, test } from 'bun:test'
-import { devDependencies as rulesDevDependencies, peerDependencies as rulesPeerDependencies } from '../../ast-grep-config/package.json'
+import { devDependencies as rulesDevDependencies, peerDependencies as rulesPeerDependencies, version as rulesVersion } from '../../ast-grep-config/package.json'
 import { devDependencies, peerDependencies } from '../package.json'
-import { AST_GREP_SPEC } from '../src/ast-grep-package.js'
+import { AST_GREP_CONFIG_SPEC, AST_GREP_SPEC } from '../src/ast-grep-package.js'
 import { installPackages, root, run, useFastProject } from './test-utils/fast-project.js'
 
 const REPO = join(import.meta.dir, '../../..')
@@ -39,6 +40,20 @@ describe('the supported @ast-grep/cli range', () => {
     for (const version of [devDependencies['@ast-grep/cli'], rulesDevDependencies['@ast-grep/cli']]) {
       expect(Bun.semver.satisfies(version, RANGE)).toBe(true)
     }
+  })
+
+  test.skipIf(process.platform === 'win32')('init installs the rules package in the range of the published CLI', () => {
+    execFileSync(process.execPath, ['pm', 'pack', '--destination', root], { cwd: join(REPO, 'packages/cli'), stdio: 'pipe' })
+    const tarball = readdirSync(root).find(name => name.endsWith('.tgz'))!
+    const published = JSON.parse(execFileSync('tar', ['-xzOf', join(root, tarball), 'package/package.json'], { encoding: 'utf-8' })) as { dependencies: Record<string, string> }
+    const range = published.dependencies['@pleaseai/ast-grep-config']!
+    expect(Bun.semver.satisfies(rulesVersion, range)).toBe(true)
+
+    installPackages()
+    expect(run(['init', '--yes']).status).toBe(0)
+    const specs = readFileSync(join(root, 'install.txt'), 'utf-8').split(/\s+/).filter(arg => arg.startsWith('@pleaseai/ast-grep-config'))
+    expect(specs).toEqual([`@pleaseai/ast-grep-config@${range}`])
+    expect(AST_GREP_CONFIG_SPEC).toBe(specs[0]!)
   })
 
   test.each(DOCS)('is in the install commands of %s', (file) => {

@@ -8,7 +8,7 @@ import process from 'node:process'
 import { cancel, confirm, intro, isCancel, log, multiselect, outro, select, spinner } from '@clack/prompts'
 import { antislopStatus } from './antislop.js'
 import { applyAgentsMd, defaultToolIds, TOOLS } from './appliers.js'
-import { AST_GREP_SPEC } from './ast-grep-package.js'
+import { AST_GREP_CONFIG_SPEC, AST_GREP_SPEC } from './ast-grep-package.js'
 import { hasBunLintBlock, hasFormatSettings, usesFastMode, usesPluginRules } from './bunfig.js'
 import { MissingDependencyError } from './check/errors.js'
 import { ignoredNames } from './disable-comments.js'
@@ -112,10 +112,15 @@ function installPackages(pm: PackageManager, packages: string[], cwd: string): v
   spin.stop(t('installDone'))
 }
 
+const PACKAGE_SPECS = new Map([
+  ['@ast-grep/cli', AST_GREP_SPEC],
+  ['@pleaseai/ast-grep-config', AST_GREP_CONFIG_SPEC],
+])
+
 function installToolPackages(pm: PackageManager, tools: Tool[], cwd: string): void {
   installPackages(pm, Array.from(
     new Set(tools.flatMap(tool => [...tool.packages, ...(tool.optionalPackages ?? [])])),
-    name => name === '@ast-grep/cli' ? AST_GREP_SPEC : name,
+    name => PACKAGE_SPECS.get(name) ?? name,
   ), cwd)
 }
 
