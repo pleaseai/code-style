@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { describe, expect, test } from 'bun:test'
 import { devDependencies as rulesDevDependencies, peerDependencies as rulesPeerDependencies, version as rulesVersion } from '../../ast-grep-config/package.json'
 import { devDependencies, peerDependencies } from '../package.json'
-import { AST_GREP_CONFIG_SPEC, AST_GREP_SPEC } from '../src/ast-grep-package.js'
-import { installPackages, root, run, useFastProject } from './test-utils/fast-project.js'
+import { AST_GREP_SPEC } from '../src/ast-grep-package.js'
+import { bin, dir, installPackages, root, run, useFastProject } from './test-utils/fast-project.js'
 
 const REPO = join(import.meta.dir, '../../..')
 const RANGE = peerDependencies['@ast-grep/cli']
@@ -42,19 +42,27 @@ describe('the supported @ast-grep/cli range', () => {
     }
   })
 
-  test.skipIf(process.platform === 'win32')('init installs the rules package in the range of the published CLI', () => {
-    execFileSync(process.execPath, ['pm', 'pack', '--destination', root], { cwd: join(REPO, 'packages/cli'), stdio: 'pipe' })
-    const tarball = readdirSync(root).find(name => name.endsWith('.tgz'))!
-    const published = JSON.parse(execFileSync('tar', ['-xzOf', join(root, tarball), 'package/package.json'], { encoding: 'utf-8' })) as { dependencies: Record<string, string> }
-    const range = published.dependencies['@pleaseai/ast-grep-config']!
+  test.skipIf(process.platform === 'win32')('init of the packed CLI installs the rules package in the range that it depends on', () => {
+    const cli = join(REPO, 'packages/cli')
+    const packed = join(root, 'package')
+    execFileSync(process.execPath, ['pm', 'pack', '--destination', root], { cwd: cli, stdio: 'pipe' })
+    execFileSync('tar', ['-xzf', join(root, readdirSync(root).find(name => name.endsWith('.tgz'))!), '-C', root])
+    // `dist` in the tarball is from the last build, which can be older than the source.
+    execFileSync(process.execPath, ['x', 'tsdown', '--out-dir', join(packed, 'dist')], { cwd: cli, stdio: 'pipe' })
+    const { dependencies } = JSON.parse(readFileSync(join(packed, 'package.json'), 'utf-8')) as { dependencies: Record<string, string> }
+    for (const name of Object.keys(dependencies)) {
+      const link = join(packed, 'node_modules', name)
+      mkdirSync(dirname(link), { recursive: true })
+      symlinkSync(join(REPO, 'node_modules', name), link)
+    }
+    const range = dependencies['@pleaseai/ast-grep-config']!
     expect(Bun.semver.satisfies(rulesVersion, range)).toBe(true)
 
     installPackages()
-    expect(run(['init', '--yes']).status).toBe(0)
+    execFileSync('node', [join(packed, 'dist/index.mjs'), 'init', '--yes'], { cwd: dir, env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, stdio: 'pipe' })
     const specs = readFileSync(join(root, 'install.txt'), 'utf-8').split(/\s+/).filter(arg => arg.startsWith('@pleaseai/ast-grep-config'))
     expect(specs).toEqual([`@pleaseai/ast-grep-config@${range}`])
-    expect(AST_GREP_CONFIG_SPEC).toBe(specs[0]!)
-  })
+  }, 30_000)
 
   test.each(DOCS)('is in the install commands of %s', (file) => {
     const commands = readFileSync(join(REPO, file), 'utf-8').split(/\r?\n/).filter(line => /(?:add|install) -D .*@ast-grep\/cli/.test(line))
